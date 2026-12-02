@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import type { PcApp } from '@/data/workstation'
+import { useClockStore } from '@/stores/clock'
+import { useMailStore } from '@/stores/mail'
 import Icon from '../Icon.vue'
 
 defineProps<{ app: PcApp | undefined }>()
 defineEmits<{ home: [] }>()
+const clock = useClockStore()
+const mail = useMailStore()
 </script>
 
 <template>
@@ -12,7 +16,9 @@ defineEmits<{ home: [] }>()
       <span class="start"><i /><i /><i /><i /></span>
     </span>
     <span v-if="app" class="tapp on"><Icon :name="app.icon" />{{ app.nom }}</span>
-    <span class="clock">TechCorp OS · Échap pour quitter le poste</span>
+    <span class="hint">Échap pour quitter le poste</span>
+    <span v-if="mail.unread" class="mail" :title="`${mail.unread} courriel(s) non lu(s)`"><Icon name="mail" :size="15" />{{ mail.unread }}</span>
+    <span class="clock"><b>{{ clock.label }}</b><small>{{ clock.dayLabel }}</small></span>
   </div>
 </template>
 
@@ -26,6 +32,7 @@ defineEmits<{ home: [] }>()
   padding: 0 10px;
   color: #cdd8e8;
   font-size: 0.76rem;
+  flex: none;
 }
 .tapp {
   background: rgba(255, 255, 255, 0.14);
@@ -51,8 +58,29 @@ defineEmits<{ home: [] }>()
   background: #5bc0ff;
   border-radius: 1px;
 }
-.clock {
+.hint {
   margin-left: auto;
-  opacity: 0.8;
+  opacity: 0.6;
+  margin-right: 10px;
+}
+.mail {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #0f6cbd;
+  color: #fff;
+  border-radius: 10px;
+  padding: 2px 8px;
+  font-weight: 600;
+}
+.clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+  padding-left: 8px;
+}
+.clock small {
+  opacity: 0.7;
 }
 </style>

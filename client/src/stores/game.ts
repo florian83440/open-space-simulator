@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { getRole, type RoleId } from '@/data/roles'
-import type { PcAppId } from '@/data/workstation'
+import { canUseApp, type PcAppId } from '@/data/workstation'
 
 /**
  * État partagé entre la scène 3D (Babylon) et l'overlay (Vue).
@@ -28,6 +28,8 @@ export const useGameStore = defineStore('game', () => {
 
   function selectRole(id: RoleId) {
     roleId.value = id
+    // Chaque rôle n'a que ses outils : on ferme une appli qui n'est plus autorisée.
+    if (pcApp.value && !canUseApp(id, pcApp.value)) pcApp.value = null
   }
   function addPoints(n: number) {
     points.value += n
@@ -42,6 +44,7 @@ export const useGameStore = defineStore('game', () => {
     pcOpen.value = false
   }
   function openApp(id: PcAppId | null) {
+    if (id && !canUseApp(roleId.value, id)) return
     pcApp.value = id
   }
   function openChat() {

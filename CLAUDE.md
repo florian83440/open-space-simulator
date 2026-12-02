@@ -57,12 +57,36 @@ client/
     ui/
       Hud.vue RoleCard.vue RoleSelector.vue Shortcuts.vue Prompt.vue Chat.vue
       pc/ Desktop.vue Window.vue Taskbar.vue
-      pc/apps/ WorkApp.vue Jira.vue Glpi.vue VsCode.vue Calendar.vue Specs.vue
+      pc/apps/ WorkApp.vue + un dossier par outil réaliste (voir ci-dessous)
       pc/minigames/po/ UserStories.vue BacklogPriority.vue
     styles/ theme.css       # thème graphite #22262b + accent turquoise #12b5a6
 server/    # V4+ : Node autoritatif (Colyseus)
 shared/    # types partagés client/serveur (rôles, état, events)
 ```
+
+## Outils du poste (décision du 02/12/2026)
+
+Les applis du poste imitent les vrais outils (sans marque ni logo officiels) : **Outlook** (courrier +
+calendrier semaine de travail, réunions avec salles), **Jira** (tableau Scrum glisser-déposer, backlog,
+fiche ticket), **Confluence** (arbre de pages, édition), **VS Code** (explorateur, recherche, git, éditeur
+coloré, terminal ; `npm test` exécute vraiment `src/cart.js` dans un Worker), **Tests** (campagne de
+recette), **GLPI** (tickets, suivis), **Supervision** et **SIEM** (flux déterministes à graine,
+`logic/monitoring.ts` / `logic/securityEvents.ts`). Données : `data/apps/*`, `data/people.ts`, stores
+dédiés (`mail`, `calendar`, `jira`, `docs`, `code`, `tests`, `glpi`, `clock`).
+
+**Chaque rôle n'a que ses outils** (`ROLE_APPS` dans `data/workstation.ts`, appliqué par le bureau et
+par `game.openApp`) — un PO n'a pas le code :
+
+| Rôle | Outils |
+|------|--------|
+| BA, PO, SM | Mon poste, Outlook, Jira, Confluence |
+| Dev | + VS Code |
+| QA | + Tests |
+| Admin | Mon poste, Outlook, GLPI, Supervision, Confluence |
+| Cyber | Mon poste, Outlook, SIEM, GLPI, Supervision |
+
+Les mini-jeux détaillés par rôle viendront ensuite dans ces outils (ex. bug TS-44 déjà présent dans le
+dépôt du Dev).
 
 ## Inventaire du prototype → où regarder dans `oss-v1.html`
 
@@ -86,7 +110,8 @@ Tout est dans un seul fichier. Les repères (constantes/fonctions) :
 - **Postes en libre accès** : `INTER` (zones de proximité), `sitAt()`/`standUp()` (assise, occupation
   `DESKS[i].occupied`, un poste occupé affiche « Poste occupé » et n'est pas prenable).
 - **OS du poste** : HUD markup `div.pcback > .pc > .os` — icônes bureau (`PCAPPS`), fenêtre, barre des
-  tâches ; apps : `work` (mini-jeu du rôle), `jira`, `glpi`, `code`, `cal`, `specs`.
+  tâches ; apps : `work` (mini-jeu du rôle), `jira`, `glpi`, `code`, `cal`, `specs` (remplacées par les
+  outils réalistes ci-dessus).
 - **Mini-jeu Product Owner** : banque `PO_STORY_SETS` (atelier user stories, 3 bonnes + pièges) et
   `PO_BACKLOG_SETS` (priorisation), **tirage sans remise** (`sQ`/`bQ`, `poNextStory`/`poNextBacklog`),
   validation (`poValidateStories`/`poValidateBacklog`) → **score sans jamais montrer la correction**,

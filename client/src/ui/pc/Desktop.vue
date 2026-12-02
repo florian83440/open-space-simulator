@@ -1,28 +1,36 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { getPcApp, PC_APPS, type PcAppId } from '@/data/workstation'
+import { appsForRole, getPcApp, type PcAppId } from '@/data/workstation'
 import { useGameStore } from '@/stores/game'
 import Icon from '../Icon.vue'
 import Taskbar from './Taskbar.vue'
 import Window from './Window.vue'
-import Calendar from './apps/Calendar.vue'
-import Glpi from './apps/Glpi.vue'
-import Jira from './apps/Jira.vue'
-import Specs from './apps/Specs.vue'
-import VsCode from './apps/VsCode.vue'
 import WorkApp from './apps/WorkApp.vue'
+import VsCode from './apps/code/VsCode.vue'
+import Confluence from './apps/confluence/Confluence.vue'
+import Glpi from './apps/glpi/Glpi.vue'
+import Jira from './apps/jira/Jira.vue'
+import Outlook from './apps/outlook/Outlook.vue'
+import Siem from './apps/siem/Siem.vue'
+import Supervision from './apps/supervision/Supervision.vue'
+import Tests from './apps/tests/Tests.vue'
 
 const APP_COMPONENTS: Record<PcAppId, Component> = {
   work: WorkApp,
+  outlook: Outlook,
   jira: Jira,
-  glpi: Glpi,
+  confluence: Confluence,
   code: VsCode,
-  cal: Calendar,
-  specs: Specs,
+  tests: Tests,
+  glpi: Glpi,
+  supervision: Supervision,
+  siem: Siem,
 }
 
 const game = useGameStore()
 const app = computed(() => getPcApp(game.pcApp))
+/** Seuls les outils du métier du joueur sont installés sur son poste. */
+const apps = computed(() => appsForRole(game.roleId))
 </script>
 
 <template>
@@ -35,8 +43,8 @@ const app = computed(() => getPcApp(game.pcApp))
       <div class="os">
         <div class="desktop">
           <div class="icons">
-            <div v-for="a in PC_APPS" :key="a.id" class="shortcut" @click="game.openApp(a.id)">
-              <span class="glyph"><Icon :name="a.icon" :size="26" /></span>
+            <div v-for="a in apps" :key="a.id" class="shortcut" :data-app="a.id" @click="game.openApp(a.id)">
+              <span class="glyph" :style="{ background: a.tint }"><Icon :name="a.icon" :size="26" /></span>
               <span class="label">{{ a.nom }}</span>
             </div>
           </div>

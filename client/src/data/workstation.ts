@@ -1,74 +1,48 @@
 import type { IconName } from './icons'
+import type { RoleId } from './roles'
 
-export type PcAppId = 'work' | 'jira' | 'glpi' | 'code' | 'cal' | 'specs'
+export type PcAppId = 'work' | 'outlook' | 'jira' | 'confluence' | 'code' | 'tests' | 'glpi' | 'supervision' | 'siem'
 
 export interface PcApp {
   id: PcAppId
   nom: string
   icon: IconName
+  /** Couleur de la vignette sur le bureau. */
+  tint: string
 }
 
 export const PC_APPS: readonly PcApp[] = [
-  { id: 'work', nom: 'Mon poste', icon: 'tasks' },
-  { id: 'jira', nom: 'Jira', icon: 'board' },
-  { id: 'glpi', nom: 'GLPI', icon: 'ticket' },
-  { id: 'code', nom: 'VS Code', icon: 'code' },
-  { id: 'cal', nom: 'Calendrier', icon: 'cal' },
-  { id: 'specs', nom: 'Specs', icon: 'doc' },
+  { id: 'work', nom: 'Mon poste', icon: 'tasks', tint: '#12b5a6' },
+  { id: 'outlook', nom: 'Outlook', icon: 'mail', tint: '#0f6cbd' },
+  { id: 'jira', nom: 'Jira', icon: 'board', tint: '#0c66e4' },
+  { id: 'confluence', nom: 'Confluence', icon: 'book', tint: '#1868db' },
+  { id: 'code', nom: 'VS Code', icon: 'code', tint: '#1f6feb' },
+  { id: 'tests', nom: 'Tests', icon: 'flask', tint: '#7048e8' },
+  { id: 'glpi', nom: 'GLPI', icon: 'ticket', tint: '#2f4a8a' },
+  { id: 'supervision', nom: 'Supervision', icon: 'pulse', tint: '#2b8a3e' },
+  { id: 'siem', nom: 'SIEM', icon: 'shield', tint: '#c92a2a' },
 ]
+
+/** Outils accessibles par rôle : chacun n'a que ceux de son métier (un PO n'a pas le code). */
+export const ROLE_APPS: Record<RoleId, readonly PcAppId[]> = {
+  ba: ['work', 'outlook', 'confluence', 'jira'],
+  po: ['work', 'outlook', 'jira', 'confluence'],
+  sm: ['work', 'outlook', 'jira', 'confluence'],
+  dev: ['work', 'outlook', 'code', 'jira', 'confluence'],
+  qa: ['work', 'outlook', 'tests', 'jira', 'confluence'],
+  admin: ['work', 'outlook', 'glpi', 'supervision', 'confluence'],
+  cyber: ['work', 'outlook', 'siem', 'glpi', 'supervision'],
+}
+
+export function appsForRole(role: RoleId): PcApp[] {
+  const allowed = ROLE_APPS[role]
+  return PC_APPS.filter((a) => allowed.includes(a.id))
+}
+
+export function canUseApp(role: RoleId, app: PcAppId): boolean {
+  return ROLE_APPS[role].includes(app)
+}
 
 export function getPcApp(id: PcAppId | null): PcApp | undefined {
   return PC_APPS.find((a) => a.id === id)
 }
-
-// --- Contenus de démonstration (statiques en attendant la V5 : tickets qui circulent) ---
-
-export interface JiraCard {
-  k: string
-  t: string
-  p: string
-}
-
-export const JIRA_BOARD: { todo: JiraCard[]; doing: JiraCard[]; done: JiraCard[] } = {
-  todo: [
-    { k: 'US-42', t: 'Paiement différé', p: 'Haute' },
-    { k: 'US-70', t: 'Multi-langue', p: 'Moyenne' },
-  ],
-  doing: [
-    { k: 'US-33', t: 'Recherche produits', p: 'Haute' },
-    { k: 'US-30', t: 'Page profil', p: 'Basse' },
-  ],
-  done: [
-    { k: 'US-21', t: 'Connexion', p: '' },
-    { k: 'US-24', t: 'Catalogue', p: '' },
-  ],
-}
-
-export type GlpiStatus = 'Nouveau' | 'En cours' | 'Résolu'
-
-export interface GlpiTicket {
-  id: string
-  t: string
-  s: GlpiStatus
-  p: string
-}
-
-export const GLPI_TICKETS: readonly GlpiTicket[] = [
-  { id: '#1042', t: 'Serveur SRV-DB-01 injoignable', s: 'En cours', p: 'Majeure' },
-  { id: '#1039', t: 'Demande : accès VPN', s: 'Nouveau', p: 'Mineure' },
-  { id: '#1036', t: 'Imprimante 2e étage HS', s: 'Résolu', p: 'Mineure' },
-  { id: '#1030', t: 'Évolution : export PDF', s: 'Nouveau', p: 'Moyenne' },
-]
-
-export const MEETING_TYPES = [
-  'Daily stand-up',
-  'Atelier de cadrage',
-  'Sprint planning',
-  'Revue / démo',
-  'Rétrospective',
-  'Comité sécurité',
-] as const
-
-export const DAY_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17] as const
-
-export const DEFAULT_CODE = '// Ton code ici\nfunction main() {\n  \n}\n'
