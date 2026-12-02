@@ -16,7 +16,24 @@ complète, et des consignes pour repartir sur un **projet Vue.js propre**.
 | `docs/conception.md` | **Document de conception** (concept, rôles, boucle de jeu, score, aléatoire à graine, feuille de route V1→V8, DA, mise en place d'une séance). La source de vérité produit. |
 | `CLAUDE.md` | **Consignes de reprise pour Claude Code** : architecture Vue cible, inventaire des features du prototype et où les trouver, conventions, feuille de route. À lire en premier. |
 
-## Démarrer tout de suite
+## Client Vue (projet de référence)
+
+Le prototype est porté dans `client/` (Vite + Vue 3 + TypeScript + Pinia + Babylon.js npm).
+
+```bash
+cd client
+npm install
+npm run dev        # http://localhost:5173
+npm test           # tests de la logique pure (tirage, barèmes)
+npm run build      # typecheck + build de prod
+```
+
+Organisation : `src/game/` (scène 3D, joueur, caméra, interactions), `src/ui/` (HUD et OS du
+poste en composants Vue), `src/stores/` (état partagé Pinia), `src/data/` (rôles, apps, banque de
+quêtes), `src/logic/` (logique pure portable côté serveur : aléatoire à graine, barèmes).
+En dev, `window.__oss` donne accès à la scène, au joueur et au store depuis la console.
+
+## Démarrer le prototype
 
 Ouvrir `prototype/oss-v1.html` dans Chrome/Edge/Firefox (connexion requise la 1ʳᵉ fois pour les
 CDN Babylon/Vue). Commandes en jeu : **ZQSD** se déplacer, **souris** regarder (clic pour capturer),

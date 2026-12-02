@@ -1,0 +1,26 @@
+export type RoleId = 'ba' | 'po' | 'sm' | 'dev' | 'qa' | 'admin' | 'cyber'
+
+export interface Role {
+  id: RoleId
+  /** Libellé court (sélecteur). */
+  court: string
+  nom: string
+  color: string
+  /** Poste « attitré » [x, z] — pas encore utilisé (postes en libre accès). */
+  poste: readonly [number, number]
+  mission: string
+}
+
+export const ROLES: readonly Role[] = [
+  { id: 'ba', court: 'BA', nom: 'Business Analyst', color: '#e8590c', poste: [8, -3.5], mission: 'Cadre les besoins des clients en spécifications claires.' },
+  { id: 'po', court: 'PO', nom: 'Product Owner', color: '#9333ea', poste: [8, 2.5], mission: "Priorise le backlog et décide quoi faire d'abord." },
+  { id: 'sm', court: 'SM', nom: 'Scrum Master', color: '#f0a500', poste: [-8.5, 6.5], mission: "Organise l'équipe, planifie les réunions, lève les obstacles." },
+  { id: 'dev', court: 'Dev', nom: 'Développeur', color: '#3b5bdb', poste: [-12, -6], mission: 'Réalise les tickets et corrige les bugs.' },
+  { id: 'qa', court: 'QA', nom: 'QA / Testeur', color: '#1a9e6b', poste: [-1.6, -6], mission: 'Teste et valide le travail des devs avant livraison.' },
+  { id: 'admin', court: 'Admin', nom: 'Admin / SI', color: '#2b8a3e', poste: [11.5, 8.5], mission: "Maintient l'infra, déploie et résout les pannes." },
+  { id: 'cyber', court: 'Cyber', nom: 'Cybersécurité', color: '#e03131', poste: [14, -6], mission: 'Détecte et contre les attaques, protège les données.' },
+]
+
+export function getRole(id: RoleId): Role {
+  return ROLES.find((r) => r.id === id) ?? ROLES[0]!
+}

@@ -1,0 +1,40 @@
+/* Thème : panneaux opaques graphite, accent turquoise, coins ~4px. */
+:root {
+  --panel: #22262b;
+  --panel-2: #2c3137;
+  --border: #3b4149;
+  --accent: #12b5a6;
+  --accent-ink: #07241f;
+  --text: #e8e6e1;
+  --muted: #7e8389;
+  --radius: 4px;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-title: 'Space Grotesk', 'Inter', sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0e1118;
+  font-family: var(--font);
+  color: #eef2f8;
+}
+
+/* Panneau HUD de base */
+.panel {
+  position: absolute;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 11px;
+  pointer-events: auto;
+}

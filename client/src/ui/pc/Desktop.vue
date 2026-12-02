@@ -1,0 +1,163 @@
+<script setup lang="ts">
+import { computed, type Component } from 'vue'
+import { getPcApp, PC_APPS, type PcAppId } from '@/data/workstation'
+import { useGameStore } from '@/stores/game'
+import Icon from '../Icon.vue'
+import Taskbar from './Taskbar.vue'
+import Window from './Window.vue'
+import Calendar from './apps/Calendar.vue'
+import Glpi from './apps/Glpi.vue'
+import Jira from './apps/Jira.vue'
+import Specs from './apps/Specs.vue'
+import VsCode from './apps/VsCode.vue'
+import WorkApp from './apps/WorkApp.vue'
+
+const APP_COMPONENTS: Record<PcAppId, Component> = {
+  work: WorkApp,
+  jira: Jira,
+  glpi: Glpi,
+  code: VsCode,
+  cal: Calendar,
+  specs: Specs,
+}
+
+const game = useGameStore()
+const app = computed(() => getPcApp(game.pcApp))
+</script>
+
+<template>
+  <div class="backdrop">
+    <div class="pc">
+      <div class="bar">
+        <span class="title"><Icon name="monitor" :size="16" />Poste informatique — {{ game.role.nom }}</span>
+        <span class="quit" @click="game.closePC()">Quitter</span>
+      </div>
+      <div class="os">
+        <div class="desktop">
+          <div class="icons">
+            <div v-for="a in PC_APPS" :key="a.id" class="shortcut" @click="game.openApp(a.id)">
+              <span class="glyph"><Icon :name="a.icon" :size="26" /></span>
+              <span class="label">{{ a.nom }}</span>
+            </div>
+          </div>
+          <Window v-if="app" :title="app.nom" :icon="app.icon" @close="game.openApp(null)">
+            <component :is="APP_COMPONENTS[app.id]" />
+          </Window>
+        </div>
+        <Taskbar :app="app" @home="game.openApp(null)" />
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(6, 10, 16, 0.45);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  cursor: auto;
+}
+.pc {
+  width: 90vw;
+  height: 90vh;
+  min-width: 320px;
+  background: #f3f5f9;
+  color: #1b2430;
+  border-radius: 12px;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+@media (max-width: 820px) {
+  .pc {
+    width: 96vw;
+    height: 92vh;
+  }
+}
+.bar {
+  height: 40px;
+  background: #e7ebf2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-bottom: 1px solid #d6dce6;
+}
+.title {
+  font-weight: 600;
+  font-size: 0.86rem;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.quit {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.quit:hover {
+  background: #e03131;
+  color: #fff;
+}
+.os {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.desktop {
+  flex: 1;
+  position: relative;
+  background: linear-gradient(135deg, #0b2a5e, #1763c9 55%, #2aa0d8);
+  padding: 14px;
+  overflow: hidden;
+}
+.icons {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 94px;
+}
+.shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #fff;
+  text-align: center;
+  border: 1px solid transparent;
+}
+.shortcut:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.glyph {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.label {
+  font-size: 0.68rem;
+  text-shadow: 0 1px 2px #0009;
+}
+</style>

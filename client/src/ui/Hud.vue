@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { useGameStore } from '@/stores/game'
+import Chat from './Chat.vue'
+import Prompt from './Prompt.vue'
+import RoleCard from './RoleCard.vue'
+import RoleSelector from './RoleSelector.vue'
+import Shortcuts from './Shortcuts.vue'
+import Desktop from './pc/Desktop.vue'
+
+const game = useGameStore()
+</script>
+
+<template>
+  <div class="hud">
+    <RoleCard />
+    <RoleSelector />
+    <Shortcuts />
+    <div class="panel status">Zone : <b>{{ game.zone }}</b><br />{{ game.fps }} fps</div>
+    <Prompt />
+    <Chat v-if="game.chatOpen" />
+    <Desktop v-if="game.pcOpen" />
+  </div>
+</template>
+
+<style scoped>
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+.status {
+  bottom: 0;
+  right: 0;
+  font-size: 0.65rem;
+  color: var(--muted);
+  text-align: right;
+}
+.status b {
+  color: var(--text);
+}
+</style>

@@ -1,0 +1,82 @@
+/* Gabarit commun des mini-jeux métier (onglets, brief, actions de validation). */
+.work {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: #1b2430;
+}
+.work .wtabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e3e8ef;
+  background: #f6f8fb;
+}
+.work .wtabs button {
+  background: #fff;
+  border: 1px solid #d6dce6;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #44506a;
+  cursor: pointer;
+}
+.work .wtabs button.on {
+  background: #12b5a6;
+  border-color: #12b5a6;
+  color: #042b27;
+}
+.work .wtabs .pts {
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0e7f74;
+}
+.work .wpad {
+  padding: 14px;
+  overflow: auto;
+}
+.work .brief {
+  background: #eef6f5;
+  border-left: 3px solid #12b5a6;
+  border-radius: 4px;
+  padding: 9px 11px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.work .wact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+.work .valid {
+  background: #12b5a6;
+  color: #042b27;
+  border: none;
+  border-radius: 6px;
+  padding: 9px 18px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.work .res {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0e7f74;
+}
+.work .next {
+  margin-left: auto;
+  background: #fff;
+  border: 1px solid #12b5a6;
+  color: #0e7f74;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
