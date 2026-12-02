@@ -1,8 +1,8 @@
 <script setup lang="ts">
 const SHORTCUTS = [
   ['Z Q S D', 'se déplacer'],
+  ['Maj', 'courir'],
   ['Souris', 'regarder'],
-  ['Molette', 'zoom'],
   ['G', 'interagir'],
   ['H', 'chat'],
 ] as const

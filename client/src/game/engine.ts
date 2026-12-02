@@ -1,20 +1,25 @@
-import { Engine, Scene, Vector3 } from '@/game/babylon'
+import { Engine, Scene } from '@/game/babylon'
 import { watch } from 'vue'
+import { seededRng } from '@/logic/random'
 import { useGameStore } from '@/stores/game'
 import { KeyboardInput } from './input'
 import { Interactions } from './interaction'
-import { setCharacterColor, seatNPC } from './player/avatar'
-import { ThirdPersonCamera } from './player/camera'
+import { animateSeated, createCharacter, randomLook, sitCharacter } from './player/avatar'
+import { FirstPersonCamera } from './player/camera'
 import { PlayerController } from './player/controller'
 import { Builder } from './world/builder'
 import { buildWorld } from './world'
+import { setupShadows } from './world/optimize'
 import { zoneAt } from './world/zones'
 
-const SPAWN = new Vector3(2, 0, 2)
+const SPAWN = { x: 2, z: 2, yaw: Math.PI } // face aux postes de la 2ᵉ rangée
 const MAX_DT = 0.05
+/** Inclinaison du regard quand on s'assoit / se lève (vers l'écran / le bureau). */
+const SIT_PITCH = 0.12
+const STAND_PITCH = 0.35
 
 /**
- * Démarre le jeu 3D dans le canvas. Nécessite Pinia installée.
+ * Démarre le jeu 3D (vue subjective) dans le canvas. Nécessite Pinia installée.
  * La scène communique avec l'overlay Vue uniquement via le store `game`.
  * Renvoie une fonction de nettoyage.
  */
@@ -22,16 +27,30 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   const store = useGameStore()
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true })
   const scene = new Scene(engine)
+  scene.skipPointerMovePicking = true // pas de picking au survol : on vise via un rayon
   const b = new Builder(scene)
 
-  const { desks } = buildWorld(b)
-  for (const d of desks) if (d.npc) seatNPC(b, d.chairX, d.chairZ, d.faceY, d.npc)
+  const world = buildWorld(b)
+  const { desks } = world
+
+  // PNJ assis à leur poste, apparence variée mais reproductible
+  const rng = seededRng(42)
+  const npcs = desks
+    .filter((d) => d.npc)
+    .map((d, i) => {
+      const c = createCharacter(b, randomLook(rng, d.npc!))
+      sitCharacter(c, d.chairX, d.chairZ, d.faceY)
+      return { c, seed: i * 1.7 }
+    })
+  setupShadows(scene, world.sun)
 
   const isUiOpen = () => store.uiOpen
-  const player = new PlayerController(b, SPAWN.x, SPAWN.z, store.role.color)
-  const camera = new ThirdPersonCamera(scene, canvas, isUiOpen, SPAWN)
-  const interactions = new Interactions(desks, (d) => {
+  const player = new PlayerController(scene, SPAWN.x, SPAWN.z)
+  const camera = new FirstPersonCamera(scene, canvas, isUiOpen, (locked) => (store.pointerLocked = locked))
+  camera.lookAt(SPAWN.yaw, 0.05)
+  const interactions = new Interactions(scene, desks, (d) => {
     player.sitAt(d)
+    camera.lookAt(d.faceY, SIT_PITCH)
     store.openPC()
   })
   const input = new KeyboardInput({
@@ -44,7 +63,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     onChat: () => store.openChat(),
   })
 
-  // Réactions à l'état Vue (synchrones, comme les appels directs du proto).
+  // Réactions à l'état Vue (synchrones).
   const stops = [
     watch(() => store.uiOpen, (open) => {
       if (open) {
@@ -53,22 +72,29 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
       }
     }, { flush: 'sync' }),
     watch(() => store.pcOpen, (open) => {
-      if (!open) player.standUp()
+      if (!open && player.seated) {
+        player.standUp()
+        camera.pitch = STAND_PITCH
+      }
     }, { flush: 'sync' }),
-    watch(() => store.role.color, (c) => setCharacterColor(b, player.character, c), { immediate: true }),
   ]
 
+  let time = 0
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, MAX_DT)
+    time += dt
     const uiOpen = store.uiOpen
     if (!uiOpen) camera.applyKeys(dt, input.cam)
-    const moving = player.update(dt, input.move, camera, !uiOpen)
-    camera.follow(dt, player.position, player.facingY, moving, input.cam)
+    const eye = player.update(dt, input.move, camera.forward(), camera.right(), !uiOpen)
+    camera.place(eye)
+
+    world.animate(time)
+    for (const n of npcs) animateSeated(n.c, time, n.seed)
 
     const { x, z } = player.position
     const zone = zoneAt(x, z)
     if (store.zone !== zone) store.zone = zone
-    const p = interactions.update(x, z, uiOpen)
+    const p = interactions.update(camera.camera, uiOpen)
     store.setPrompt(p.label, p.can)
   })
 
@@ -90,7 +116,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   scene.executeWhenReady(() => setTimeout(() => (store.loaded = true), 200))
 
   // Accès console en dev uniquement (retiré du build de prod).
-  if (import.meta.env.DEV) Object.assign(window, { __oss: { scene, player, camera, desks, store } })
+  if (import.meta.env.DEV) Object.assign(window, { __oss: { scene, player, camera, desks, store, npcs } })
 
   return () => {
     stops.forEach((s) => s())

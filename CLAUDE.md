@@ -12,8 +12,13 @@ Lis d'abord `docs/conception.md` (source de vérité produit) et ce fichier. Le 
 
 - **Ne pas co-signer les commits** (pas de ligne `Co-Authored-By`).
 - Commits petits et par incrément jouable. Branche de travail, pas de commit direct sur `main`.
-- Conserver **exactement** le comportement du prototype lors du portage (contrôles, caméra, feutrage
-  des entrées quand une UI est ouverte, logique d'assise, mini-jeu PO). Vérifier à l'écran.
+- Conserver le comportement du prototype (feutrage des entrées quand une UI est ouverte, logique
+  d'assise, mini-jeu PO). Vérifier à l'écran.
+- **Décision du 02/12/2026** : le client est passé en **vue à la première personne** (on vise un poste
+  au réticule) avec un **rendu plus réaliste** (ombres, textures procédurales, mobilier détaillé,
+  persos aux proportions humaines). La caméra 3ᵉ personne et le low-poly du proto sont abandonnés ;
+  voir `docs/conception.md` §14bis. Garder des performances correctes sur PC de salle (meshes
+  statiques fusionnés, pas d'assets lourds).
 - Le jeu est **pour des étudiants** : rester lisible, sobre, sans contenu inapproprié.
 
 ## Stack cible
@@ -38,9 +43,9 @@ client/
       engine.ts            # bootstrap moteur + boucle de rendu
       world/               # office.ts, desks.ts, meetingRooms.ts, serverRoom.ts, decor.ts
       player/
-        avatar.ts          # perso low-poly (boîtes, anim marche/assise)
+        avatar.ts          # perso articulé (PNJ, autres joueurs en V4 ; anim marche/assise)
         controller.ts      # déplacement ZQSD, assise/lever
-        camera.ts          # caméra 3e personne (suivi, souris pointer-lock, molette)
+        camera.ts          # caméra première personne (souris pointer-lock, A/E)
       interaction.ts       # prompts de proximité + occupation des postes
     data/
       roles.ts             # les 7 rôles

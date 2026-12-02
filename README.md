@@ -33,6 +33,10 @@ poste en composants Vue), `src/stores/` (état partagé Pinia), `src/data/` (rô
 quêtes), `src/logic/` (logique pure portable côté serveur : aléatoire à graine, barèmes).
 En dev, `window.__oss` donne accès à la scène, au joueur et au store depuis la console.
 
+Le client est en **vue à la première personne** avec un rendu plus réaliste que le prototype :
+**clic** pour capturer la souris, **ZQSD** se déplacer, **Maj** courir, **A/E** tourner,
+**G** sur le poste visé au réticule pour s'installer, **H** chat, **Échap** quitter le poste.
+
 ## Démarrer le prototype
 
 Ouvrir `prototype/oss-v1.html` dans Chrome/Edge/Firefox (connexion requise la 1ʳᵉ fois pour les

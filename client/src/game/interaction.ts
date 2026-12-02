@@ -1,53 +1,41 @@
+import type { Camera, Scene } from '@/game/babylon'
 import type { Desk } from './world/desks'
-
-interface Interactable {
-  x: number
-  z: number
-  /** Rayon de proximité. */
-  r: number
-  desk: Desk
-}
 
 export interface PromptState {
   label: string
   can: boolean
 }
 
-const DESK_RADIUS = 2.2
+/** Portée de la main : on interagit avec ce qu'on vise à moins de 2,6 m. */
+const REACH = 2.6
 
 /**
- * Interactions de proximité : le plus proche dans son rayon devient l'interaction courante, avec
- * une invite (« S'installer… » ou « Poste occupé »). Un poste occupé n'est pas prenable.
+ * Interactions en vue subjective : on vise un poste avec le réticule (rayon partant de l'œil).
+ * Invite « S'installer… » ou « Poste occupé » ; un poste occupé n'est pas prenable.
  */
 export class Interactions {
-  private readonly items: Interactable[]
-  private current: Interactable | null = null
+  private current: Desk | null = null
 
   constructor(
-    desks: readonly Desk[],
+    private readonly scene: Scene,
+    private readonly desks: readonly Desk[],
     private readonly onSit: (d: Desk) => void,
-  ) {
-    this.items = desks.map((desk) => ({ x: desk.ix, z: desk.iz, r: DESK_RADIUS, desk }))
-  }
+  ) {}
 
-  update(x: number, z: number, uiOpen: boolean): PromptState {
-    let best: Interactable | null = null
-    let bestD2 = Infinity
-    for (const it of this.items) {
-      const d2 = (x - it.x) ** 2 + (z - it.z) ** 2
-      if (d2 < it.r * it.r && d2 < bestD2) {
-        bestD2 = d2
-        best = it
-      }
-    }
-    this.current = best
-    if (!best || uiOpen) return { label: '', can: false }
-    if (best.desk.occupied) return { label: 'Poste occupé', can: false }
+  update(camera: Camera, uiOpen: boolean): PromptState {
+    this.current = null
+    if (uiOpen) return { label: '', can: false }
+    const hit = this.scene.pickWithRay(camera.getForwardRay(REACH), (m) => m.metadata?.deskIndex !== undefined)
+    const idx = hit?.pickedMesh?.metadata?.deskIndex as number | undefined
+    const desk = idx === undefined ? null : (this.desks[idx] ?? null)
+    this.current = desk
+    if (!desk) return { label: '', can: false }
+    if (desk.occupied) return { label: 'Poste occupé', can: false }
     return { label: "S'installer à ce poste informatique", can: true }
   }
 
   trigger() {
-    const d = this.current?.desk
+    const d = this.current
     if (d && !d.occupied) this.onSit(d)
   }
 }

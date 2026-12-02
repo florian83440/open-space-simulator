@@ -1,41 +1,41 @@
-import { CreateBox, Vector3, type Mesh } from '@/game/babylon'
-import type { Builder } from '../world/builder'
+import { CreateBox, Vector3, type Mesh, type Scene } from '@/game/babylon'
 import type { Desk } from '../world/desks'
 import type { MoveKeys } from '../input'
-import { createCharacter, poseSeated, poseWalk, SEATED_Y, type Character } from './avatar'
-import type { ThirdPersonCamera } from './camera'
 
-const SPEED = 5.2
+const WALK_SPEED = 3.4
+const RUN_SPEED = 5.6
+/** Réactivité de l'accélération / du freinage (1/s). */
+const ACCEL = 12
+const EYE_HEIGHT = 1.65
+const SEATED_EYE_HEIGHT = 1.18
 const COLLIDER_Y = 0.85
-const TURN_SPEED = 12
+const BOB_AMPLITUDE = 0.035
+const BOB_FREQ = 2.1
 
 /**
- * Avatar du joueur : déplacement relatif à la caméra avec collisions (ellipsoïde invisible),
- * animation de marche, assise à un poste.
+ * Corps du joueur en vue subjective : capsule de collision invisible, déplacement relatif au
+ * regard avec inertie, balancement de tête, assise aux postes.
  */
 export class PlayerController {
-  readonly character: Character
   private readonly collider: Mesh
-  private walkPhase = 0
+  private readonly velocity = Vector3.Zero()
+  private bobPhase = 0
+  private bobAmount = 0
   private desk: Desk | null = null
 
-  constructor(b: Builder, spawnX: number, spawnZ: number, color: string) {
-    this.character = createCharacter(b, color)
-    this.character.root.position.set(spawnX, 0, spawnZ)
-    const col = CreateBox('col', { width: 0.6, height: 1.7, depth: 0.6 }, b.scene)
+  constructor(scene: Scene, spawnX: number, spawnZ: number) {
+    const col = CreateBox('player', { width: 0.6, height: 1.7, depth: 0.6 }, scene)
     col.position.set(spawnX, COLLIDER_Y, spawnZ)
     col.isVisible = false
+    col.isPickable = false
     col.checkCollisions = true
-    col.ellipsoid = new Vector3(0.4, 0.85, 0.4)
+    col.ellipsoid = new Vector3(0.32, 0.85, 0.32)
     this.collider = col
   }
 
+  /** Position au sol (x, 0, z). */
   get position(): Vector3 {
-    return this.character.root.position
-  }
-
-  get facingY(): number {
-    return this.character.root.rotation.y
+    return new Vector3(this.collider.position.x, 0, this.collider.position.z)
   }
 
   get seated(): boolean {
@@ -46,64 +46,54 @@ export class PlayerController {
   teleport(x: number, z: number) {
     this.standUp()
     this.collider.position.set(x, COLLIDER_Y, z)
-    this.character.root.position.set(x, 0, z)
+    this.velocity.setAll(0)
   }
 
   sitAt(d: Desk) {
     this.desk = d
     d.occupied = true
     this.collider.position.set(d.chairX, COLLIDER_Y, d.chairZ)
-    this.placeSeated(d)
+    this.velocity.setAll(0)
   }
 
-  /** Se lève et libère le poste ; le joueur réapparaît au point d'interaction. */
+  /** Se lève et libère le poste ; le joueur se retrouve debout devant le poste. */
   standUp() {
     const d = this.desk
     if (!d) return
     d.occupied = false
     this.collider.position.set(d.ix, COLLIDER_Y, d.iz)
-    this.character.root.position.y = 0
-    poseWalk(this.character.parts, 0)
     this.desk = null
   }
 
-  /** Une frame de déplacement. Renvoie vrai si le perso marche. */
-  update(dt: number, keys: MoveKeys, cam: ThirdPersonCamera, inputEnabled: boolean): boolean {
-    const root = this.character.root
-    const move = Vector3.Zero()
-    if (inputEnabled) {
-      const fwd = cam.flatForward()
-      const right = cam.flatRight()
-      if (keys.f) move.addInPlace(fwd)
-      if (keys.b) move.subtractInPlace(fwd)
-      if (keys.r) move.addInPlace(right)
-      if (keys.l) move.subtractInPlace(right)
-    }
-    const moving = move.lengthSquared() > 0.001
-    if (moving) {
-      move.normalize()
-      this.collider.moveWithCollisions(move.scale(SPEED * dt))
-      const targetY = Math.atan2(move.x, move.z)
-      const dy = Math.atan2(Math.sin(targetY - root.rotation.y), Math.cos(targetY - root.rotation.y))
-      root.rotation.y += dy * Math.min(1, dt * TURN_SPEED)
-      this.walkPhase += dt * 10
-    } else {
-      this.walkPhase *= 0.8
-    }
+  /** Une frame de déplacement selon le regard (forward/right à plat). Renvoie la position de l'œil. */
+  update(dt: number, keys: MoveKeys, forward: Vector3, right: Vector3, inputEnabled: boolean): Vector3 {
+    if (this.desk) return this.seatedEye(this.desk)
 
-    if (this.desk) {
-      this.placeSeated(this.desk)
-    } else {
-      root.position.set(this.collider.position.x, 0, this.collider.position.z)
-      poseWalk(this.character.parts, moving ? Math.sin(this.walkPhase) * 0.5 : 0)
+    const wish = Vector3.Zero()
+    if (inputEnabled) {
+      if (keys.f) wish.addInPlace(forward)
+      if (keys.b) wish.subtractInPlace(forward)
+      if (keys.r) wish.addInPlace(right)
+      if (keys.l) wish.subtractInPlace(right)
     }
-    return moving
+    if (wish.lengthSquared() > 0.001) wish.normalize().scaleInPlace(keys.run ? RUN_SPEED : WALK_SPEED)
+    const k = 1 - Math.exp(-ACCEL * dt)
+    this.velocity.addInPlace(wish.subtract(this.velocity).scale(k))
+    const speed = this.velocity.length()
+    if (speed > 0.02) this.collider.moveWithCollisions(this.velocity.scale(dt))
+    else this.velocity.setAll(0)
+
+    // Balancement de tête proportionnel à la vitesse
+    this.bobAmount += (Math.min(1, speed / WALK_SPEED) - this.bobAmount) * Math.min(1, dt * 8)
+    this.bobPhase += dt * BOB_FREQ * Math.PI * 2 * (speed / WALK_SPEED)
+    const bob = Math.abs(Math.sin(this.bobPhase)) * BOB_AMPLITUDE * this.bobAmount
+    const p = this.collider.position
+    return new Vector3(p.x, EYE_HEIGHT - BOB_AMPLITUDE * 0.5 * this.bobAmount + bob, p.z)
   }
 
-  private placeSeated(d: Desk) {
-    const root = this.character.root
-    root.position.set(d.chairX, SEATED_Y, d.chairZ)
-    root.rotation.y = d.faceY
-    poseSeated(this.character.parts)
+  /** Assis : œil au-dessus du fauteuil, légèrement avancé vers l'écran. */
+  private seatedEye(d: Desk): Vector3 {
+    const lean = 0.12
+    return new Vector3(d.chairX + Math.sin(d.faceY) * lean, SEATED_EYE_HEIGHT, d.chairZ + Math.cos(d.faceY) * lean)
   }
 }

@@ -21,6 +21,8 @@ export const useGameStore = defineStore('game', () => {
   const pcOpen = ref(false)
   const pcApp = ref<PcAppId | null>(null)
   const chatOpen = ref(false)
+  /** La souris est capturée par la vue 3D (pointer lock). */
+  const pointerLocked = ref(false)
   /** Une UI capte les entrées : pas de déplacement, pas de raccourcis, pas de pointer lock. */
   const uiOpen = computed(() => pcOpen.value || chatOpen.value)
 
@@ -50,7 +52,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    loaded, roleId, role, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, uiOpen,
+    loaded, roleId, role, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen,
     selectRole, addPoints, setPrompt, openPC, closePC, openApp, openChat, closeChat,
   }
 })

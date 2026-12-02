@@ -14,7 +14,7 @@ const game = useGameStore()
 .prompt {
   position: absolute;
   left: 50%;
-  bottom: 92px;
+  top: calc(50% + 64px);
   transform: translateX(-50%);
   background: var(--panel);
   color: var(--text);

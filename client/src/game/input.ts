@@ -1,17 +1,16 @@
-/** Touches de déplacement maintenues (ZQSD / flèches). */
+/** Touches de déplacement maintenues (ZQSD / flèches, Maj pour courir). */
 export interface MoveKeys {
   f: boolean
   b: boolean
   l: boolean
   r: boolean
+  run: boolean
 }
 
-/** Touches caméra maintenues : A/E rotation, R/F zoom. */
+/** Touches de regard maintenues : A/E tournent à gauche / à droite. */
 export interface CamKeys {
   a: boolean
   e: boolean
-  zoomIn: boolean
-  zoomOut: boolean
 }
 
 export interface InputHandlers {
@@ -23,9 +22,9 @@ export interface InputHandlers {
 }
 
 const MOVE_MAP: Record<string, keyof MoveKeys> = {
-  z: 'f', arrowup: 'f', s: 'b', arrowdown: 'b', q: 'l', arrowleft: 'l', d: 'r', arrowright: 'r',
+  z: 'f', arrowup: 'f', s: 'b', arrowdown: 'b', q: 'l', arrowleft: 'l', d: 'r', arrowright: 'r', shift: 'run',
 }
-const CAM_MAP: Record<string, keyof CamKeys> = { a: 'a', e: 'e', r: 'zoomIn', f: 'zoomOut' }
+const CAM_MAP: Record<string, keyof CamKeys> = { a: 'a', e: 'e' }
 
 /** Vrai si l'utilisateur tape dans un champ : aucun raccourci ne doit se déclencher. */
 export function isTyping(): boolean {
@@ -38,8 +37,8 @@ export function isTyping(): boolean {
  * quand une UI est ouverte (feutrage des entrées).
  */
 export class KeyboardInput {
-  readonly move: MoveKeys = { f: false, b: false, l: false, r: false }
-  readonly cam: CamKeys = { a: false, e: false, zoomIn: false, zoomOut: false }
+  readonly move: MoveKeys = { f: false, b: false, l: false, r: false, run: false }
+  readonly cam: CamKeys = { a: false, e: false }
 
   constructor(private readonly h: InputHandlers) {
     window.addEventListener('keydown', this.onKeyDown)
@@ -48,8 +47,8 @@ export class KeyboardInput {
 
   /** Relâche toutes les touches (à l'ouverture d'une UI). */
   reset() {
-    this.move.f = this.move.b = this.move.l = this.move.r = false
-    this.cam.a = this.cam.e = this.cam.zoomIn = this.cam.zoomOut = false
+    this.move.f = this.move.b = this.move.l = this.move.r = this.move.run = false
+    this.cam.a = this.cam.e = false
   }
 
   dispose() {

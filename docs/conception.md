@@ -17,7 +17,7 @@ le travail circule d'un rôle à l'autre, personne ne réussit seul. À la fin, 
 
 ## 2. Technologies & architecture
 
-- **Client** : Babylon.js (rendu 3D, caméra **3ᵉ personne**) + Vue.js (interface : tickets, backlog,
+- **Client** : Babylon.js (rendu 3D, vue **à la première personne**) + Vue.js (interface : tickets, backlog,
   emploi du temps, consoles métier).
 - **Serveur** : Node.js **autoritatif** (temps réel, WebSocket — p. ex. Colyseus). Il tient l'état du
   monde, l'horloge globale, le moteur d'événements, le score. Les clients n'affichent que ce que le
@@ -204,9 +204,14 @@ suivre.
 
 ## 14bis. Direction artistique (DA)
 
-- **Style low-poly simple**, assumé et lisible — **pas de 3D réaliste**. Formes géométriques, couleurs
-  plates, peu de textures.
-- **Personnages « blocs »** façon Minecraft / Roblox (tête, torse, bras, jambes en cubes).
+- **Vue à la première personne** (décision du 02/12/2026, remplace la 3ᵉ personne du prototype) :
+  regard à la souris, on **vise** un poste au réticule pour interagir, vue assise face à l'écran.
+- **Style « un peu réaliste »**, sobre et lisible (décision du 02/12/2026, remplace le low-poly à
+  couleurs plates) : éclairage de bureau avec ombres douces, textures procédurales discrètes
+  (moquette en dalles, vinyle, bois, faux plafond), mobilier détaillé mais simple. Pas d'assets
+  externes lourds : tout reste généré en code pour tourner sur les PC de salle.
+- **Personnages aux proportions humaines**, simplifiés (primitives arrondies, articulés), apparence
+  variée (teints, cheveux).
 - **Open space statique** (décor fixe pour l'instant) : **postes informatiques** (bureaux + écrans +
   chaises) et **2 salles de réunion** par entreprise.
 - **Pour l'instant, un seul open space** : les deux entreprises jouent la **même scène**, ouverte sur
@@ -231,6 +236,9 @@ On construit par incréments jouables, du plus simple au plus complet.
 >   journées (V8), et décliner les mini-jeux sur les autres rôles.
 >
 > Le prototype valide le gameplay ; **la reprise se fait sur un projet Vue propre** (voir `CLAUDE.md`).
+>
+> **Client Vue (`client/`)** : portage fait, puis passage à la **première personne** et à un rendu
+> **plus réaliste** (voir §14bis).
 
 - **V1 — Environnement 3D + déplacement** *(solo, aucun réseau)*
   Open space modélisé, avatar en **3ᵉ personne**, déplacement (clavier + caméra souris),

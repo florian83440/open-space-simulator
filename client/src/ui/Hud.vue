@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useGameStore } from '@/stores/game'
 import Chat from './Chat.vue'
+import Crosshair from './Crosshair.vue'
 import Prompt from './Prompt.vue'
 import RoleCard from './RoleCard.vue'
 import RoleSelector from './RoleSelector.vue'
@@ -16,6 +17,7 @@ const game = useGameStore()
     <RoleSelector />
     <Shortcuts />
     <div class="panel status">Zone : <b>{{ game.zone }}</b><br />{{ game.fps }} fps</div>
+    <Crosshair />
     <Prompt />
     <Chat v-if="game.chatOpen" />
     <Desktop v-if="game.pcOpen" />
