@@ -1,0 +1,120 @@
+# CLAUDE.md — Reprise du projet « Open Space Simulator »
+
+Tu reprends un jeu 3D web pédagogique (BTS SIO). Il existe un **prototype mono-fichier jouable**
+(`prototype/oss-v1.html`, Babylon.js + Vue par CDN) qui **valide le gameplay**. Ta mission : le
+**ré-implémenter dans un projet Vue.js propre et modulaire** (Vite + Vue 3), sans régression de
+comportement, puis continuer la feuille de route.
+
+Lis d'abord `docs/conception.md` (source de vérité produit) et ce fichier. Le prototype est une
+**référence de comportement**, pas un modèle de code : n'y recopie pas le style mono-fichier.
+
+## Règles de travail
+
+- **Ne pas co-signer les commits** (pas de ligne `Co-Authored-By`).
+- Commits petits et par incrément jouable. Branche de travail, pas de commit direct sur `main`.
+- Conserver **exactement** le comportement du prototype lors du portage (contrôles, caméra, feutrage
+  des entrées quand une UI est ouverte, logique d'assise, mini-jeu PO). Vérifier à l'écran.
+- Le jeu est **pour des étudiants** : rester lisible, sobre, sans contenu inapproprié.
+
+## Stack cible
+
+- **Client** : Vite + **Vue 3** (`<script setup>`), **Pinia** pour l'état, **Babylon.js** (npm, pas CDN)
+  pour la 3D. TypeScript recommandé.
+- **Rendu vs UI** : Babylon tient la scène 3D ; Vue tient l'**overlay HUD** et les **fenêtres du
+  poste** (OS/apps/mini-jeux). Les deux partagent l'état via Pinia (le prototype partage un objet
+  `hud` réactif — remplace-le par des stores).
+- **Serveur (V4+)** : **Node autoritatif** temps réel (WebSocket, p. ex. **Colyseus**). Il tient
+  l'horloge de journée, le moteur d'événements **scripté + aléatoire à graine (PAS de LLM)**, le
+  score. Les clients n'affichent que ce que le serveur valide. Le prototype est 100 % local : isole
+  dès maintenant la logique « monde/état » pour la rendre portable côté serveur ensuite.
+
+## Arborescence proposée
+
+```
+client/
+  src/
+    main.ts  App.vue
+    game/
+      engine.ts            # bootstrap moteur + boucle de rendu
+      world/               # office.ts, desks.ts, meetingRooms.ts, serverRoom.ts, decor.ts
+      player/
+        avatar.ts          # perso low-poly (boîtes, anim marche/assise)
+        controller.ts      # déplacement ZQSD, assise/lever
+        camera.ts          # caméra 3e personne (suivi, souris pointer-lock, molette)
+      interaction.ts       # prompts de proximité + occupation des postes
+    data/
+      roles.ts             # les 7 rôles
+      icons.ts             # icônes SVG
+      quests/po.ts         # banque PO (user stories + backlog)  ← à étendre, voir plus bas
+    stores/
+      game.ts              # Pinia : rôle courant, points, zone, état du poste (pcOpen/pcApp)
+      quests.ts            # tirage sans remise des quêtes
+    ui/
+      Hud.vue RoleCard.vue RoleSelector.vue Shortcuts.vue Prompt.vue Chat.vue
+      pc/ Desktop.vue Window.vue Taskbar.vue
+      pc/apps/ WorkApp.vue Jira.vue Glpi.vue VsCode.vue Calendar.vue Specs.vue
+      pc/minigames/po/ UserStories.vue BacklogPriority.vue
+    styles/ theme.css       # thème graphite #22262b + accent turquoise #12b5a6
+server/    # V4+ : Node autoritatif (Colyseus)
+shared/    # types partagés client/serveur (rôles, état, events)
+```
+
+## Inventaire du prototype → où regarder dans `oss-v1.html`
+
+Tout est dans un seul fichier. Les repères (constantes/fonctions) :
+
+- **Rôles** : `const ROLES` (7 rôles : ba, po, sm, dev, qa, admin, cyber — `id,court,nom,color,mission`).
+- **État UI** : `const hud = Vue.reactive({...})` (rôle courant, zone, points, état du poste `pcOpen`/
+  `pcApp`, calendrier, specs, `po{...}`). → à éclater en stores Pinia.
+- **Scène 3D** : `createScene()` — sol/murs, **bureaux** `desk()` (+ boucle de placement, tableau
+  `DESKS` avec siège/point d'interaction/occupation), **PNJ** `character()`/`seatNPC()`, **salles de
+  réunion** `meetingRoom()` (porte côté open space), **salle serveurs**, **décor** `plant()`/`sofa()`/
+  `cooler()`/`shelf()`/`poster()`.
+- **Avatar joueur** : `character("#...")` + `collider` (ellipsoïde, `moveWithCollisions`).
+- **Caméra 3e personne** : `ArcRotateCamera` — suivi centré sur le perso (target lerp), **au-dessus et
+  derrière**, souris via **pointer lock** (`pointermove` → alpha/beta), **molette** zoom, léger
+  recalage dans le dos quand on avance (bloc `getDirection(Axis.Z)`), relâche le pointer lock quand une
+  UI est ouverte.
+- **Déplacement & entrées** : boucle `onBeforeRenderObservable` (mouvement relatif caméra, anim marche),
+  handlers `keydown/keyup` (ZQSD, G interagir, H chat), `isTyping()` et gardes `pcOpen/chatOpen` pour
+  **ne pas déclencher les raccourcis pendant la saisie**.
+- **Postes en libre accès** : `INTER` (zones de proximité), `sitAt()`/`standUp()` (assise, occupation
+  `DESKS[i].occupied`, un poste occupé affiche « Poste occupé » et n'est pas prenable).
+- **OS du poste** : HUD markup `div.pcback > .pc > .os` — icônes bureau (`PCAPPS`), fenêtre, barre des
+  tâches ; apps : `work` (mini-jeu du rôle), `jira`, `glpi`, `code`, `cal`, `specs`.
+- **Mini-jeu Product Owner** : banque `PO_STORY_SETS` (atelier user stories, 3 bonnes + pièges) et
+  `PO_BACKLOG_SETS` (priorisation), **tirage sans remise** (`sQ`/`bQ`, `poNextStory`/`poNextBacklog`),
+  validation (`poValidateStories`/`poValidateBacklog`) → **score sans jamais montrer la correction**,
+  compteur `hud.points`.
+- **Thème** : panneaux opaques graphite `#22262b`, accent turquoise `#12b5a6`, coins ~4px.
+
+## Principes de gameplay à respecter (issus de la conception)
+
+- **Rôle tiré au hasard** par joueur ; le mini-jeu du poste dépend du rôle.
+- **Mini-jeux : ne rien guider.** L'étudiant fait le travail (blocs à placer, ordonner, compléter,
+  choisir la bonne formulation). Le retour est un **score**, jamais une correction qui révèle la
+  réponse. Décliner le modèle PO aux autres rôles : Dev (code à compléter/débugger), BA (specs depuis
+  un mail client / appel d'offre — c'est la boucle qui fait gagner l'appel d'offre), QA (tests),
+  Cyber (events d'attaque), etc.
+- **Banque de quêtes** : viser **~100 scénarios par type**, **tirés sans répétition** sur une partie.
+  La structure `sset(...)`/`bset(...)` du proto est faite pour s'étendre ligne à ligne.
+- **PNJ & événements** : **scriptés + aléatoire à graine** (reproductible, réglable par le prof).
+  **Jamais de LLM.**
+- **Autonomie** : seulement de petits tips contextuels ; les joueurs s'auto-organisent (emploi du temps
+  piloté notamment par le Scrum Master).
+
+## Feuille de route (détail en `docs/conception.md` §14)
+
+Fait dans le proto : V1–V3 + amorces locales de postes/assise/OS + 1ᵉʳ mini-jeu (PO).
+À faire : **V4** multijoueur réseau (serveur autoritatif, synchro avatars + état), **V5** tâches &
+circulation (BA→PO→Dev→QA→Admin), **V6** IA & events (appels d'offres, relances, attaques, pannes),
+**V7** score composite, **V8** journées & comptabilisation. Et décliner les mini-jeux sur tous les rôles.
+
+## Première étape suggérée
+
+1. Scaffolder `client/` (Vite + Vue 3 + TS + Pinia), installer `babylonjs`.
+2. Porter la **scène + caméra + déplacement + assise** (game/) à l'identique du proto, vérifier à
+   l'écran.
+3. Porter le **HUD** et l'**OS du poste** en composants Vue + stores Pinia.
+4. Porter le **mini-jeu PO** (data/quests + stores/quests + ui/.../po), garder le tirage sans remise.
+5. Puis attaquer la **feuille de route** (serveur à partir de V4).
