@@ -1,13 +1,12 @@
 import { Engine, Scene } from '@/game/babylon'
 import { watch } from 'vue'
 import { roomStatus } from '@/logic/rooms'
-import { seededRng } from '@/logic/random'
 import { useCalendarStore } from '@/stores/calendar'
 import { useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
 import { KeyboardInput } from './input'
 import { Interactions } from './interaction'
-import { animateSeated, createCharacter, randomLook, sitCharacter, type Character } from './player/avatar'
+import { NpcCrowd } from './npcs'
 import { FirstPersonCamera } from './player/camera'
 import { PlayerController } from './player/controller'
 import { LaptopProp } from './player/laptop'
@@ -24,13 +23,6 @@ const MAX_DT = 0.05
 /** Inclinaison du regard quand on s'assoit / se lève (vers l'écran / le bureau). */
 const SIT_PITCH = 0.12
 const STAND_PITCH = 0.35
-
-/** PNJ debout (pause café, devant le kanban) : position, orientation, couleur du haut. */
-const STANDING_NPCS = [
-  { x: 19.75, z: -9.75, rotY: Math.PI / 2, shirt: '#0c8599' },
-  { x: 8.7, z: -2.6, rotY: Math.PI / 2, shirt: '#d6336c' },
-  { x: 8.8, z: -1.6, rotY: Math.PI / 2 + 0.3, shirt: '#5c7080' },
-]
 
 /**
  * Démarre le jeu 3D (vue subjective) dans le canvas. Nécessite Pinia installée.
@@ -50,22 +42,8 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   const { seats } = world
   const desks = seats.filter((s) => s.kind === 'desk')
 
-  // PNJ assis (postes, réunion) ou debout, apparence variée mais reproductible
-  const rng = seededRng(42)
-  const npcs: { c: Character; seed: number; seated: boolean }[] = []
-  seats.forEach((s, i) => {
-    if (!s.npc) return
-    const c = createCharacter(b, randomLook(rng, s.npc))
-    sitCharacter(c, s.chairX, s.chairZ, s.faceY, s.seatTop)
-    npcs.push({ c, seed: i * 1.7, seated: true })
-  })
-  for (const [i, n] of STANDING_NPCS.entries()) {
-    const c = createCharacter(b, randomLook(rng, n.shirt))
-    c.root.position.set(n.x, 0, n.z)
-    c.root.rotation.y = n.rotY
-    c.joints.shoulderL.rotation.x = c.joints.shoulderR.rotation.x = -0.1
-    npcs.push({ c, seed: 50 + i * 2.3, seated: false })
-  }
+  // PNJ : assis à leur poste, ils se lèvent de temps en temps (café, imprimante, collègue…)
+  const crowd = new NpcCrowd(b, seats)
   const laptop = new LaptopProp(b)
   setupShadows(scene, world.sun)
 
@@ -173,10 +151,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     world.server.animate(time)
     const { x, z } = player.position
     world.server.updateDoor(dt, x, z, store.hasServerAccess)
-    for (const n of npcs) {
-      if (n.seated) animateSeated(n.c, time, n.seed)
-      else n.c.joints.neck.rotation.y = Math.sin(time * 0.3 + n.seed) * 0.3
-    }
+    crowd.update(dt, time)
 
     const zone = zoneAt(x, z)
     if (store.zone !== zone) store.zone = zone
@@ -202,7 +177,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   scene.executeWhenReady(() => setTimeout(() => (store.loaded = true), 200))
 
   // Accès console en dev uniquement (retiré du build de prod).
-  if (import.meta.env.DEV) Object.assign(window, { __oss: { scene, player, camera, desks, seats, store, npcs } })
+  if (import.meta.env.DEV) Object.assign(window, { __oss: { scene, player, camera, desks, seats, store, crowd } })
 
   return () => {
     stops.forEach((s) => s())

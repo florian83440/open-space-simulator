@@ -117,6 +117,10 @@ dépôt du Dev). Les fenêtres du poste sont **carrées façon Windows** (rédui
   assis, posé en 3D devant soi ; le refermer ne lève pas), **2** téléphone (`ui/Phone.vue` : Mail,
   Agenda du jour avec salles, Messages), badge passif. Notifications (`ui/Toasts.vue`) : nouveau mail,
   rappel 5 min avant une réunion.
+- **PNJ vivants** (`logic/npcs.ts`, pur et à graine ; rendu `game/npcs.ts`) : assis la plupart du temps, au plus
+  2 debout à la fois ; ils vont de temps en temps au café, à la fontaine, à l'imprimante, au kanban, à la
+  fenêtre ou voir un collègue, en suivant les allées (`NAV`, `NPC_SPOTS` dans `layout.ts`, chemins
+  `logic/nav.ts`), puis reviennent à leur poste. Les PNJ en réunion restent assis.
 
 ## Inventaire du prototype → où regarder dans `oss-v1.html`
 
