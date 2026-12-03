@@ -1,28 +1,55 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { DAILY_REAL_SECONDS, DAY_REAL_SECONDS, gameClock, secondsAt, type TimeWindow } from '@/logic/clock'
+import { useCalendarStore } from './calendar'
 
 export const WEEK_DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'] as const
 /** Début de journée de travail (minutes depuis minuit). */
-export const DAY_START = 9 * 60
+export { DAY_START } from '@/logic/clock'
 
 /**
  * Horloge de journée (locale pour l'instant : la V8 la mettra sur le serveur, commune à toutes
- * les entreprises). On joue le lundi ; l'heure démarre à 9 h et avance en temps réel.
+ * les entreprises). Une journée (9 h → 18 h) dure 10 minutes réelles ; le daily, à l'heure du
+ * calendrier, dure 1 min 30 réelle (le temps y ralentit). Lundi 9 h au lancement.
  */
 export const useClockStore = defineStore('clock', () => {
+  const calendar = useCalendarStore()
   const startedAt = Date.now()
   const now = ref(Date.now())
-  setInterval(() => (now.value = Date.now()), 1000)
+  // Pas de 250 ms : l'heure de jeu ne saute jamais une minute (rappels de réunion).
+  setInterval(() => (now.value = Date.now()), 250)
+  /** Avance rapide (tests, démonstration). */
+  const offset = ref(0)
 
-  const day = ref(0)
-  /** Minutes depuis minuit dans la journée de jeu. */
-  /** Secondes réelles écoulées depuis le début de la partie (supervision, SIEM). */
-  const elapsed = computed(() => Math.floor((now.value - startedAt) / 1000))
-  const minutes = computed(() => DAY_START + Math.floor(elapsed.value / 60))
+  /** Secondes réelles écoulées depuis le début de la partie (précises). */
+  const realSeconds = computed(() => (now.value - startedAt) / 1000 + offset.value)
+  /** Secondes réelles entières (supervision, SIEM, pipelines). */
+  const elapsed = computed(() => Math.floor(realSeconds.value))
+
+  /** Créneaux à durée réelle imposée du jour : les dailies du calendrier (1 min 30 chacun). */
+  function windowsFor(d: number): TimeWindow[] {
+    return calendar.events
+      .filter((e) => e.type === 'daily' && e.day === d)
+      .map((e) => ({ start: e.start, duration: e.duration, real: DAILY_REAL_SECONDS }))
+  }
+  const game = computed(() => gameClock(realSeconds.value, windowsFor))
+  const day = computed(() => game.value.day)
+  /** Heure de jeu précise (minutes depuis minuit, décimale). */
+  const exact = computed(() => game.value.minutes)
+  /** Minutes depuis minuit dans la journée de jeu (entières). */
+  const minutes = computed(() => Math.floor(game.value.minutes))
   const label = computed(() => formatTime(minutes.value))
   const dayLabel = computed(() => WEEK_DAYS[day.value]!)
 
-  return { day, elapsed, minutes, label, dayLabel }
+  /** Seconde réelle (depuis le début de la partie) où l'horloge du jour `d` atteint `minute`. */
+  function realAt(d: number, minute: number) {
+    return d * DAY_REAL_SECONDS + secondsAt(minute, windowsFor(d))
+  }
+  function advance(seconds: number) {
+    offset.value += seconds
+  }
+
+  return { day, elapsed, realSeconds, exact, minutes, label, dayLabel, windowsFor, realAt, advance }
 })
 
 export function formatTime(min: number): string {

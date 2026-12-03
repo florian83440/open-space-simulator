@@ -194,3 +194,16 @@ circulation (BA→PO→Dev→QA→Admin), **V6** IA & events (appels d'offres, r
   dont le job de tests **exécute vraiment** `tests/cart.test.js` sur le code commité (le bug TS-44 rend
   le pipeline #409 rouge tant que le Dev ne l'a pas corrigé). Les Devs voient les pipelines mais ne
   déploient pas en production.
+
+## Temps de jeu et daily (décision du 03/12/2026)
+
+- **Horloge** `logic/clock.ts` (pur) : une journée 9 h → 18 h dure **10 min réelles** (`DAY_REAL_SECONDS`).
+  Le daily du calendrier dure **1 min 30 réelle** (`DAILY_REAL_SECONDS`) quelle que soit sa durée de jeu :
+  le temps y ralentit et le reste de la journée accélère d'autant. `stores/clock.ts` expose `day`,
+  `minutes`, `realSeconds`, `realAt(jour, minute)` et `advance(s)` (avance rapide pour les tests).
+- **Daily** (`logic/daily.ts`, `stores/daily.ts`, `ui/daily/DailyRoom.vue`) : à l'heure du daily, les
+  invités sont **connectés d'office** à une salle virtuelle vue de dessus (toute l'équipe autour de la
+  table). **Seul le Scrum Master écrit** et **donne la parole** (clic sur un membre) ; les membres non
+  joués font leur point scripté (`UPDATES`, ancré TechShop). Sans SM joueur, un SM automatique donne la
+  parole dans l'ordre (`autoFloor`) et rédige le compte rendu. Le joueur qui a la parole parle à voix
+  haute en classe. Écran de fin avec le compte rendu.

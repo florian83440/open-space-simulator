@@ -45,8 +45,10 @@ export const useGameStore = defineStore('game', () => {
   const chatOpen = ref(false)
   /** La souris est capturée par la vue 3D (pointer lock). */
   const pointerLocked = ref(false)
+  /** Le joueur est connecté au daily (salle virtuelle plein écran). */
+  const dailyOpen = ref(false)
   /** Une UI capte les entrées : pas de déplacement, pas de raccourcis, pas de pointer lock. */
-  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value)
+  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value || dailyOpen.value)
 
   function selectRole(id: RoleId) {
     roleId.value = id
@@ -96,7 +98,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    loaded, roleId, role, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen,
+    loaded, roleId, role, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen, dailyOpen,
     seat, device, phoneOpen, toasts, hasServerAccess,
     selectRole, addPoints, setPrompt, openPC, openLaptop, closePC, openApp, openChat, closeChat, openPhone, closePhone, toast,
   }
