@@ -10,6 +10,7 @@ import { buildServerRoom } from './serverRoom'
 import { buildWallboard } from './wallboard'
 import { buildExterior } from './exterior'
 import { buildTeamZones } from './teamZones'
+import { buildStockRoom } from './stockRoom'
 
 /**
  * Construit l'étage statique (puis fusionne ses meshes) et renvoie les places assises, les
@@ -24,6 +25,7 @@ export function buildWorld(b: Builder) {
   const rack = buildNetworkRack(b)
   const { clock } = buildDecor(b, reg)
   buildTeamZones(b, reg)
+  buildStockRoom(b)
   const boards = buildWallboard(b)
   const exterior = buildExterior(b)
   mergeStaticMeshes(b.scene)

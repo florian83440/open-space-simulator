@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RequestReply from '../common/RequestReply.vue'
 import { computed, ref } from 'vue'
 import type { IconName } from '@/data/icons'
 import { useMailStore, type Mail, type MailFolder } from '@/stores/mail'
@@ -135,6 +136,7 @@ const count = (f: MailFolder) => (f === 'inbox' ? mail.unread : 0)
           <span class="when">{{ mailTime(selected.at, true) }}</span>
         </div>
         <div class="body">{{ selected.body }}</div>
+        <RequestReply v-if="selected.requestKey" :key="selected.requestKey" :request-key="selected.requestKey" />
       </article>
 
       <div v-else class="noselect">

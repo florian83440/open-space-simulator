@@ -5,6 +5,7 @@ import { useCalendarStore } from '@/stores/calendar'
 import { useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
 import { useNetworkStore } from '@/stores/network'
+import { useFieldworkStore } from '@/stores/fieldwork'
 import { linkStatus } from '@/logic/network/switch'
 import { useInventoryStore } from '@/stores/inventory'
 import { useVitalsStore } from '@/stores/vitals'
@@ -96,8 +97,10 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   }
   const network = useNetworkStore()
   const colleagues = useColleaguesStore()
+  const fieldwork = useFieldworkStore()
   const interactions = new Interactions(scene, seats, sit, () => store.hasServerAccess, (d) => network.open(d), (id) => {
-    if (id !== 'claire') return colleagues.talk(id, situation())
+    // Le technicien support en intervention : G sur l'utilisateur ouvre son poste.
+    if (id !== 'claire') return void (fieldwork.openDesk(id) || colleagues.talk(id, situation()))
     if (welcome.active) {
       if (!welcome.waiting) welcome.next()
     } else colleagues.say('claire', MANAGER_LINES[managerTalks++ % MANAGER_LINES.length]!)

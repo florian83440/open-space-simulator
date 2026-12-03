@@ -5,10 +5,12 @@ import { useAudioStore } from '@/stores/audio'
 import { useGameStore } from '@/stores/game'
 import { usePipelinesStore } from '@/stores/pipelines'
 import { useProjectStore } from '@/stores/project'
+import { useRequestsStore } from '@/stores/requests'
 import GameCanvas from '@/ui/GameCanvas.vue'
 import Hud from '@/ui/Hud.vue'
 import DailyRoom from '@/ui/daily/DailyRoom.vue'
 import EquipmentView from '@/ui/equipment/EquipmentView.vue'
+import FieldView from '@/ui/fieldwork/FieldView.vue'
 import ColleagueBubble from '@/ui/colleagues/ColleagueBubble.vue'
 import VisitDialog from '@/ui/colleagues/VisitDialog.vue'
 import WelcomeDialog from '@/ui/colleagues/WelcomeDialog.vue'
@@ -18,6 +20,8 @@ const game = useGameStore()
 // même si personne n'a encore ouvert l'outil correspondant.
 useProjectStore()
 usePipelinesStore()
+// Demandes des collègues et du client : une par rôle et par jour.
+useRequestsStore()
 // Son : débloqué au premier clic, réglages gardés sur le poste, effets branchés sur le projet.
 useAudioStore()
 installAudioUnlock()
@@ -29,6 +33,7 @@ startSoundReactions()
   <GameCanvas />
   <Hud />
   <EquipmentView />
+  <FieldView />
   <DailyRoom />
   <ColleagueBubble />
   <WelcomeDialog />

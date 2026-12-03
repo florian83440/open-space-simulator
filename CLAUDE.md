@@ -85,6 +85,7 @@ par `game.openApp`) — un PO n'a pas le code :
 | DevOps | Mon poste, Outlook, Pipelines, VS Code, Supervision, Jira, Confluence |
 | Admin | Mon poste, Outlook, GLPI, Supervision, Confluence |
 | Cyber | Mon poste, Outlook, SIEM, GLPI, Supervision |
+| Support | Mon poste, Outlook, GLPI, Supervision, Confluence |
 
 Tous les rôles ont aussi le **Guide du métier** (`ui/pc/apps/guide/Guide.vue`, contenu `data/guides.ts`) : le
 métier, les étapes du projet, l'usage de chaque outil du rôle, avec qui travailler, les pièges et un glossaire.
@@ -225,6 +226,8 @@ circulation (BA→PO→Dev→QA→Admin), **V6** IA & events (appels d'offres, r
   joués font leur point scripté (`UPDATES`, ancré TechShop). Sans SM joueur, un SM automatique donne la
   parole dans l'ordre (`autoFloor`) et rédige le compte rendu. Le joueur qui a la parole parle à voix
   haute en classe. Écran de fin avec le compte rendu.
+- **Le daily n'est pas dans l'agenda au départ** : c'est le Scrum Master qui le planifie (Outlook ›
+  Calendrier, type « Daily stand-up ») ; mail de Claire au SM et rappel dans sa carte de rôle.
 
 ## Interventions physiques de l'Admin (décision du 03/12/2026)
 
@@ -306,3 +309,28 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   Claire Martin (directrice des projets) accueille le joueur dans le hall, l'emmène à l'écran mural et au
   kanban, puis l'envoie s'installer (G pour avancer, « Passer l'accueil »). Ensuite elle reste à l'accueil.
 - **Plus tard** : interactions avec le client (appels) et attaques (hacker).
+
+## Technicien support, demandes et parc (décision du 03/12/2026)
+
+- **Rôle `support`** (Yanis Morel, pôle transverse) : **niveaux 1-2**, l'utilisateur et son poste de travail
+  (compte, mot de passe, matériel, logiciel). L'**Admin = niveau 3**, l'infrastructure (serveurs, réseau,
+  baie). La différence se voit partout : groupes GLPI, fiches du parc, questions, guide.
+- **Groupes GLPI** (`stores/glpi.ts`, `TICKET_GROUPS`) : « Support (N1/N2) », « Systèmes & réseau (N3) »,
+  « Sécurité ». Un nouveau ticket arrive au support ; le support **escalade** (avec son diagnostic en suivi
+  obligatoire) vers l'Admin ou la Sécurité. File « mon groupe » par défaut.
+- **Demandes scriptées** (`data/requests.ts`, `logic/requests.ts`, `stores/requests.ts`,
+  `ui/pc/apps/common/RequestReply.vue`) : **une par rôle et par jour** (entre 10 h et 16 h, heure à graine) :
+  mail du client au BA/PO, QA ou Dev d'une autre équipe, direction… ; ticket GLPI pour le support et
+  parfois l'Admin. Une seule réponse parmi plusieurs (mélangées), points selon la qualité, jamais la
+  correction. Jamais de LLM.
+- **Parc GLPI** (`stores/parc.ts`, `data/parc.ts`, `ui/pc/apps/glpi/ParcView.vue`) : fiches matériel
+  (type, modèle, n° de série, statut en service / en stock / en réparation / au rebut, utilisateur, lieu).
+  Le support modifie les postes de travail, l'Admin les serveurs et le réseau, les autres consultent.
+- **Interventions physiques du support** (`logic/fieldwork.ts` pur, `data/interventions/support.ts`,
+  `stores/fieldwork.ts`, `ui/fieldwork/FieldView.vue`, local `game/world/stockRoom.ts` dans `STOCK_ROOM`) :
+  **une par jour** (le matin), ticket GLPI au nom d'un collègue PNJ. On va à son poste (G sur la personne :
+  diagnostic, actions logicielles, remplacer / ajouter le matériel porté, faire vérifier), on va chercher le
+  matériel au **stock informatique** (une seule pièce en main), on rapporte l'ancien, on **met à jour les
+  fiches du parc** et on écrit le suivi, puis on résout ou on escalade. **La réalité physique est distincte
+  de la fiche GLPI** : c'est au technicien de tenir la doc à jour. Clôture unique → « n / m points de
+  contrôle » (ordre de la procédure, bon matériel, fiches à jour, test utilisateur, suivi, escalade).

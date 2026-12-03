@@ -3,7 +3,10 @@ import { computed, reactive, ref } from 'vue'
 import { personForRole } from '@/data/people'
 import { useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
-import { CATEGORIES, TICKET_STATUSES, URGENCIES, ticketStatus, useGlpiStore, type TicketStatus, type TicketType } from '@/stores/glpi'
+import { CATEGORIES, TICKET_GROUPS, TICKET_STATUSES, URGENCIES, groupLabel, groupOfRole, ticketStatus, useGlpiStore, type TicketGroup, type TicketStatus, type TicketType } from '@/stores/glpi'
+import RequestReply from '../common/RequestReply.vue'
+import ParcView from './ParcView.vue'
+import { useFieldworkStore } from '@/stores/fieldwork'
 import Icon from '../../../Icon.vue'
 import { stamp } from '../common/format'
 
@@ -13,16 +16,29 @@ const clock = useClockStore()
 const me = computed(() => personForRole(game.roleId))
 const now = () => stamp(clock.minutes)
 
-type View = 'list' | 'ticket' | 'create'
+const fieldwork = useFieldworkStore()
+/** Ce ticket est l'intervention physique en cours du support. */
+const isField = computed(() => !!ticket.value && fieldwork.ticketId === ticket.value.id && myGroup.value === 'support')
+const confirmSolve = ref(false)
+function solveField() {
+  if (!confirmSolve.value) return void (confirmSolve.value = true)
+  confirmSolve.value = false
+  fieldwork.solve()
+}
+
+type View = 'list' | 'ticket' | 'create' | 'parc'
 const view = ref<View>('list')
 const openId = ref<number | null>(null)
-const filter = ref<'open' | 'mine' | 'all'>('open')
+/** Groupe technique du joueur (support N1/N2, systèmes N3, sécurité) : sa file par défaut. */
+const myGroup = computed(() => groupOfRole(game.roleId))
+const filter = ref<'group' | 'open' | 'mine' | 'all'>(groupOfRole(game.roleId) ? 'group' : 'open')
 const query = ref('')
 
 const OPEN: TicketStatus[] = ['new', 'assigned', 'planned', 'waiting']
 const list = computed(() =>
   glpi.tickets.filter((t) => {
-    if (filter.value === 'open' && !OPEN.includes(t.status)) return false
+    if ((filter.value === 'open' || filter.value === 'group') && !OPEN.includes(t.status)) return false
+    if (filter.value === 'group' && t.group !== myGroup.value) return false
     if (filter.value === 'mine' && t.assignee !== me.value.name) return false
     const q = query.value.trim().toLowerCase()
     return !q || `${t.id} ${t.title}`.toLowerCase().includes(q)
@@ -32,6 +48,7 @@ const counts = computed(() => ({
   new: glpi.tickets.filter((t) => t.status === 'new').length,
   open: glpi.tickets.filter((t) => OPEN.includes(t.status)).length,
   mine: glpi.tickets.filter((t) => t.assignee === me.value.name && OPEN.includes(t.status)).length,
+  group: glpi.tickets.filter((t) => t.group === myGroup.value && OPEN.includes(t.status)).length,
 }))
 
 const ticket = computed(() => (openId.value === null ? undefined : glpi.find(openId.value)))
@@ -41,6 +58,13 @@ function open(id: number) {
   openId.value = id
   followup.value = ''
   view.value = 'ticket'
+}
+/** Le support transmet au niveau 3 (ou à la sécurité) avec son diagnostic en suivi. */
+const escalateTo = ref<TicketGroup>('admin')
+function escalate() {
+  if (!ticket.value) return
+  glpi.escalate(ticket.value.id, escalateTo.value, me.value.name, followup.value.trim(), now())
+  followup.value = ''
 }
 function addFollowup() {
   if (!ticket.value) return
@@ -54,6 +78,7 @@ const form = reactive({
   description: '',
   urgency: 'Moyenne' as (typeof URGENCIES)[number],
   category: 'Matériel' as (typeof CATEGORIES)[number],
+  group: 'support' as TicketGroup,
 })
 function submit() {
   if (!form.title.trim()) return
@@ -72,10 +97,10 @@ const urgencyColor = (u: string) =>
       <div class="brand">GLPI</div>
       <div class="entity">TechCorp &gt; Siège</div>
       <button><Icon name="home" :size="16" />Accueil</button>
-      <button disabled><Icon name="monitor" :size="16" />Parc</button>
-      <button class="on" @click="view = 'list'"><Icon name="ticket" :size="16" />Assistance</button>
+      <button :class="{ on: view === 'parc' }" @click="view = 'parc'"><Icon name="monitor" :size="16" />Parc</button>
+      <button :class="{ on: view !== 'parc' }" @click="view = 'list'"><Icon name="ticket" :size="16" />Assistance</button>
       <div class="sub">
-        <button :class="{ on: view !== 'create' }" @click="view = 'list'">Tickets</button>
+        <button :class="{ on: view === 'list' || view === 'ticket' }" @click="view = 'list'">Tickets</button>
         <button :class="{ on: view === 'create' }" @click="view = 'create'">Créer un ticket</button>
       </div>
       <button disabled><Icon name="book" :size="16" />Base de connaissances</button>
@@ -84,7 +109,7 @@ const urgencyColor = (u: string) =>
 
     <div class="main">
       <header>
-        <span class="crumbs">Accueil / Assistance / {{ view === 'create' ? 'Créer un ticket' : 'Tickets' }}</span>
+        <span class="crumbs">{{ view === 'parc' ? 'Accueil / Parc / Matériel' : `Accueil / Assistance / ${view === 'create' ? 'Créer un ticket' : 'Tickets'}` }}</span>
         <span class="spacer" />
         <span class="user"><Icon name="users" :size="14" />{{ me.name }}</span>
       </header>
@@ -95,9 +120,11 @@ const urgencyColor = (u: string) =>
           <div class="tile" style="--c: #49bf4d"><b>{{ counts.new }}</b>Nouveaux</div>
           <div class="tile" style="--c: #2f9e44"><b>{{ counts.open }}</b>En cours</div>
           <div class="tile" style="--c: #1c7ed6"><b>{{ counts.mine }}</b>Mes tickets à traiter</div>
+          <div v-if="myGroup" class="tile" style="--c: #7048e8"><b>{{ counts.group }}</b>File {{ groupLabel(myGroup) }}</div>
         </div>
         <div class="toolbar">
           <select v-model="filter">
+            <option v-if="myGroup" value="group">File de mon groupe — {{ groupLabel(myGroup) }}</option>
             <option value="open">Tickets non résolus</option>
             <option value="mine">Mes tickets</option>
             <option value="all">Tous les tickets</option>
@@ -108,7 +135,7 @@ const urgencyColor = (u: string) =>
         </div>
         <table>
           <thead>
-            <tr><th>ID</th><th>Titre</th><th>Statut</th><th>Dernière modification</th><th>Demandeur</th><th>Attribué à</th><th>Catégorie</th><th>Urgence</th></tr>
+            <tr><th>ID</th><th>Titre</th><th>Statut</th><th>Dernière modification</th><th>Demandeur</th><th>Groupe</th><th>Attribué à</th><th>Catégorie</th><th>Urgence</th></tr>
           </thead>
           <tbody>
             <tr v-for="t in list" :key="t.id" @click="open(t.id)">
@@ -117,11 +144,12 @@ const urgencyColor = (u: string) =>
               <td><span class="dot" :style="{ background: ticketStatus(t.status).color }" />{{ ticketStatus(t.status).label }}</td>
               <td>{{ t.updatedAt }}</td>
               <td>{{ t.requester }}</td>
+              <td>{{ groupLabel(t.group) }}</td>
               <td>{{ t.assignee ?? '—' }}</td>
               <td>{{ t.category }}</td>
               <td><span class="urg" :style="{ background: urgencyColor(t.urgency) }">{{ t.urgency }}</span></td>
             </tr>
-            <tr v-if="!list.length"><td colspan="8" class="none">Aucun élément trouvé.</td></tr>
+            <tr v-if="!list.length"><td colspan="9" class="none">Aucun élément trouvé.</td></tr>
           </tbody>
         </table>
       </section>
@@ -138,9 +166,32 @@ const urgencyColor = (u: string) =>
             <div class="who">{{ f.author }} <small>{{ f.at }}</small></div>
             <div class="txt">{{ f.text }}</div>
           </div>
+          <RequestReply v-if="ticket.requestKey && ticket.group === myGroup" :key="ticket.requestKey" :request-key="ticket.requestKey" ticket />
+          <div v-if="isField" class="field">
+            <template v-if="fieldwork.active">
+              <b>Intervention sur place</b>
+              <span>À faire au poste de {{ ticket.requester }} (G sur la personne), avec le matériel du stock informatique. Avant de clôturer : fiches du parc à jour et suivi écrit.</span>
+              <span v-if="confirmSolve" class="warn">Une seule clôture possible : tout est fait et vérifié ?</span>
+              <div class="row">
+                <button v-if="confirmSolve" class="ghost" @click="confirmSolve = false">Pas encore</button>
+                <button class="primary" @click="solveField">{{ confirmSolve ? 'Oui, résoudre' : 'Résoudre le ticket' }}</button>
+              </div>
+            </template>
+            <template v-else-if="fieldwork.result && fieldwork.ticketId === ticket.id">
+              <b>Intervention clôturée</b>
+              <span>{{ fieldwork.result.detail }} — +{{ fieldwork.result.pts }} pts</span>
+            </template>
+          </div>
           <div class="answer">
-            <textarea v-model="followup" placeholder="Ajouter un suivi…" />
+            <textarea v-model="followup" placeholder="Ajouter un suivi (diagnostic, actions faites…)" />
             <button class="primary" :disabled="!followup.trim()" @click="addFollowup">Ajouter un suivi</button>
+            <div v-if="myGroup === 'support' && ticket.group === 'support'" class="escalate">
+              <select v-model="escalateTo">
+                <option value="admin">Systèmes &amp; réseau (N3)</option>
+                <option value="securite">Sécurité</option>
+              </select>
+              <button :disabled="!followup.trim()" title="Écris d’abord ton diagnostic dans le suivi" @click="escalate">Escalader avec ce suivi</button>
+            </div>
           </div>
         </div>
         <aside class="props">
@@ -148,6 +199,7 @@ const urgencyColor = (u: string) =>
           <label>Type</label><span>{{ ticket.type }}</span>
           <label>Ouverture</label><span>{{ ticket.openedAt }}</span>
           <label>Catégorie</label><span>{{ ticket.category }}</span>
+          <label>Groupe</label><span>{{ groupLabel(ticket.group) }}</span>
           <label>Statut</label>
           <select :value="ticket.status" @change="glpi.setStatus(ticket.id, ($event.target as HTMLSelectElement).value as TicketStatus, now())">
             <option v-for="s in TICKET_STATUSES" :key="s.id" :value="s.id">{{ s.label }}</option>
@@ -164,6 +216,8 @@ const urgencyColor = (u: string) =>
         </aside>
       </section>
 
+      <ParcView v-else-if="view === 'parc'" />
+
       <!-- Création -->
       <section v-else-if="view === 'create'" class="page">
         <form class="create" @submit.prevent="submit">
@@ -172,6 +226,8 @@ const urgencyColor = (u: string) =>
           <select v-model="form.type"><option>Incident</option><option>Demande</option></select>
           <label>Catégorie</label>
           <select v-model="form.category"><option v-for="c in CATEGORIES" :key="c">{{ c }}</option></select>
+          <label>Groupe</label>
+          <select v-model="form.group"><option v-for="g in TICKET_GROUPS" :key="g.id" :value="g.id">{{ g.label }}</option></select>
           <label>Urgence</label>
           <select v-model="form.urgency"><option v-for="u in URGENCIES" :key="u">{{ u }}</option></select>
           <label>Titre <em>*</em></label>
@@ -442,6 +498,31 @@ h2 small {
   white-space: pre-wrap;
   line-height: 1.45;
 }
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #e7f5ff;
+  border: 1px solid #a5d8ff;
+  border-radius: 4px;
+  padding: 10px 12px;
+}
+.field .row {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.field .warn {
+  color: #e8590c;
+  font-weight: 600;
+}
+.field .ghost {
+  background: #fff;
+  border: 1px solid #ccd3df;
+  border-radius: 4px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
 .answer {
   display: flex;
   flex-direction: column;
@@ -510,5 +591,20 @@ em {
   padding: 6px;
   font: inherit;
   cursor: pointer;
+}
+.escalate {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.escalate button {
+  background: #fff4e6;
+  border: 1px solid #f08c00;
+  color: #a35200;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.escalate button:disabled {
+  opacity: 0.5;
 }
 </style>

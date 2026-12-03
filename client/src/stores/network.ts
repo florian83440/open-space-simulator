@@ -70,7 +70,7 @@ export const useNetworkStore = defineStore('network', () => {
     holding.value = null
     const me = personForRole(game.roleId).name
     const t = glpi.create(
-      { type: 'Demande', title: `Intervention — ${iv.titre}`, description: `${iv.ticket}\n\nLieu : salle serveurs, baie réseau (${DEVICE_LABEL[iv.device]}).`, urgency: iv.urgency, category: 'Réseau', requester: iv.requester },
+      { type: 'Demande', title: `Intervention — ${iv.titre}`, description: `${iv.ticket}\n\nLieu : salle serveurs, baie réseau (${DEVICE_LABEL[iv.device]}).`, urgency: iv.urgency, category: 'Réseau', requester: iv.requester, group: 'admin' },
       now(),
     )
     glpi.assign(t.id, me, now())

@@ -1,6 +1,9 @@
 import type { Camera, Scene } from '@/game/babylon'
 import { speaker } from '@/data/colleagues'
 import type { Seat } from './world/seats'
+import { useFieldworkStore } from '@/stores/fieldwork'
+import { useGameStore } from '@/stores/game'
+import { ZONES } from '@/data/teams'
 
 export interface PromptState {
   label: string
@@ -33,6 +36,7 @@ export class Interactions {
   private current: Seat | null = null
   private equipment: Equipment | null = null
   private colleague: string | null = null
+  private stock = false
 
   constructor(
     private readonly scene: Scene,
@@ -50,6 +54,7 @@ export class Interactions {
     this.current = null
     this.equipment = null
     this.colleague = null
+    this.stock = false
     if (blocked) return { label: '', can: false }
     const ray = camera.getForwardRay(REACH)
     // Un collègue passe avant la place où il est assis (dont le volume l'englobe).
@@ -57,13 +62,20 @@ export class Interactions {
     const c = who ? speaker(who) : undefined
     if (c) {
       this.colleague = who!
+      const fw = useFieldworkStore()
+      if (fw.active && fw.current?.colleague === who && fw.canStock) return { label: `Intervenir sur le poste de ${c.name}`, can: true }
       return { label: `Parler à ${c.name} (${c.job.toLowerCase()}, ${c.team})`, can: true }
     }
     const hit = this.scene.pickWithRay(
       ray,
-      (m) => m.metadata?.seatIndex !== undefined || m.metadata?.badge !== undefined || m.metadata?.equipment !== undefined,
+      (m) => m.metadata?.seatIndex !== undefined || m.metadata?.badge !== undefined || m.metadata?.equipment !== undefined || m.metadata?.stock !== undefined,
     )
-    const meta = hit?.pickedMesh?.metadata as { seatIndex?: number; badge?: string; equipment?: Equipment } | undefined
+    const meta = hit?.pickedMesh?.metadata as { seatIndex?: number; badge?: string; equipment?: Equipment; stock?: boolean } | undefined
+    if (meta?.stock) {
+      if (!useFieldworkStore().canStock) return { label: 'Stock informatique — réservé au support et à l’administrateur', can: false }
+      this.stock = true
+      return { label: 'Ouvrir le stock informatique', can: true }
+    }
     if (meta?.equipment) {
       this.equipment = meta.equipment
       return { label: EQUIPMENT_LABEL[meta.equipment], can: true }
@@ -77,18 +89,25 @@ export class Interactions {
     this.current = seat
     if (!seat) return { label: '', can: false }
     if (seat.occupied) return { label: seat.kind === 'desk' ? 'Poste occupé' : 'Place occupée', can: false }
+    if (!this.mayUse(seat)) return { label: `Poste de l’espace ${ZONES[seat.zone!].nom} — installe-toi dans ton espace`, can: false }
     return { label: SIT_LABEL[seat.kind], can: true }
+  }
+
+  /** Un poste fixe appartient à un espace : chacun travaille dans celui de son équipe (ou au pôle transverse). */
+  private mayUse(s: Seat) {
+    return s.kind !== 'desk' || !s.zone || s.zone === useGameStore().zoneId
   }
 
   /** Le réticule vise quelque chose avec quoi interagir. */
   get hasTarget() {
-    return !!(this.current || this.equipment || this.colleague)
+    return !!(this.current || this.equipment || this.colleague || this.stock)
   }
 
   trigger() {
+    if (this.stock) return useFieldworkStore().openStock()
     if (this.equipment) return this.onEquipment(this.equipment)
     if (this.colleague) return this.onTalk(this.colleague)
     const s = this.current
-    if (s && !s.occupied) this.onSit(s)
+    if (s && !s.occupied && this.mayUse(s)) this.onSit(s)
   }
 }
