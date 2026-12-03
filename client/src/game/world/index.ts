@@ -9,10 +9,11 @@ import { buildNetworkRack } from './networkRack'
 import { buildServerRoom } from './serverRoom'
 import { buildWallboard } from './wallboard'
 import { buildExterior } from './exterior'
+import { buildTeamZones } from './teamZones'
 
 /**
  * Construit l'étage statique (puis fusionne ses meshes) et renvoie les places assises, les
- * éléments dynamiques (porte à badge, baie réseau, écrans de réservation, horloge, kanban et écran mural) et le soleil (ombres).
+ * éléments dynamiques (porte à badge, baie réseau, écrans de réservation, horloge, kanban et écran mural de chaque équipe) et le soleil (ombres).
  */
 export function buildWorld(b: Builder) {
   const { sun } = buildOffice(b)
@@ -22,8 +23,9 @@ export function buildWorld(b: Builder) {
   const server = buildServerRoom(b)
   const rack = buildNetworkRack(b)
   const { clock } = buildDecor(b, reg)
-  const board = buildWallboard(b)
+  buildTeamZones(b, reg)
+  const boards = buildWallboard(b)
   const exterior = buildExterior(b)
   mergeStaticMeshes(b.scene)
-  return { seats: reg.seats, sun, server, rack, roomPanels, clock, board, exterior }
+  return { seats: reg.seats, sun, server, rack, roomPanels, clock, boards, exterior }
 }

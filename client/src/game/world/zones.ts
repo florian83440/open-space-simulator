@@ -1,4 +1,5 @@
-import { BOOTH, HALL, KITCHEN, LOUNGE, MEETING_ROOMS, SERVER_ROOM, inRect } from './layout'
+import { ZONES } from '@/data/teams'
+import { BOOTH, HALL, KITCHEN, LOUNGE, MANAGER_OFFICE, MEETING_ROOMS, SERVER_ROOM, ZONE_RECTS, inRect } from './layout'
 
 /** Nom de la zone où se trouve le joueur (affiché dans le HUD). */
 export function zoneAt(x: number, z: number): string {
@@ -9,5 +10,7 @@ export function zoneAt(x: number, z: number): string {
   if (inRect(KITCHEN, x, z)) return 'Cafétéria'
   if (inRect(LOUNGE, x, z)) return 'Espace détente'
   if (inRect(HALL, x, z)) return 'Accueil'
+  if (inRect(MANAGER_OFFICE, x, z)) return 'Direction des projets'
+  for (const { zone, rect } of ZONE_RECTS) if (inRect(rect, x, z)) return ZONES[zone].nom
   return 'Open space'
 }

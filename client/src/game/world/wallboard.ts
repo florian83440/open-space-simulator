@@ -3,22 +3,19 @@ import { getRole } from '@/data/roles'
 import { stageInfo, type Stage } from '@/logic/project'
 import type { KanbanColumn, WallScreen } from '@/logic/wallboard'
 import { seededRng } from '@/logic/random'
-import type { Spot } from '@/logic/npcs'
+import { TEAM_IDS, ZONES, type TeamId } from '@/data/teams'
 import { COL, type Builder } from './builder'
+import { TEAM_BOARDS } from './layout'
 import { fitText, sign, type Sign } from './signs'
 
-// Management visuel de l'open space : le kanban physique (copie du sprint Jira) et l'écran
-// mural (lots, pipeline, production). Les deux sont redessinés quand l'état du projet change.
+// Management visuel de chaque équipe : le kanban physique (copie du sprint Jira) et l'écran
+// mural (lots, pipeline, production), au nord de l'espace de l'équipe. Redessinés quand l'état du
+// projet change.
 
-export const KANBAN_POS = { x: 9.6, z: -2.2 } as const
-export const SCREEN_POS = { x: 9.75, z: 0.55 } as const
-
-/** Incident en production : des collègues viennent voir l'écran mural. */
-export const SCREEN_GATHER: readonly Spot[] = [
-  { id: 'ecran1', activity: 'kanban', pos: [8.5, 0.05], yaw: Math.PI / 2 - 0.15, dwell: [30, 45], weight: 0 },
-  { id: 'ecran2', activity: 'kanban', pos: [8.45, 1.05], yaw: Math.PI / 2 + 0.15, dwell: [30, 45], weight: 0 },
-  { id: 'ecran3', activity: 'kanban', pos: [7.8, 0.55], yaw: Math.PI / 2, dwell: [25, 40], weight: 0 },
-]
+export interface TeamBoard {
+  kanban: Sign
+  screen: Sign
+}
 
 const NOTE_COLOR: Record<string, string> = { story: '#ffe066', task: '#a5d8ff', bug: '#ffa8a8', epic: '#d0bfff' }
 
@@ -78,7 +75,7 @@ const PIPE: Record<string, [string, string]> = {
 }
 
 /** Dessin de l'écran mural. `blink` (0/1) fait clignoter le bandeau d'alerte. */
-export function drawWallScreen(s: WallScreen, blink: boolean) {
+export function drawWallScreen(s: WallScreen, blink: boolean, team: TeamId) {
   return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     const f = 'Segoe UI, Arial, sans-serif'
     ctx.fillStyle = '#10151c'
@@ -90,9 +87,13 @@ export function drawWallScreen(s: WallScreen, blink: boolean) {
     const alert = s.alert !== 'none'
     ctx.fillStyle = alert ? (blink ? '#e03131' : '#8f1d1d') : '#1b2430'
     ctx.fillRect(0, 0, w, band)
+    if (!alert) {
+      ctx.fillStyle = ZONES[team].color
+      ctx.fillRect(0, band - h * 0.012, w, h * 0.012)
+    }
     ctx.fillStyle = '#ffffff'
     ctx.textAlign = 'left'
-    const title = s.alert === 'incident' ? '⚠ ANOMALIE EN PRODUCTION' : s.alert === 'pipeline' ? '⚠ PIPELINE EN ÉCHEC' : 'TechShop · Projet de l’équipe'
+    const title = s.alert === 'incident' ? '⚠ ANOMALIE EN PRODUCTION' : s.alert === 'pipeline' ? '⚠ PIPELINE EN ÉCHEC' : `${ZONES[team].nom} · TechShop`
     fitText(ctx, title, w * 0.03, band / 2, w * 0.6, band * 0.5, 700, f)
     ctx.textAlign = 'right'
     ctx.fillStyle = '#ffd43b'
@@ -135,27 +136,32 @@ export function drawWallScreen(s: WallScreen, blink: boolean) {
   }
 }
 
-/** Kanban sur pied et écran mural sur pied, face à l'open space (ouest). */
-export function buildWallboard(b: Builder): { kanban: Sign; screen: Sign } {
-  const kp = new TransformNode('kanban', b.scene)
-  kp.position.set(KANBAN_POS.x, 0, KANBAN_POS.z)
-  kp.rotation.y = Math.PI / 2
-  b.box('kbframe', [2.2, 1.25, 0.04], [0, 1.45, 0], COL.alu, kp)
-  for (const s of [-1, 1]) {
-    b.box('kbleg', [0.04, 2.1, 0.04], [s * 1.05, 1.05, 0], COL.alu, kp)
-    b.box('kbfoot', [0.06, 0.04, 0.6], [s * 1.05, 0.02, 0], COL.alu, kp)
-  }
-  const kanban = sign(b, 'kanban', [2.12, 1.17], [0, 1.45, -0.025], 0, drawKanban([]), { parent: kp, ppm: 300, dynamic: true })
+/** Kanban sur pied et écran mural sur pied de chaque équipe, tournés vers son espace (sud). */
+export function buildWallboard(b: Builder): Record<TeamId, TeamBoard> {
+  const out = {} as Record<TeamId, TeamBoard>
+  for (const team of TEAM_IDS) {
+    const pos = TEAM_BOARDS[team]
+    const kp = new TransformNode(`kanban-${team}`, b.scene)
+    kp.position.set(pos.kanban.x, 0, pos.kanban.z)
+    b.box('kbframe', [2.2, 1.25, 0.04], [0, 1.45, 0], COL.alu, kp)
+    for (const s of [-1, 1]) {
+      b.box('kbleg', [0.04, 2.1, 0.04], [s * 1.05, 1.05, 0], COL.alu, kp)
+      b.box('kbfoot', [0.06, 0.04, 0.6], [s * 1.05, 0.02, 0], COL.alu, kp)
+    }
+    // Bandeau aux couleurs de l'équipe au-dessus du kanban
+    b.box('kbband', [2.2, 0.12, 0.05], [0, 2.14, 0], ZONES[team].color, kp)
+    const kanban = sign(b, `kanban-${team}`, [2.12, 1.17], [0, 1.45, -0.025], 0, drawKanban([]), { parent: kp, ppm: 300, dynamic: true })
 
-  const sp = new TransformNode('wallscreen', b.scene)
-  sp.position.set(SCREEN_POS.x, 0, SCREEN_POS.z)
-  sp.rotation.y = Math.PI / 2
-  b.box('tvpole', [0.08, 1.6, 0.08], [0, 0.8, 0.05], '#2b2f35', sp)
-  b.box('tvfoot', [0.7, 0.04, 0.5], [0, 0.02, 0.05], '#2b2f35', sp)
-  b.box('tvbezel', [1.72, 1.0, 0.06], [0, 1.62, 0], '#16181b', sp)
-  const screen = sign(b, 'wallscreen', [1.64, 0.92], [0, 1.62, -0.035], 0, (ctx, w, h) => {
-    ctx.fillStyle = '#10151c'
-    ctx.fillRect(0, 0, w, h)
-  }, { parent: sp, ppm: 360, emissive: 0.85, dynamic: true })
-  return { kanban, screen }
+    const sp = new TransformNode(`wallscreen-${team}`, b.scene)
+    sp.position.set(pos.screen.x, 0, pos.screen.z)
+    b.box('tvpole', [0.08, 1.6, 0.08], [0, 0.8, 0.05], '#2b2f35', sp)
+    b.box('tvfoot', [0.7, 0.04, 0.5], [0, 0.02, 0.05], '#2b2f35', sp)
+    b.box('tvbezel', [1.72, 1.0, 0.06], [0, 1.62, 0], '#16181b', sp)
+    const screen = sign(b, `wallscreen-${team}`, [1.64, 0.92], [0, 1.62, -0.035], 0, (ctx, w, h) => {
+      ctx.fillStyle = '#10151c'
+      ctx.fillRect(0, 0, w, h)
+    }, { parent: sp, ppm: 360, emissive: 0.85, dynamic: true })
+    out[team] = { kanban, screen }
+  }
+  return out
 }

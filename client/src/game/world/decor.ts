@@ -13,7 +13,7 @@ const D = OFFICE.depth
 const H = OFFICE.height
 
 /** Plante en pot : pot tronconique, terre, feuillage en boules facettées. */
-function plant(b: Builder, x: number, z: number, s = 1) {
+export function plant(b: Builder, x: number, z: number, s = 1) {
   const p = new TransformNode('plant', b.scene)
   p.position.set(x, 0, z)
   p.scaling.set(s, s, s)
@@ -62,7 +62,7 @@ function cooler(b: Builder, x: number, z: number) {
 const BOOK_COLORS = ['#a8433a', '#2f6f4f', '#2b558e', '#c79a3b', '#6e4a7a', '#d8d2c4']
 
 /** Étagère avec livres (repère local : ouverte vers -x). */
-function shelf(b: Builder, x: number, z: number, rot = 0) {
+export function shelf(b: Builder, x: number, z: number, rot = 0) {
   const p = new TransformNode('shelf', b.scene)
   p.position.set(x, 0, z)
   p.rotation.y = rot

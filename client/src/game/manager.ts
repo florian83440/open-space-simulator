@@ -11,7 +11,7 @@ const TURN = 6
 /** Où se tient Claire : à l'accueil, et devant l'écran mural pendant la visite. */
 export const MANAGER_SPOTS = {
   hall: [16.3, 1.5] as P2,
-  ecran: [8.9, -0.6] as P2,
+  ecran: [-13.9, 4.6] as P2,
 } as const
 
 function turnToward(a: number, target: number, k: number) {

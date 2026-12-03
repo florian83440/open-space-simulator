@@ -1,3 +1,4 @@
+import type { TeamId, ZoneId } from '@/data/teams'
 import type { P2, NavGraph } from '@/logic/nav'
 import type { Spot } from '@/logic/npcs'
 
@@ -14,15 +15,52 @@ export interface Rect {
 
 export const inRect = (r: Rect, x: number, z: number) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1
 
-/** Îlots de 2 × 3 postes face à face (centre de l'îlot). */
-export const ISLANDS = [
-  { x: -14.5, z: -9.5 },
-  { x: -7, z: -9.5 },
-  { x: 0.5, z: -9.5 },
-  { x: -14.5, z: -2.5 },
-  { x: -7, z: -2.5 },
-  { x: 0.5, z: -2.5 },
-] as const
+/**
+ * Îlots de 2 × 3 postes face à face (centre de l'îlot) et zone de chacun : l'open space est découpé
+ * en trois bandes nord-sud (équipe A à l'ouest, équipe B au centre, pôle transverse à l'est, près
+ * de la salle serveurs), 12 postes chacune.
+ */
+export const ISLANDS: readonly { x: number; z: number; zone: ZoneId }[] = [
+  { x: -14.5, z: -9.5, zone: 'a' },
+  { x: -7, z: -9.5, zone: 'b' },
+  { x: 0.5, z: -9.5, zone: 'transverse' },
+  { x: -14.5, z: -2.5, zone: 'a' },
+  { x: -7, z: -2.5, zone: 'b' },
+  { x: 0.5, z: -2.5, zone: 'transverse' },
+]
+
+/** Bandes de l'open space (zone affichée dans le HUD). */
+export const ZONE_RECTS: readonly { zone: ZoneId; rect: Rect }[] = [
+  { zone: 'a', rect: { x0: -21, x1: -10.75, z0: -15, z1: 8.6 } },
+  { zone: 'b', rect: { x0: -10.75, x1: -3.25, z0: -15, z1: 8.6 } },
+  { zone: 'transverse', rect: { x0: -3.25, x1: 12, z0: -15, z1: 8.6 } },
+]
+
+/**
+ * Cloisons acoustiques entre les bandes, sur la ligne des poteaux, ouvertes au droit des allées
+ * (z = -13, -5 et 1,5) pour circuler d'un espace à l'autre.
+ */
+export const PARTITIONS: readonly { x: number; z0: number; z1: number }[] = [-10.75, -3.25].flatMap((x) => [
+  { x, z0: -12.2, z1: -6.35 },
+  { x, z0: -4, z1: 0.2 },
+])
+
+/** Bureau vitré de la direction des projets (managers PNJ), au sud-est ; porte au nord. */
+export const MANAGER_OFFICE: Rect & { doorX: number; doorW: number } = { x0: 5, x1: 12, z0: -15, z1: -8.6, doorX: 8.2, doorW: 1.1 }
+/** Postes de la direction (centre du bureau, écran vers la façade sud). */
+export const MANAGER_DESKS: readonly P2[] = [[6.4, -12.6], [8.2, -12.6], [10, -12.6]]
+
+/**
+ * Local stock informatique (Support) : petit local fermé à l'est du pôle transverse, porte à
+ * l'ouest (doorZ) donnant sur l'allée x = 8,2. Réservé ici, construit par le module du Support.
+ */
+export const STOCK_ROOM: Rect & { doorZ: number; doorW: number } = { x0: 9.2, x1: 12, z0: -4.2, z1: -1.2, doorZ: -2.7, doorW: 1 }
+
+/** Kanban et écran mural de chaque équipe, au nord de sa bande, tournés vers le sud. */
+export const TEAM_BOARDS: Record<TeamId, { kanban: { x: number; z: number }; screen: { x: number; z: number } }> = {
+  a: { kanban: { x: -17, z: 5.6 }, screen: { x: -12.6, z: 5.6 } },
+  b: { kanban: { x: -8.8, z: 5.6 }, screen: { x: -5.6, z: 5.6 } },
+}
 
 /** Salles de réunion vitrées le long du mur nord (porte côté open space, au sud). */
 export const MEETING_ROOMS = [
@@ -59,39 +97,77 @@ export const SPAWN = { x: 18.5, z: 1.5, yaw: -Math.PI / 2 } as const
 
 // ── Déplacements des PNJ ────────────────────────────────────────────────────────────────────
 // Allées dégagées : sud le long des vitres (z = -13), entre les deux rangées d'îlots (z = -5),
-// au nord des îlots (z = 1.5), et passages entre les îlots (x = -18.3, -9.95, -2.5, 4.5, 8.2),
-// puis le hall et la cafétéria (x = 15).
+// au nord des îlots (z = 1,5), devant les tableaux des équipes (z = 4,4), et passages entre les
+// îlots (x = -18,3, -9,95, -2,5, 4,5, 8,2), puis le hall, la cafétéria et le bureau de la direction.
 const NAV_X = [-18.3, -9.95, -2.5, 4.5, 8.2] as const
 const NAV_Z = [-13, -5, 1.5] as const
+/** Allée des tableaux d'équipe. */
+const BOARD_Z = 4.4
 
 function buildNav(): NavGraph {
   const nodes: P2[] = []
   const edges: [number, number][] = []
-  const id = (xi: number, zi: number) => zi * NAV_X.length + xi
-  for (const z of NAV_Z) for (const x of NAV_X) nodes.push([x, z])
-  for (let zi = 0; zi < NAV_Z.length; zi++)
-    for (let xi = 0; xi < NAV_X.length; xi++) {
-      if (xi + 1 < NAV_X.length) edges.push([id(xi, zi), id(xi + 1, zi)])
-      if (zi + 1 < NAV_Z.length) edges.push([id(xi, zi), id(xi, zi + 1)])
-    }
+  const at = new Map<string, number>()
+  const node = (p: P2) => {
+    const k = `${p[0]},${p[1]}`
+    if (!at.has(k)) at.set(k, nodes.push(p) - 1)
+    return at.get(k)!
+  }
+  const link = (a: P2, b: P2) => edges.push([node(a), node(b)])
+  // Grille des allées, sauf le coin sud-est occupé par le bureau de la direction.
+  const inOffice = (x: number, z: number) => x > MANAGER_OFFICE.x0 && z < MANAGER_OFFICE.z1
+  NAV_Z.forEach((z, zi) =>
+    NAV_X.forEach((x, xi) => {
+      if (inOffice(x, z)) return
+      const xr = NAV_X[xi + 1]
+      if (xr !== undefined && !inOffice(xr, z)) link([x, z], [xr, z])
+      const zn = NAV_Z[zi + 1]
+      if (zn !== undefined) link([x, z], [x, zn])
+    }),
+  )
+  // Allée des tableaux d'équipe
+  const north = [-18.3, -9.95, -2.5] as const
+  north.forEach((x, i) => {
+    link([x, 1.5], [x, BOARD_Z])
+    const next = north[i + 1]
+    if (next !== undefined) link([x, BOARD_Z], [next, BOARD_Z])
+  })
+  // Bureau de la direction : on entre par la porte nord, allée devant les postes.
+  const ox = MANAGER_OFFICE.doorX
+  link([ox, -5], [ox, -10.2])
+  link([MANAGER_DESKS[0]![0], -10.2], [ox, -10.2])
+  link([ox, -10.2], [MANAGER_DESKS[2]![0], -10.2])
   // Hall et cafétéria, raccordés au bout de l'allée centrale et de l'allée nord
-  const hallS = nodes.push([15, -5]) - 1
-  const hallN = nodes.push([15, 1.5]) - 1
-  const kitchen = nodes.push([15, -8.8]) - 1
-  edges.push([id(4, 1), hallS], [id(4, 2), hallN], [hallS, hallN], [hallS, kitchen])
+  link([8.2, -5], [15, -5])
+  link([8.2, 1.5], [15, 1.5])
+  link([15, -5], [15, 1.5])
+  link([15, -5], [15, -8.8])
   return { nodes, edges }
 }
 
 export const NAV: NavGraph = buildNav()
 
+const kb = TEAM_BOARDS
 /** Lieux où les PNJ vont de temps en temps (position debout, regard, durée sur place en s). */
 export const NPC_SPOTS: readonly Spot[] = [
   { id: 'cafe', activity: 'cafe', pos: [19.7, -9.75], yaw: Math.PI / 2, dwell: [25, 45], weight: 3 },
   { id: 'cafe2', activity: 'cafe', pos: [19.7, -10.6], yaw: Math.PI / 2 + 0.3, dwell: [20, 40], weight: 1 },
   { id: 'eau', activity: 'eau', pos: [13.4, -8.25], yaw: 0, dwell: [10, 20], weight: 1.5 },
   { id: 'imprimante', activity: 'imprimante', pos: [9.05, 2.4], yaw: Math.PI / 2, dwell: [10, 18], weight: 1.5 },
-  { id: 'kanban', activity: 'kanban', pos: [8.75, -2.5], yaw: Math.PI / 2, dwell: [20, 35], weight: 1 },
-  { id: 'kanban2', activity: 'kanban', pos: [8.8, -1.6], yaw: Math.PI / 2 + 0.25, dwell: [20, 35], weight: 0.6 },
+  { id: 'kanban-a', activity: 'kanban', pos: [kb.a.kanban.x - 0.3, 4.75], yaw: 0, dwell: [20, 35], weight: 0.8 },
+  { id: 'ecran-a', activity: 'kanban', pos: [kb.a.screen.x + 0.2, 4.7], yaw: -0.15, dwell: [15, 30], weight: 0.5 },
+  { id: 'kanban-b', activity: 'kanban', pos: [kb.b.kanban.x + 0.3, 4.75], yaw: 0, dwell: [20, 35], weight: 0.8 },
+  { id: 'ecran-b', activity: 'kanban', pos: [kb.b.screen.x - 0.2, 4.7], yaw: 0.15, dwell: [15, 30], weight: 0.5 },
   { id: 'fenetre', activity: 'fenetre', pos: [-6, -14.1], yaw: Math.PI, dwell: [12, 25], weight: 0.6 },
   { id: 'fenetre2', activity: 'fenetre', pos: [-20.1, -7.5], yaw: -Math.PI / 2, dwell: [12, 25], weight: 0.4 },
 ]
+
+/** Incident en production : des collègues viennent voir l'écran mural de l'équipe. */
+export function screenGather(team: TeamId): Spot[] {
+  const { x, z } = TEAM_BOARDS[team].screen
+  return [
+    { id: `ecran-${team}1`, activity: 'kanban', pos: [x - 0.5, z - 0.95], yaw: 0.15, dwell: [30, 45], weight: 0 },
+    { id: `ecran-${team}2`, activity: 'kanban', pos: [x + 0.5, z - 0.95], yaw: -0.15, dwell: [30, 45], weight: 0 },
+    { id: `ecran-${team}3`, activity: 'kanban', pos: [x, z - 1.5], yaw: 0, dwell: [25, 40], weight: 0 },
+  ]
+}

@@ -33,7 +33,9 @@ import { buildWorld } from './world'
 import { drawClock } from './world/decor'
 import { SPAWN } from './world/layout'
 import { drawBooking } from './world/meetingRooms'
-import { drawKanban, drawWallScreen, SCREEN_GATHER } from './world/wallboard'
+import { drawKanban, drawWallScreen } from './world/wallboard'
+import { screenGather } from './world/layout'
+import { TEAM_IDS } from '@/data/teams'
 import { setupShadows } from './world/optimize'
 import type { Seat } from './world/seats'
 import { zoneAt } from './world/zones'
@@ -260,7 +262,10 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
 
   let blink = false
   let blinkAcc = 0
-  const drawScreen = () => world.board.screen.redraw(drawWallScreen(screenData.value, blink))
+  // Tant que le projet n'est pas découpé par équipe, les deux équipes affichent le même état.
+  const drawScreen = () => {
+    for (const t of TEAM_IDS) world.boards[t].screen.redraw(drawWallScreen(screenData.value, blink, t))
+  }
 
   // Réactions à l'état Vue (synchrones).
   const stops = [
@@ -279,11 +284,13 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
       refreshRooms()
     }, { immediate: true }),
     watch(() => calendar.events, refreshRooms, { deep: true }),
-    watch(() => JSON.stringify(kanbanColumns(jira.issues)), () => world.board.kanban.redraw(drawKanban(kanbanColumns(jira.issues))), { immediate: true }),
+    watch(() => JSON.stringify(kanbanColumns(jira.issues)), () => {
+      for (const t of TEAM_IDS) world.boards[t].kanban.redraw(drawKanban(kanbanColumns(jira.issues)))
+    }, { immediate: true }),
     watch(() => JSON.stringify(screenData.value), drawScreen, { immediate: true }),
     // Nouvel incident en production : des collègues se lèvent et viennent voir l'écran mural.
     watch(() => Object.values(project.stages).filter((s) => s === 'incident').length, (n, prev) => {
-      if (n > prev) crowd.sim.gather(SCREEN_GATHER)
+      if (n > prev) crowd.sim.gather(screenGather('a'))
     }),
     watch(() => project.delivered, (n, prev) => {
       if (n > prev) lastDelivery = performance.now()

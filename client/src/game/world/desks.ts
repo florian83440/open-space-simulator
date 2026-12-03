@@ -1,4 +1,5 @@
 import { COLLEAGUES } from '@/data/colleagues'
+import { ZONES, type ZoneId } from '@/data/teams'
 import { TransformNode } from '@/game/babylon'
 import { seededRng, type Rng } from '@/logic/random'
 import { COL, noShadow, type Builder } from './builder'
@@ -8,13 +9,13 @@ import { OFFICE } from './office'
 import { toWorld, type Seat, type SeatRegistry } from './seats'
 import { texturedMat } from './textures'
 
-const CHAIR_COLORS = ['#2f3742', '#3b4a5e', '#2f4a44', '#4a3b52']
+export const CHAIR_COLORS = ['#2f3742', '#3b4a5e', '#2f4a44', '#4a3b52']
 const MUG_COLORS = ['#e8590c', '#ffffff', '#1a9e6b', '#3b5bdb', '#f0a500']
-const DESK_W = 1.6
+export const DESK_W = 1.6
 const DESK_D = 0.8
-const CHAIR_DIST = 0.9
-const STAND_DIST = 0.75
-const DESK_Y = 0.76
+export const CHAIR_DIST = 0.9
+export const STAND_DIST = 0.75
+export const DESK_Y = 0.76
 
 /** Postes des collègues PNJ (îlot,place → couleur du haut, qui les identifie). */
 const NPC_SEATS: Record<string, string> = Object.fromEntries(COLLEAGUES.map((c) => [c.seat, c.shirt]))
@@ -23,7 +24,7 @@ const NPC_SEATS: Record<string, string> = Object.fromEntries(COLLEAGUES.map((c) 
  * Poste équipé (bureau 160 × 80, caisson, écran(s), clavier…). Repère local : écran vers -z,
  * fauteuil vers +z.
  */
-function deskMesh(b: Builder, rng: Rng, x: number, z: number, rot: number, n: number) {
+export function deskMesh(b: Builder, rng: Rng, x: number, z: number, rot: number, n: number) {
   const root = new TransformNode('desk', b.scene)
   root.position.set(x, 0, z)
   root.rotation.y = rot
@@ -85,13 +86,13 @@ function deskMesh(b: Builder, rng: Rng, x: number, z: number, rot: number, n: nu
 export function buildDesks(b: Builder, reg: SeatRegistry): Seat[] {
   const rng = seededRng(311)
   const desks: Seat[] = []
-  const feltTint = texturedMat(b, 'felt', { uScale: 2, tint: '#9fd1cb' })
+  const felt = (zone: ZoneId) => texturedMat(b, 'felt', { uScale: 2, tint: ZONES[zone].felt })
   const light = b.mat('#ffffff', { emissive: 1, specular: 0 })
   const lampBody = b.mat('#2b2f34', { specular: 0.4 })
 
   ISLANDS.forEach((isl, k) => {
     // Cloisonnette centrale et retours latéraux
-    b.solid('screen', [DESK_W * 3, 0.48, 0.04], [isl.x, DESK_Y + 0.24, isl.z], feltTint)
+    b.solid('screen', [DESK_W * 3, 0.48, 0.04], [isl.x, DESK_Y + 0.24, isl.z], felt(isl.zone))
     b.box('screencap', [DESK_W * 3, 0.015, 0.05], [isl.x, DESK_Y + 0.485, isl.z], '#b9bec4')
     // Suspension linéaire au-dessus de l'îlot
     const H = OFFICE.height
@@ -115,7 +116,7 @@ export function buildDesks(b: Builder, reg: SeatRegistry): Seat[] {
         desks.push(
           reg.add(
             {
-              kind: 'desk', place: 'Open space', chairX, chairZ, faceY: rot + Math.PI, seatTop: SEAT_TOP,
+              kind: 'desk', place: ZONES[isl.zone].nom, chairX, chairZ, faceY: rot + Math.PI, seatTop: SEAT_TOP,
               ix, iz, table: { y: DESK_Y, dist: 0.5 }, npc: NPC_SEATS[`${k},${slot}`] ?? null,
             },
             { x: px, z: pz, w: DESK_W - 0.1, d: 1.6, h: 1.4, rotY: rot },
