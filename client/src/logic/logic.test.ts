@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { NoRepeatDeck, seededRng, shuffle } from './random'
-import { scoreBacklog, scoreStories } from './po'
-import { PO_BACKLOG_SETS, PO_STORY_SETS } from '@/data/quests/po'
 
 describe('random', () => {
   it('seededRng est reproductible', () => {
@@ -37,32 +35,3 @@ describe('random', () => {
   })
 })
 
-describe('mini-jeu PO', () => {
-  const set = PO_STORY_SETS[0]!
-
-  it('3 stories cohérentes → 30 pts, ordre indifférent', () => {
-    const s = [
-      { role: 'r3', action: 'a3', benefit: 'b3' },
-      { role: 'r1', action: 'a1', benefit: 'b1' },
-      { role: 'r2', action: 'a2', benefit: 'b2' },
-    ]
-    expect(scoreStories(s, set.valid)).toEqual({ ok: 3, pts: 30 })
-  })
-
-  it('les pièges et les doublons ne comptent pas', () => {
-    const s = [
-      { role: 'r1', action: 'a1', benefit: 'b1' },
-      { role: 'r1', action: 'a1', benefit: 'b1' },
-      { role: 'r4', action: 'a2', benefit: 'b2' },
-    ]
-    expect(scoreStories(s, set.valid)).toEqual({ ok: 1, pts: 10 })
-  })
-
-  it('backlog : ordre parfait → 20 pts, inversé → 0', () => {
-    const b = PO_BACKLOG_SETS[0]!
-    const v = (id: string) => b.items.find((x) => x.id === id)!.v
-    const ids = b.items.map((x) => x.id)
-    expect(scoreBacklog(ids, v)).toEqual({ good: 10, tot: 10, pts: 20 })
-    expect(scoreBacklog([...ids].reverse(), v)).toEqual({ good: 0, tot: 10, pts: 0 })
-  })
-})

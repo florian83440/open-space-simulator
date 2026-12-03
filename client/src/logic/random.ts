@@ -59,3 +59,18 @@ export class NoRepeatDeck {
     return shuffle(others, this.rng)
   }
 }
+
+/** Hachage d'une chaîne en entier 32 bits (FNV-1a) : graine stable dérivée d'un identifiant. */
+export function hashString(s: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+/** Mélange stable : même clé → même ordre (affichage d'une tâche identique à chaque ouverture). */
+export function stableShuffle<T>(list: readonly T[], key: string): T[] {
+  return shuffle(list, seededRng(hashString(key)))
+}

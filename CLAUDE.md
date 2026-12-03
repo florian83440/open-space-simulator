@@ -86,7 +86,22 @@ par `game.openApp`) — un PO n'a pas le code :
 | Cyber | Mon poste, Outlook, SIEM, GLPI, Supervision |
 
 Les mini-jeux détaillés par rôle viendront ensuite dans ces outils (ex. bug TS-44 déjà présent dans le
-dépôt du Dev).
+dépôt du Dev). Les fenêtres du poste sont **carrées façon Windows** (réduire / agrandir / fermer).
+
+## Tâches par rôle et guide (décision du 03/12/2026, cf. `docs/parcours-roles.md`)
+
+- **Moteur commun** `logic/tasks.ts` (pur, portable serveur) : types `trier`, `ordonner`, `composer`,
+  `completer`, `choisir`, `trouver` (+ `stories` pour l'atelier PO), barème `scoreTask` → **score sans
+  correction**, **une seule tentative**, tirage `pickNext` **sans répétition, difficulté croissante**.
+- **Banques** `data/tasks/<rôle>.ts` : une ligne par tâche via `bank(role)` (`build.ts`). 2 tâches
+  **tuto** + ≥ 8 tâches par rôle, toutes ancrées au projet du lobby (`PROJECT`, TechShop). Les anciennes
+  banques PO (`data/quests/po.ts`) sont converties en tâches. Objectif ~100 par rôle.
+- **« Mon poste »** (`ui/pc/apps/work/`) : présentation du rôle (place dans la chaîne, outils) →
+  tuto (aide sur la **forme** uniquement) → tâches du jour. Progression gardée **par rôle**
+  (`stores/tasks.ts`) pour la rotation des rôles.
+- **Guide « Que faire ? »** (`ui/GuideTip.vue`, logique `logic/guide.ts`) : infobulle en haut de
+  l'écran (touche **T** ou **F1**, ou clic) avec l'objectif du moment, les étapes et où trouver l'info.
+  Il dit quoi faire et où cliquer, **jamais la réponse**. Le sélecteur de rôle (test) est en haut à droite.
 
 ## Inventaire du prototype → où regarder dans `oss-v1.html`
 

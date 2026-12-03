@@ -2,6 +2,7 @@
 import { useGameStore } from '@/stores/game'
 import Chat from './Chat.vue'
 import Crosshair from './Crosshair.vue'
+import GuideTip from './GuideTip.vue'
 import Prompt from './Prompt.vue'
 import RoleCard from './RoleCard.vue'
 import RoleSelector from './RoleSelector.vue'
@@ -21,6 +22,7 @@ const game = useGameStore()
     <Prompt />
     <Chat v-if="game.chatOpen" />
     <Desktop v-if="game.pcOpen" />
+    <GuideTip />
   </div>
 </template>
 

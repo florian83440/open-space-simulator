@@ -5,7 +5,7 @@ import { useGameStore } from '@/stores/game'
 import Icon from '../Icon.vue'
 import Taskbar from './Taskbar.vue'
 import Window from './Window.vue'
-import WorkApp from './apps/WorkApp.vue'
+import WorkApp from './apps/work/WorkApp.vue'
 import VsCode from './apps/code/VsCode.vue'
 import Confluence from './apps/confluence/Confluence.vue'
 import Glpi from './apps/glpi/Glpi.vue'
@@ -48,7 +48,7 @@ const apps = computed(() => appsForRole(game.roleId))
               <span class="label">{{ a.nom }}</span>
             </div>
           </div>
-          <Window v-if="app" :title="app.nom" :icon="app.icon" @close="game.openApp(null)">
+          <Window v-if="app" :title="app.nom" :icon="app.icon" @close="game.openApp(null)" @minimize="game.openApp(null)">
             <component :is="APP_COMPONENTS[app.id]" />
           </Window>
         </div>
@@ -75,7 +75,7 @@ const apps = computed(() => appsForRole(game.roleId))
   min-width: 320px;
   background: #f3f5f9;
   color: #1b2430;
-  border-radius: 12px;
+  border-radius: 0;
   box-shadow: 0 20px 70px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-direction: column;
@@ -107,7 +107,7 @@ const apps = computed(() => appsForRole(game.roleId))
 .quit {
   height: 28px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -130,14 +130,15 @@ const apps = computed(() => appsForRole(game.roleId))
   flex: 1;
   position: relative;
   background: linear-gradient(135deg, #0b2a5e, #1763c9 55%, #2aa0d8);
-  padding: 14px;
+  padding: 0;
   overflow: hidden;
 }
 .icons {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  width: 94px;
+  width: 104px;
+  padding: 10px 5px;
 }
 .shortcut {
   display: flex;
@@ -145,7 +146,7 @@ const apps = computed(() => appsForRole(game.roleId))
   align-items: center;
   gap: 5px;
   padding: 10px 4px;
-  border-radius: 8px;
+  border-radius: 0;
   cursor: pointer;
   color: #fff;
   text-align: center;
@@ -158,7 +159,7 @@ const apps = computed(() => appsForRole(game.roleId))
 .glyph {
   width: 46px;
   height: 46px;
-  border-radius: 12px;
+  border-radius: 3px;
   display: grid;
   place-items: center;
   background: rgba(255, 255, 255, 0.16);

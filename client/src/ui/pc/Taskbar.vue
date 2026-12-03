@@ -36,7 +36,7 @@ const mail = useMailStore()
 }
 .tapp {
   background: rgba(255, 255, 255, 0.14);
-  border-radius: 6px;
+  border-radius: 0;
   padding: 5px 10px;
   cursor: pointer;
   display: flex;
@@ -69,7 +69,7 @@ const mail = useMailStore()
   gap: 4px;
   background: #0f6cbd;
   color: #fff;
-  border-radius: 10px;
+  border-radius: 2px;
   padding: 2px 8px;
   font-weight: 600;
 }

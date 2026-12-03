@@ -25,13 +25,12 @@ const game = useGameStore()
 <style scoped>
 .selector {
   top: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 0;
   display: flex;
   gap: 5px;
   flex-wrap: wrap;
   justify-content: center;
-  max-width: 92vw;
+  max-width: 300px;
   cursor: auto;
 }
 .label {
