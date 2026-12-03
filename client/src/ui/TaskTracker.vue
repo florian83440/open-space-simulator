@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PEOPLE } from '@/data/people'
+import { PEOPLE, personForRole } from '@/data/people'
 import { progressColor } from '@/logic/hud'
 import { isComplete, maxPoints } from '@/logic/tasks'
 import { useGameStore } from '@/stores/game'
@@ -66,15 +66,15 @@ const items = computed<Tracked[]>(() => {
     })
   }
   const lotKeys = new Set(todo.map((x) => x.lot.key))
-  for (const i of jira.sprintIssues) {
+  for (const i of jira.sprintSeenBy(game.roleId, game.teamId)) {
     if (i.assignee !== game.roleId || i.status === 'done' || lotKeys.has(i.key)) continue
     list.push({
       key: i.key, title: `${i.key} · ${i.summary}`, progress: JIRA_PROGRESS[i.status], desc: i.description,
-      from: PEOPLE[i.reporter]?.name ?? i.reporter, due: `Fin du sprint`,
+      from: personForRole(i.reporter, i.team ?? game.teamId).name, due: `Fin du sprint`,
       rewardLabel: 'Estimation', reward: i.points ? `${i.points} points` : 'non estimé',
     })
   }
-  const me = PEOPLE[game.roleId]?.name
+  const me = game.me.name
   for (const k of glpi.tickets) {
     if (k.assignee !== me || !(k.status in GLPI_PROGRESS)) continue
     list.push({

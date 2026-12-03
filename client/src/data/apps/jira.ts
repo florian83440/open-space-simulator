@@ -1,4 +1,5 @@
 import type { RoleId } from '../roles'
+import type { TeamId } from '../teams'
 
 export type IssueType = 'story' | 'bug' | 'task' | 'epic'
 export type IssueStatus = 'todo' | 'progress' | 'review' | 'done'
@@ -20,6 +21,8 @@ export interface Issue {
   /** Rang dans le backlog (plus petit = plus haut). */
   rank: number
   labels: string[]
+  /** Équipe qui porte le ticket dans son sprint ; absent = backlog produit commun ou pôle transverse. */
+  team?: TeamId
 }
 
 export const STATUSES: { id: IssueStatus; label: string }[] = [
@@ -55,7 +58,7 @@ const i = (
   description = '', reporter: RoleId = 'po', labels: string[] = [],
 ): Issue => ({ key, type, summary, status, priority, assignee, points, epic, sprint, rank, description, reporter, labels })
 
-export const ISSUE_SEED: Issue[] = [
+const SEED: Issue[] = [
   i('TS-41', 'story', 'Sauvegarder le panier d’un client connecté', 'progress', 'highest', 'dev', 5, 'TS-1', true, 1,
     'En tant que client connecté, je veux retrouver mon panier sur un autre appareil afin de finir ma commande plus tard.\n\nCritères d’acceptation :\n- le panier est enregistré à chaque modification ;\n- il est restauré à la connexion ;\n- les articles plus disponibles sont signalés.'),
   i('TS-44', 'bug', 'Total TTC faux quand on change la quantité après un code promo', 'todo', 'highest', 'dev', 3, 'TS-1', true, 2,
@@ -88,3 +91,8 @@ export const ISSUE_SEED: Issue[] = [
 - prévoir le retour arrière vers la version f04b7d9.`, 'po', ['ci', 'mep']),
   i('TS-54', 'task', 'Masquer le mot de passe de la base dans les variables de la CI', 'todo', 'medium', 'devops', 1, null, false, 15, '', 'cyber', ['sécurité']),
 ]
+
+/** Sprint en cours au début de la partie : le panier chez Courrier Sud, l'en-tête chez Vol de Nuit. */
+const SEED_TEAM: Record<string, TeamId> = { 'TS-41': 'a', 'TS-44': 'a', 'TS-43': 'a', 'TS-40': 'a', 'TS-42': 'b', 'TS-39': 'b' }
+
+export const ISSUE_SEED: Issue[] = SEED.map((x) => (SEED_TEAM[x.key] ? { ...x, team: SEED_TEAM[x.key] } : x))

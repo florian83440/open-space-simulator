@@ -117,7 +117,7 @@ export function buildDesks(b: Builder, reg: SeatRegistry): Seat[] {
           reg.add(
             {
               kind: 'desk', place: ZONES[isl.zone].nom, chairX, chairZ, faceY: rot + Math.PI, seatTop: SEAT_TOP,
-              ix, iz, table: { y: DESK_Y, dist: 0.5 }, npc: NPC_SEATS[`${k},${slot}`] ?? null,
+              ix, iz, table: { y: DESK_Y, dist: 0.5 }, npc: NPC_SEATS[`${k},${slot}`] ?? null, zone: isl.zone,
             },
             { x: px, z: pz, w: DESK_W - 0.1, d: 1.6, h: 1.4, rotY: rot },
           ),

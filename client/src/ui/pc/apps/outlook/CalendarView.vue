@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { PEOPLE } from '@/data/people'
-import { useCalendarStore, meetingType, type CalendarEvent } from '@/stores/calendar'
+import { personForRole } from '@/data/people'
+import { isInvited, useCalendarStore, meetingType, type CalendarEvent } from '@/stores/calendar'
 import { formatTime, useClockStore, WEEK_DAYS } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
 import Icon from '../../../Icon.vue'
@@ -22,7 +22,9 @@ const scope = ref<'me' | 'team'>('me')
 const dialog = ref<{ event?: CalendarEvent; day?: number; start?: number } | null>(null)
 
 const visible = computed(() =>
-  cal.events.filter((e) => scope.value === 'team' || e.attendees.includes(game.roleId) || e.organizer === game.roleId),
+  cal.events.filter(
+    (e) => game.concernsMe(e.team) && (scope.value === 'team' || isInvited(e, game.roleId, game.teamId) || e.organizer === game.roleId),
+  ),
 )
 
 const top = (min: number) => ((min - FIRST_HOUR * 60) / 60) * HOUR_PX
@@ -100,7 +102,7 @@ const color = (e: CalendarEvent) => meetingType(e.type).color
           >
             <b>{{ e.title }}</b>
             <span>{{ formatTime(e.start) }} – {{ formatTime(e.start + e.duration) }} · {{ e.room }}</span>
-            <span class="who">{{ PEOPLE[e.organizer]!.name }}</span>
+            <span class="who">{{ personForRole(e.organizer, e.team ?? game.teamId).name }}</span>
           </div>
           <div v-if="i === clock.day && showNow" class="now" :style="{ top: nowTop + 'px' }" />
         </div>

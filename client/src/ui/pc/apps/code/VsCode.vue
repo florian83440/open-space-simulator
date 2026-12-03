@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { REPO_NAME } from '@/data/apps/repo'
-import { personForRole } from '@/data/people'
 import { useClockStore } from '@/stores/clock'
 import { useCodeStore } from '@/stores/code'
 import { useGameStore } from '@/stores/game'
@@ -50,7 +49,7 @@ const hits = computed(() => {
 
 const message = ref('')
 function commit() {
-  if (code.commit(message.value, personForRole(game.roleId).name, stamp(clock.minutes))) message.value = ''
+  if (code.commit(message.value, game.me.name, stamp(clock.minutes))) message.value = ''
 }
 
 const LANG_LABEL: Record<string, string> = { php: 'PHP', js: 'JavaScript', json: 'JSON', css: 'CSS', md: 'Markdown', html: 'HTML' }

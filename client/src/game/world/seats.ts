@@ -1,3 +1,4 @@
+import type { ZoneId } from '@/data/teams'
 import type { Builder } from './builder'
 
 /** Type de place : seul le bureau donne accès à un poste fixe ; ailleurs on sort son portable. */
@@ -23,6 +24,8 @@ export interface Seat {
   occupied: boolean
   /** Couleur de haut du PNJ assis ici, s'il y en a un. */
   npc: string | null
+  /** Espace auquel appartient le poste (équipe ou pôle transverse) ; absent = libre pour tous. */
+  zone?: ZoneId
 }
 
 /** Registre des places, rempli pendant la construction du monde. */

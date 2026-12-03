@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { watch } from 'vue'
 import { upcoming } from '@/logic/rooms'
-import { useCalendarStore } from '@/stores/calendar'
+import { isInvited, useCalendarStore } from '@/stores/calendar'
 import { useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
 import { useMailStore } from '@/stores/mail'
@@ -25,7 +25,7 @@ watch(
   () => clock.minutes,
   (m) => {
     for (const e of upcoming(calendar.events, clock.day, m))
-      if (e.attendees.includes(game.roleId)) game.toast(`Dans 5 min : ${e.title} — ${e.room}`, 'cal')
+      if (isInvited(e, game.roleId, game.teamId)) game.toast(`Dans 5 min : ${e.title} — ${e.room}`, 'cal')
   },
 )
 

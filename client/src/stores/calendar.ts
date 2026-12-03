@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { RoleId } from '@/data/roles'
+import { concerns, type TeamId } from '@/data/teams'
 
 export const MEETING_TYPES = [
   { id: 'daily', label: 'Daily stand-up', color: '#0f6cbd' },
@@ -27,23 +28,35 @@ export interface CalendarEvent {
   room: string
   attendees: RoleId[]
   organizer: RoleId
+  /** Réunion d'une équipe (seuls ses membres et le pôle transverse invité y vont) ; absent = commune. */
+  team?: TeamId
+}
+
+/** Le joueur (rôle, équipe) est-il invité à cette réunion ? */
+export function isInvited(e: Pick<CalendarEvent, 'attendees' | 'team'>, role: RoleId, team: TeamId): boolean {
+  return e.attendees.includes(role) && concerns(role, team, e.team)
 }
 
 const DEV_TEAM: RoleId[] = ['po', 'sm', 'dev', 'qa', 'devops']
 let seq = 100
 
-// Pas de daily dans l'agenda de départ : c'est au Scrum Master de le planifier (Outlook › Calendrier,
-// type « Daily stand-up »). Les invités sont alors connectés d'office à l'heure dite.
+// Pas de daily dans l'agenda de départ : c'est au Scrum Master de chaque équipe de le planifier
+// (Outlook › Calendrier, type « Daily stand-up »). Les invités sont alors connectés d'office à l'heure dite.
+// Chaque équipe a ses rituels (planning, rétro) ; le cadrage, la synchro inter-équipes, la revue client
+// et le go / no-go sont communs.
 const seed = (): CalendarEvent[] => [
-  { id: 'e1', title: 'Sprint planning — sprint 12', type: 'planning', day: 0, start: 10 * 60, duration: 120, room: ROOMS[0], attendees: DEV_TEAM, organizer: 'sm' },
-  { id: 'e2', title: 'Atelier de cadrage TechShop', type: 'cadrage', day: 1, start: 14 * 60, duration: 90, room: ROOMS[1], attendees: ['ba', 'po'], organizer: 'ba' },
+  { id: 'e1a', title: 'Sprint planning — Courrier Sud', type: 'planning', day: 0, start: 10 * 60, duration: 120, room: ROOMS[0], attendees: DEV_TEAM, organizer: 'sm', team: 'a' },
+  { id: 'e1b', title: 'Sprint planning — Vol de Nuit', type: 'planning', day: 0, start: 14 * 60, duration: 120, room: ROOMS[1], attendees: DEV_TEAM, organizer: 'sm', team: 'b' },
+  { id: 'e2', title: 'Atelier de cadrage TechShop (deux équipes)', type: 'cadrage', day: 1, start: 14 * 60, duration: 90, room: ROOMS[1], attendees: ['ba', 'po'], organizer: 'ba' },
+  { id: 'e7', title: 'Synchro inter-équipes (Scrum of Scrums)', type: 'autre', day: 2, start: 11 * 60, duration: 30, room: ROOMS[1], attendees: ['sm', 'po', 'dev'], organizer: 'sm' },
   { id: 'e6', title: 'Go / no-go mise en production', type: 'autre', day: 3, start: 14 * 60, duration: 30, room: ROOMS[1], attendees: ['po', 'qa', 'devops', 'admin'], organizer: 'devops' },
   { id: 'e3', title: 'Comité sécurité', type: 'securite', day: 3, start: 11 * 60, duration: 60, room: ROOMS[1], attendees: ['cyber', 'admin'], organizer: 'cyber' },
-  { id: 'e4', title: 'Revue de sprint avec le client', type: 'revue', day: 4, start: 15 * 60, duration: 60, room: ROOMS[0], attendees: ['ba', 'po', 'sm', 'dev', 'qa'], organizer: 'po' },
-  { id: 'e5', title: 'Rétrospective', type: 'retro', day: 4, start: 16 * 60 + 15, duration: 45, room: ROOMS[0], attendees: DEV_TEAM, organizer: 'sm' },
+  { id: 'e4', title: 'Revue de sprint avec le client (deux équipes)', type: 'revue', day: 4, start: 15 * 60, duration: 60, room: ROOMS[0], attendees: ['ba', 'po', 'sm', 'dev', 'qa'], organizer: 'po' },
+  { id: 'e5a', title: 'Rétrospective — Courrier Sud', type: 'retro', day: 4, start: 16 * 60 + 15, duration: 45, room: ROOMS[0], attendees: DEV_TEAM, organizer: 'sm', team: 'a' },
+  { id: 'e5b', title: 'Rétrospective — Vol de Nuit', type: 'retro', day: 3, start: 16 * 60 + 15, duration: 45, room: ROOMS[1], attendees: DEV_TEAM, organizer: 'sm', team: 'b' },
 ]
 
-/** Calendrier partagé de l'équipe (réunions + participants + salles). */
+/** Calendrier partagé de l'entreprise (réunions des deux équipes et communes, participants, salles). */
 export const useCalendarStore = defineStore('calendar', () => {
   const events = ref<CalendarEvent[]>(seed())
 

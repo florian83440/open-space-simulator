@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { personForRole } from '@/data/people'
 import { useGameStore } from '@/stores/game'
 import { useMailStore } from '@/stores/mail'
 import Icon from '../../../Icon.vue'
@@ -24,7 +23,7 @@ const search = ref('')
         <input v-model="search" placeholder="Rechercher" />
       </label>
       <span class="spacer" />
-      <Avatar :name="personForRole(game.roleId).name" :color="personForRole(game.roleId).color" :size="30" />
+      <Avatar :name="game.me.name" :color="game.me.color" :size="30" />
     </header>
     <div class="main">
       <nav class="rail">

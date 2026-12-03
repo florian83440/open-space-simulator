@@ -1,5 +1,6 @@
 import type { Issue, IssueStatus } from '@/data/apps/jira'
 import type { RoleId } from '@/data/roles'
+import type { TeamId } from '@/data/teams'
 import type { LotDef, Stage } from './project'
 import type { PipelineStatus } from './pipelines'
 
@@ -29,9 +30,12 @@ const COLUMNS: { status: IssueStatus; label: string }[] = [
   { status: 'done', label: 'Fait' },
 ]
 
-/** Le kanban recopie le sprint Jira, colonne par colonne (au plus `max` post-it par colonne). */
-export function kanbanColumns(issues: readonly Issue[], max = 8): KanbanColumn[] {
-  const sprint = issues.filter((i) => i.sprint).sort((a, b) => a.rank - b.rank)
+/**
+ * Le kanban d'une équipe recopie son sprint Jira (ses tickets et ceux du pôle transverse), colonne
+ * par colonne (au plus `max` post-it par colonne). Sans `team`, tout le sprint.
+ */
+export function kanbanColumns(issues: readonly Issue[], max = 8, team?: TeamId): KanbanColumn[] {
+  const sprint = issues.filter((i) => i.sprint && (!team || !i.team || i.team === team)).sort((a, b) => a.rank - b.rank)
   return COLUMNS.map((c) => {
     const all = sprint.filter((i) => i.status === c.status)
     // Les tickets terminés les plus récents d'abord : ce sont eux qu'on vient d'accrocher.

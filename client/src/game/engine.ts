@@ -19,11 +19,11 @@ import { between, FIRST_VISIT, VISIT_EVERY, type Situation } from '@/logic/visit
 import { useJiraStore } from '@/stores/jira'
 import { usePipelinesStore } from '@/stores/pipelines'
 import { useProjectStore } from '@/stores/project'
-import { kanbanColumns, wallScreen } from '@/logic/wallboard'
+import { kanbanColumns, wallScreen, type WallScreen } from '@/logic/wallboard'
 import { KeyboardInput } from './input'
 import { Interactions } from './interaction'
 import { NpcCrowd } from './npcs'
-import { ManagerNpc, MANAGER_SPOTS } from './manager'
+import { ManagerNpc, MANAGER_SPOTS, screenSpot } from './manager'
 import { useWelcomeStore } from '@/stores/welcome'
 import { MANAGER_LINES } from '@/logic/welcome'
 import { FirstPersonCamera } from './player/camera'
@@ -36,7 +36,7 @@ import { SPAWN } from './world/layout'
 import { drawBooking } from './world/meetingRooms'
 import { drawKanban, drawWallScreen } from './world/wallboard'
 import { screenGather } from './world/layout'
-import { TEAM_IDS } from '@/data/teams'
+import { TEAM_IDS, type TeamId } from '@/data/teams'
 import { setupShadows } from './world/optimize'
 import type { Seat } from './world/seats'
 import { zoneAt } from './world/zones'
@@ -191,18 +191,26 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     }
   }
 
-  // Management visuel : le kanban recopie le sprint Jira, l'écran mural l'état du projet.
+  // Management visuel : le kanban de chaque équipe recopie son sprint Jira, son écran mural l'état
+  // de ses lots (le pipeline et la production sont communs : un seul dépôt, un seul DevOps).
   const jira = useJiraStore()
   const project = useProjectStore()
   const pipes = usePipelinesStore()
-  const screenData = computed(() => {
+  const screens = computed(() => {
     const last = pipes.pipelines[0]
-    return wallScreen(
-      project.lots, project.stages,
-      last ? { id: last.id, status: pipes.status(last), hash: last.commit.hash } : null,
-      pipes.current('production')?.hash ?? null, project.revenue, project.income,
-    )
+    const pipeline = last ? { id: last.id, status: pipes.status(last), hash: last.commit.hash } : null
+    const prod = pipes.current('production')?.hash ?? null
+    return Object.fromEntries(
+      TEAM_IDS.map((t) => [t, wallScreen(project.lotsOf(t), project.stages, pipeline, prod, project.teamRevenue[t], project.incomeOf(t))]),
+    ) as Record<TeamId, WallScreen>
   })
+  /** Ce que voit le joueur : l'écran de son équipe ; au pôle transverse, le plus alarmant des deux. */
+  const ALERT_RANK = { none: 0, pipeline: 1, incident: 2 } as const
+  const screenData = computed(() =>
+    TEAM_IDS.filter((t) => store.concernsMe(t))
+      .map((t) => screens.value[t])
+      .reduce((a, b) => (ALERT_RANK[b.alert] > ALERT_RANK[a.alert] ? b : a)),
+  )
   // Ce dont parlent les collègues : incident, pipeline rouge, livraison récente (3 min).
   let lastDelivery = -Infinity
   const situation = (): Situation => {
@@ -267,7 +275,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   let blinkAcc = 0
   // Tant que le projet n'est pas découpé par équipe, les deux équipes affichent le même état.
   const drawScreen = () => {
-    for (const t of TEAM_IDS) world.boards[t].screen.redraw(drawWallScreen(screenData.value, blink, t))
+    for (const t of TEAM_IDS) world.boards[t].screen.redraw(drawWallScreen(screens.value[t], blink, t))
   }
 
   // Réactions à l'état Vue (synchrones).
@@ -287,21 +295,23 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
       refreshRooms()
     }, { immediate: true }),
     watch(() => calendar.events, refreshRooms, { deep: true }),
-    watch(() => JSON.stringify(kanbanColumns(jira.issues)), () => {
-      for (const t of TEAM_IDS) world.boards[t].kanban.redraw(drawKanban(kanbanColumns(jira.issues)))
-    }, { immediate: true }),
-    watch(() => JSON.stringify(screenData.value), drawScreen, { immediate: true }),
-    // Nouvel incident en production : des collègues se lèvent et viennent voir l'écran mural.
-    watch(() => Object.values(project.stages).filter((s) => s === 'incident').length, (n, prev) => {
-      if (n > prev) crowd.sim.gather(screenGather('a'))
-    }),
+    ...TEAM_IDS.map((t) =>
+      watch(() => JSON.stringify(kanbanColumns(jira.issues, 8, t)), (cols) => world.boards[t].kanban.redraw(drawKanban(JSON.parse(cols))), { immediate: true }),
+    ),
+    watch(() => JSON.stringify(screens.value), drawScreen, { immediate: true }),
+    // Nouvel incident en production : des collègues se lèvent et viennent voir l'écran de l'équipe.
+    ...TEAM_IDS.map((t) =>
+      watch(() => project.lotsOf(t).filter((l) => project.stages[l.id] === 'incident').length, (n, prev) => {
+        if (n > prev) crowd.sim.gather(screenGather(t))
+      }),
+    ),
     watch(() => project.delivered, (n, prev) => {
       if (n > prev) lastDelivery = performance.now()
     }),
     visitEnd,
     // Visite d'accueil : Claire emmène le joueur à l'écran mural, puis retourne à l'accueil.
     watch(() => welcome.state.step, (step) => {
-      if (step === 'suivre') manager.walkTo(MANAGER_SPOTS.ecran)
+      if (step === 'suivre') manager.walkTo(screenSpot(store.zoneId === 'transverse' ? 'a' : store.teamId))
       else if (step === 'fini' && manager.dist(...MANAGER_SPOTS.hall) > 0.5) manager.walkTo(MANAGER_SPOTS.hall)
     }),
     watch(ambienceMix, (m) => ambience?.setMix(m)),
@@ -331,7 +341,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     if (welcome.state.step === 'suivre' && !manager.walking && manager.dist(player.position.x, player.position.z) < 3.5) welcome.arrive()
     ambience?.update()
     // Bandeau d'alerte de l'écran mural : clignote tant qu'un incident de production est ouvert.
-    if (screenData.value.alert === 'incident') {
+    if (TEAM_IDS.some((t) => screens.value[t].alert === 'incident')) {
       blinkAcc += dt
       if (blinkAcc > 0.7) {
         blinkAcc = 0

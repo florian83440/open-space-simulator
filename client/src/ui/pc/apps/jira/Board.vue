@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { STATUSES, type IssueStatus } from '@/data/apps/jira'
-import { PEOPLE } from '@/data/people'
+import { personForRole } from '@/data/people'
 import type { RoleId } from '@/data/roles'
 import { useGameStore } from '@/stores/game'
 import { useJiraStore } from '@/stores/jira'
@@ -18,10 +18,10 @@ const person = ref<RoleId | null>(null)
 const dragKey = ref<string | null>(null)
 const over = ref<IssueStatus | null>(null)
 
-const assignees = computed(() => [...new Set(jira.sprintIssues.map((i) => i.assignee).filter(Boolean))] as RoleId[])
+const assignees = computed(() => [...new Set(jira.sprintSeenBy(game.roleId, game.teamId).map((i) => i.assignee).filter(Boolean))] as RoleId[])
 
 const filtered = computed(() =>
-  jira.sprintIssues.filter((i) => {
+  jira.sprintSeenBy(game.roleId, game.teamId).filter((i) => {
     if (onlyMine.value && i.assignee !== game.roleId) return false
     if (person.value && i.assignee !== person.value) return false
     const q = query.value.trim().toLowerCase()
@@ -47,7 +47,7 @@ function drop(s: IssueStatus) {
       <label class="q"><input v-model="query" placeholder="Rechercher sur ce tableau" /></label>
       <div class="avatars">
         <span v-for="a in assignees" :key="a" class="av" :class="{ on: person === a }" @click="person = person === a ? null : a">
-          <Avatar :name="PEOPLE[a]!.name" :color="PEOPLE[a]!.color" :size="28" />
+          <Avatar :name="personForRole(a, game.teamId).name" :color="personForRole(a, game.teamId).color" :size="28" />
         </span>
       </div>
       <button class="quick" :class="{ on: onlyMine }" @click="onlyMine = !onlyMine">Mes tickets</button>
@@ -80,7 +80,7 @@ function drop(s: IssueStatus) {
             <span class="spacer" />
             <span v-if="i.points !== null" class="jira-points">{{ i.points }}</span>
             <PriorityIcon :priority="i.priority" />
-            <Avatar v-if="i.assignee" :name="PEOPLE[i.assignee]!.name" :color="PEOPLE[i.assignee]!.color" :size="22" />
+            <Avatar v-if="i.assignee" :name="personForRole(i.assignee, i.team ?? game.teamId).name" :color="personForRole(i.assignee, i.team ?? game.teamId).color" :size="22" />
             <span v-else class="unassigned" title="Non attribué">?</span>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { PANIER_SEED_CASES } from '@/data/apps/repo'
 import { personForRole } from '@/data/people'
 import { LOTS } from '@/data/project/lots'
 import { ROLES, type RoleId } from '@/data/roles'
+import { concerns, isTeamRole, TEAM_IDS, ZONES, type TeamId } from '@/data/teams'
 import type { PcAppId } from '@/data/workstation'
 import type { SuiteRun } from '@/logic/phpunit'
 import {
@@ -26,6 +27,8 @@ export interface FeedItem {
   text: string
   pts: number
   role: RoleId | null
+  /** Équipe concernée (le fil de chaque équipe ne montre que le sien). */
+  team: TeamId
 }
 
 export interface QaRun {
@@ -58,10 +61,14 @@ export interface TodoItem {
 export const MIN_CASES = 3
 
 const byId = (id: string) => LOTS.find((l) => l.id === id)!
+const lotsOf = (team: TeamId) => LOTS.filter((l) => l.team === team)
+const perTeam = <T>(v: () => T) => Object.fromEntries(TEAM_IDS.map((t) => [t, v()])) as Record<TeamId, T>
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T
 
 /**
- * Projet de l'équipe : l'état de chaque lot dans la chaîne et les points qu'il rapporte.
+ * Projet TechShop, réalisé par deux équipes : l'état de chaque lot dans la chaîne et les points qu'il
+ * rapporte à l'équipe qui le porte. Les vues (score, fil, à faire) sont celles de l'équipe du joueur ;
+ * le pôle transverse voit les deux.
  * Tout passe par des actions nommées (publishSpec, publishStory, validate…) pour pouvoir les
  * envoyer telles quelles au serveur autoritatif en V4.
  */
@@ -88,24 +95,43 @@ export const useProjectStore = defineStore('project', () => {
   const bugs = ref<Record<string, string>>({})
   const everDelivered = ref<Record<string, boolean>>({})
 
-  const score = ref(0)
-  const revenue = ref(0)
-  const contrib = ref(Object.fromEntries(ROLES.map((r) => [r.id, 0])) as Record<RoleId, number>)
-  const feed = ref<FeedItem[]>([])
+  const teamScore = ref(perTeam(() => 0))
+  const teamRevenue = ref(perTeam(() => 0))
+  /** Points apportés par chaque rôle de chaque équipe (clé `rôle:équipe`, ou rôle seul pour le pôle transverse). */
+  const contribByKey = ref<Record<string, number>>({})
+  const allFeed = ref<FeedItem[]>([])
+  const contribKey = (role: RoleId, team: TeamId) => (isTeamRole(role) ? `${role}:${team}` : role)
+  /** Ce qui concerne le joueur : son équipe, ou les deux s'il est au pôle transverse. */
+  const myTeams = computed(() => TEAM_IDS.filter((t) => game.concernsMe(t)))
+  const sumMine = (r: Record<TeamId, number>) => myTeams.value.reduce((n, t) => n + r[t], 0)
+  const score = computed(() => sumMine(teamScore.value))
+  const revenue = computed(() => sumMine(teamRevenue.value))
+  /** Apport de chaque rôle dans l'équipe du joueur. */
+  const contrib = computed(
+    () => Object.fromEntries(ROLES.map((r) => [r.id, contribByKey.value[contribKey(r.id, game.teamId)] ?? 0])) as Record<RoleId, number>,
+  )
+  const feed = computed(() => allFeed.value.filter((f) => game.concernsMe(f.team)))
 
   const now = () => `${clock.dayLabel.slice(0, 3)}. ${clock.label}`
-  const nameOf = (role: RoleId) => personForRole(role).name
+  const nameOf = (role: RoleId, team: TeamId) => personForRole(role, team).name
 
-  function award(role: RoleId | null, pts: number, text: string) {
-    score.value += pts
-    if (role) contrib.value[role] += pts
-    game.addPoints(pts)
-    feed.value.unshift({ at: now(), text, pts, role })
-    if (feed.value.length > 60) feed.value.pop()
+  function log(team: TeamId, text: string, pts: number, role: RoleId | null) {
+    allFeed.value.unshift({ at: now(), text, pts, role, team })
+    if (allFeed.value.length > 120) allFeed.value.pop()
   }
 
-  function notify(roles: readonly RoleId[], text: string, icon: 'info' | 'tasks' | 'git' | 'board' = 'tasks') {
-    if (roles.includes(game.roleId)) game.toast(text, icon)
+  function award(role: RoleId | null, pts: number, text: string, team: TeamId) {
+    teamScore.value[team] += pts
+    if (role) {
+      const k = contribKey(role, team)
+      contribByKey.value[k] = (contribByKey.value[k] ?? 0) + pts
+    }
+    if (game.concernsMe(team)) game.addPoints(pts)
+    log(team, text, pts, role)
+  }
+
+  function notify(team: TeamId, roles: readonly RoleId[], text: string, icon: 'info' | 'tasks' | 'git' | 'board' = 'tasks') {
+    if (roles.includes(game.roleId) && game.concernsMe(team)) game.toast(text, icon)
   }
 
   // ── Demandes du client ──────────────────────────────────────────────────────────────────
@@ -113,19 +139,19 @@ export const useProjectStore = defineStore('project', () => {
   function requestMail(lot: LotDef) {
     const lines = lot.mail.sentences.map((s) => s.text).join('\n')
     mail.deliver({
-      from: 'client', to: ['ba', 'po'], important: true,
+      from: 'client', to: ['ba', 'po'], team: lot.team, important: true,
       subject: `[${lot.key}] ${lot.mail.subject}`,
-      body: `Bonjour Léa,\n\nVoici notre demande pour le lot « ${lot.titre} » :\n\n${lines}\n\nMerci de nous envoyer la spec dès qu’elle est prête.\n\nCordialement,\nMarc Lefèvre\nResponsable digital — TechShop`,
+      body: `Bonjour ${personForRole('ba', lot.team).name.split(' ')[0]},\n\nVoici notre demande pour le lot « ${lot.titre} » :\n\n${lines}\n\nMerci de nous envoyer la spec dès qu’elle est prête.\n\nCordialement,\nMarc Lefèvre\nResponsable digital — TechShop`,
     })
   }
 
-  /** Le client envoie la demande suivante (un lot à la fois, dans l'ordre du projet). */
-  function unlockNext() {
-    const next = LOTS.find((l) => stages.value[l.id] === 'attente')
+  /** Le client envoie à l'équipe sa demande suivante (un lot à la fois, dans l'ordre du projet). */
+  function unlockNext(team: TeamId) {
+    const next = lotsOf(team).find((l) => stages.value[l.id] === 'attente')
     if (!next) return
     stages.value[next.id] = 'besoin'
     requestMail(next)
-    feed.value.unshift({ at: now(), text: `Nouvelle demande du client : ${next.titre}`, pts: 0, role: null })
+    log(team, `Nouvelle demande du client pour ${ZONES[team].nom} : ${next.titre}`, 0, null)
   }
 
   // ── BA : spec ───────────────────────────────────────────────────────────────────────────
@@ -144,11 +170,11 @@ export const useProjectStore = defineStore('project', () => {
     if (stages.value[id] !== 'besoin' || !d || !specComplete(lot, d)) return null
     const spec = buildSpec(lot, d)
     specs.value[id] = spec
-    writeSpecPage(lot, spec, nameOf('ba'))
+    writeSpecPage(lot, spec, nameOf('ba', lot.team))
     stages.value[id] = 'spec'
-    award('ba', Math.round(POINTS.spec * spec.score), `Spec publiée : ${lot.titre}`)
-    notify(['po', 'qa', 'dev'], `Spec publiée dans Confluence : ${lot.titre}`, 'info')
-    unlockNext()
+    award('ba', Math.round(POINTS.spec * spec.score), `Spec publiée : ${lot.titre}`, lot.team)
+    notify(lot.team, ['po', 'qa', 'dev'], `Spec publiée dans Confluence : ${lot.titre}`, 'info')
+    unlockNext(lot.team)
     return spec
   }
 
@@ -168,13 +194,13 @@ export const useProjectStore = defineStore('project', () => {
     jira.add({
       key: lot.key, type: 'story', summary: lot.titre, description: storyDescription(lot, story), status: 'todo',
       priority: lot.valeur >= 4 ? 'highest' : lot.valeur >= 3 ? 'high' : 'medium', assignee: 'dev', reporter: 'po',
-      points: story.estimation, epic: null, sprint: true, labels: ['lot', lot.epic.toLowerCase()],
+      points: story.estimation, epic: null, sprint: true, labels: ['lot', lot.epic.toLowerCase()], team: lot.team,
     })
     if (!(lot.code.file in code.committed))
-      code.commitFiles({ [lot.code.file]: stubSource(lot) }, `chore(${lot.key}): squelette de ${lot.code.fn}()`, `${nameOf('po')} (via Jira)`, now())
+      code.commitFiles({ [lot.code.file]: stubSource(lot) }, `chore(${lot.key}): squelette de ${lot.code.fn}()`, `${nameOf('po', lot.team)} (via Jira)`, now())
     stages.value[id] = 'pret'
-    award('po', Math.round(POINTS.story * story.score), `Story prête : ${lot.titre}`)
-    notify(['dev', 'qa', 'sm'], `${lot.key} entre dans le sprint : ${lot.titre}`, 'board')
+    award('po', Math.round(POINTS.story * story.score), `Story prête : ${lot.titre}`, lot.team)
+    notify(lot.team, ['dev', 'qa', 'sm'], `${lot.key} entre dans le sprint : ${lot.titre}`, 'board')
     return story
   }
 
@@ -223,7 +249,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!valid.length) return null
     suites.value[id] = clone(valid)
     published.value[id] = clone(valid)
-    const author = nameOf('qa')
+    const author = nameOf('qa', lot.team)
     return code.commitFiles({ [testFile(lot)]: testFileSource(lot, valid, author) }, `test(${lot.key}): recette de ${lot.code.fn}() (${valid.length} cas)`, author, now())
   }
 
@@ -259,9 +285,9 @@ export const useProjectStore = defineStore('project', () => {
       validations.value[id] = { source: code.committed[lot.code.file]!, hash: code.log[0]!.hash, score: s, killed, mutants: lot.mutants.length, conformes, total: cases.length }
       stages.value[id] = 'valide'
       jira.setStatus(lot.key, 'review')
-      if (first) award('qa', Math.round(POINTS.recette * s), `Recette validée : ${lot.titre}`)
-      else feed.value.unshift({ at: now(), text: `Recette revalidée : ${lot.titre}`, pts: 0, role: 'qa' })
-      notify(['devops', 'po'], `Recette validée : ${lot.titre} — prêt pour la production`, 'tasks')
+      if (first) award('qa', Math.round(POINTS.recette * s), `Recette validée : ${lot.titre}`, lot.team)
+      else log(lot.team, `Recette revalidée : ${lot.titre}`, 0, 'qa')
+      notify(lot.team, ['devops', 'po'], `Recette validée : ${lot.titre} — prêt pour la production`, 'tasks')
       return validations.value[id]
     } finally {
       qaBusy.value[id] = false
@@ -281,13 +307,13 @@ export const useProjectStore = defineStore('project', () => {
       return `- ${c?.expr ?? r.id} : attendu ${exp}, obtenu ${r.error ?? r.got}`
     })
     const issue = jira.create({
-      type: 'bug', summary: `Recette ${lot.key} : ${failed.length} cas en échec sur ${lot.code.fn}()`, priority: 'high', reporter: 'qa',
+      team: lot.team, type: 'bug', summary: `Recette ${lot.key} : ${failed.length} cas en échec sur ${lot.code.fn}()`, priority: 'high', reporter: 'qa',
       description: `Recette jouée sur le commit ${run.hash} (${run.at}).\n\nCas en échec :\n${lines.join('\n')}\n\nVoir la spec : SPEC — ${lot.titre}.`,
     })
     jira.update(issue.key, { assignee: 'dev', sprint: true, labels: ['recette'] })
     bugs.value[id] = issue.key
-    award('qa', POINTS.bug, `Anomalie ${issue.key} déclarée sur ${lot.titre}`)
-    notify(['dev'], `Nouvelle anomalie ${issue.key} sur ${lot.titre}`, 'board')
+    award('qa', POINTS.bug, `Anomalie ${issue.key} déclarée sur ${lot.titre}`, lot.team)
+    notify(lot.team, ['dev'], `Nouvelle anomalie ${issue.key} sur ${lot.titre}`, 'board')
     return issue.key
   }
 
@@ -329,10 +355,10 @@ export const useProjectStore = defineStore('project', () => {
       const ok = !r.load && r.cases.every((c) => c.ok)
       if (ok) {
         if (st === 'livre') continue
-        if (st === 'incident') award('dev', POINTS.correctif, `Anomalie de production corrigée : ${lot.titre}`)
+        if (st === 'incident') award('dev', POINTS.correctif, `Anomalie de production corrigée : ${lot.titre}`, lot.team)
         else if (!everDelivered.value[lot.id]) {
-          award('devops', POINTS.livraison, `En production : ${lot.titre}`)
-          if (validations.value[lot.id]?.source === files[lot.code.file]) award('qa', POINTS.livraisonRecettee, `Livré tel que recetté : ${lot.titre}`)
+          award('devops', POINTS.livraison, `En production : ${lot.titre}`, lot.team)
+          if (validations.value[lot.id]?.source === files[lot.code.file]) award('qa', POINTS.livraisonRecettee, `Livré tel que recetté : ${lot.titre}`, lot.team)
         }
         everDelivered.value[lot.id] = true
         stages.value[lot.id] = 'livre'
@@ -342,60 +368,66 @@ export const useProjectStore = defineStore('project', () => {
           delete bugs.value[lot.id]
         }
         mail.deliver({
-          from: 'client', to: ['po', 'ba', 'dev', 'qa', 'devops'], subject: `[${lot.key}] Bien reçu en production`,
+          from: 'client', to: ['po', 'ba', 'dev', 'qa', 'devops'], team: lot.team, subject: `[${lot.key}] Bien reçu en production`,
           body: `Bonjour,\n\nNous avons vérifié « ${lot.titre} » en production : tout est conforme à notre demande. Merci à toute l’équipe !\n\nMarc Lefèvre`,
         })
       } else {
         if (st === 'incident') continue
         stages.value[lot.id] = 'incident'
-        award('devops', POINTS.incident, `Anomalie en production : ${lot.titre}`)
+        award('devops', POINTS.incident, `Anomalie en production : ${lot.titre}`, lot.team)
         const bad = r.cases.filter((c) => !c.ok).length
         const ex = r.cases.find((c) => !c.ok)
         const call = acceptanceCases(lot).find((c) => c.id === ex?.id)?.expr ?? ''
         mail.deliver({
-          from: 'client', to: ['po', 'ba', 'dev', 'qa', 'devops'], important: true, subject: `[${lot.key}] Anomalie en production`,
+          from: 'client', to: ['po', 'ba', 'dev', 'qa', 'devops'], team: lot.team, important: true, subject: `[${lot.key}] Anomalie en production`,
           body: `Bonjour,\n\nDepuis la dernière mise en production, « ${lot.titre} » ne respecte pas notre demande : ${bad} situation(s) sur ${r.cases.length} que nous avons vérifiées donnent un mauvais résultat.\n\nPar exemple, ${call} renvoie ${ex?.error ?? ex?.got}, ce n’est pas ce que dit notre demande.\n\nMerci de corriger rapidement.\n\nMarc Lefèvre`,
         })
         if (!bugs.value[lot.id]) {
           const issue = jira.create({
-            type: 'bug', summary: `Production : « ${lot.titre} » non conforme (signalé par le client)`, priority: 'highest', reporter: 'po',
+            team: lot.team, type: 'bug', summary: `Production : « ${lot.titre} » non conforme (signalé par le client)`, priority: 'highest', reporter: 'po',
             description: `Le client signale ${bad} situation(s) en erreur sur ${r.cases.length} vérifiées.\nExemple : ${call} → ${ex?.error ?? ex?.got}.\n\nRelire la spec, corriger, faire repasser la recette puis remettre en production.`,
           })
           jira.update(issue.key, { assignee: 'dev', sprint: true, labels: ['production'] })
           bugs.value[lot.id] = issue.key
         }
         jira.setStatus(lot.key, 'progress')
-        notify(['dev', 'qa', 'devops', 'po'], `Anomalie en production : ${lot.titre}`, 'info')
+        notify(lot.team, ['dev', 'qa', 'devops', 'po'], `Anomalie en production : ${lot.titre}`, 'info')
       }
     }
   }
 
   // ── Chiffre d'affaires : les lots en production rapportent en continu ───────────────────
 
-  const income = computed(() => incomePerMinute(LOTS, stages.value))
-  const progress = computed(() => progressOf(LOTS, stages.value))
-  const delivered = computed(() => LOTS.filter((l) => stages.value[l.id] === 'livre').length)
-  let acc = 0
+  const incomeOf = (team: TeamId) => incomePerMinute(lotsOf(team), stages.value)
+  /** Revenus, avancement et livraisons vus par le joueur (son équipe, ou tout le projet au pôle transverse). */
+  const myLots = computed(() => LOTS.filter((l) => game.concernsMe(l.team)))
+  const income = computed(() => incomePerMinute(myLots.value, stages.value))
+  const progress = computed(() => progressOf(myLots.value, stages.value))
+  const delivered = computed(() => myLots.value.filter((l) => stages.value[l.id] === 'livre').length)
+  const acc = perTeam(() => 0)
   watch(
     () => clock.elapsed,
     (t, prev) => {
       if (prev === undefined || t <= prev) return
-      acc += (income.value / 60) * (t - prev)
-      const whole = Math.floor(acc)
-      if (whole > 0) {
-        acc -= whole
-        revenue.value += whole
-        score.value += whole
-        game.addPoints(whole)
+      for (const team of TEAM_IDS) {
+        acc[team] += (incomeOf(team) / 60) * (t - prev)
+        const whole = Math.floor(acc[team])
+        if (whole <= 0) continue
+        acc[team] -= whole
+        teamRevenue.value[team] += whole
+        teamScore.value[team] += whole
+        if (game.concernsMe(team)) game.addPoints(whole)
       }
     },
   )
 
   // ── Ce que chaque rôle a à faire ────────────────────────────────────────────────────────
 
-  function todoFor(role: RoleId): TodoItem[] {
+  /** À faire pour un rôle : les lots de l'équipe du joueur (les deux au pôle transverse). */
+  function todoFor(role: RoleId, team: TeamId = game.teamId): TodoItem[] {
     const out: TodoItem[] = []
     for (const lot of LOTS) {
+      if (!concerns(role, team, lot.team)) continue
       const st = stages.value[lot.id]!
       if (role === 'ba' && st === 'besoin') out.push({ lot, text: `Écrire la spec « ${lot.titre} »`, app: 'work' })
       if (role === 'po' && st === 'spec') out.push({ lot, text: `Préparer la story « ${lot.titre} »`, app: 'work' })
@@ -413,17 +445,16 @@ export const useProjectStore = defineStore('project', () => {
   for (const lot of LOTS.filter((l) => l.preDone)) {
     const spec = buildSpec(lot, perfectSpecDraft(lot))
     specs.value[lot.id] = spec
-    writeSpecPage(lot, spec, nameOf('ba'))
+    writeSpecPage(lot, spec, nameOf('ba', lot.team))
     stories.value[lot.id] = { text: '', criteres: spec.regles.map((r) => r.text), estimation: lot.complexite, score: 1 }
     suites.value[lot.id] = clone(PANIER_SEED_CASES)
     published.value[lot.id] = clone(PANIER_SEED_CASES)
   }
-  unlockNext()
-  unlockNext()
+  for (const team of TEAM_IDS) unlockNext(team)
 
   return {
     lots: LOTS, stages, specDrafts, specs, storyDrafts, stories, suites, published, qaRuns, qaBusy, validations, bugs,
-    score, revenue, contrib, feed, income, progress, delivered,
+    score, revenue, contrib, feed, income, progress, delivered, teamScore, teamRevenue, allFeed, incomeOf, lotsOf,
     byId, stageInfo, specDraft, publishSpec, storyDraft, publishStory, canTest, suite, addCase, removeCase, phpCases, testsDirty,
     runQa, publishTests, lastRunGreen, canValidate, validate, reportBug, runRecettes, onProduction, todoFor,
   }

@@ -4,7 +4,7 @@ import { personForRole } from '@/data/people'
 import type { RoleId } from '@/data/roles'
 import { DAILY_REAL_SECONDS } from '@/logic/clock'
 import { autoFloor, DAILY_ORDER, SM_INTRO, speech, updateFor } from '@/logic/daily'
-import { useCalendarStore } from './calendar'
+import { isInvited, useCalendarStore } from './calendar'
 import { useClockStore } from './clock'
 import { useGameStore } from './game'
 
@@ -29,7 +29,7 @@ export const useDailyStore = defineStore('daily', () => {
 
   /** Daily du jour auquel le joueur est invité. */
   const event = computed(
-    () => calendar.events.find((e) => e.type === 'daily' && e.day === clock.day && e.attendees.includes(game.roleId)) ?? null,
+    () => calendar.events.find((e) => e.type === 'daily' && e.day === clock.day && isInvited(e, game.roleId, game.teamId)) ?? null,
   )
   const startReal = computed(() => (event.value ? clock.realAt(clock.day, event.value.start) : null))
   /** Secondes écoulées depuis le début du daily (négatif avant). */
@@ -55,7 +55,7 @@ export const useDailyStore = defineStore('daily', () => {
   const left = ref(false)
   const open = computed(() => (live.value && !left.value) || summary.value)
 
-  const name = (r: RoleId) => personForRole(r).name.split(' ')[0]!
+  const name = (r: RoleId) => personForRole(r, game.teamId).name.split(' ')[0]!
   function push(role: RoleId, text: string, kind: DailyLine['kind']) {
     lines.value.push({ role, who: name(role), text, kind, at: clock.minutes })
   }

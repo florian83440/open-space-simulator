@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { personForRole } from '@/data/people'
 import { useGameStore } from '@/stores/game'
 import Icon from '../../../Icon.vue'
 import Avatar from '../common/Avatar.vue'
@@ -13,7 +12,7 @@ const game = useGameStore()
 const view = ref<'board' | 'backlog'>('board')
 const openKey = ref<string | null>(null)
 const creating = ref(false)
-const me = computed(() => personForRole(game.roleId))
+const me = computed(() => game.me)
 </script>
 
 <template>

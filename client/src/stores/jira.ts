@@ -1,10 +1,15 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { ISSUE_SEED, type Issue, type IssueStatus } from '@/data/apps/jira'
+import type { RoleId } from '@/data/roles'
+import { concerns, type TeamId } from '@/data/teams'
 
 let seq = 70
 
-/** Projet Jira de l'équipe (partagé ; passera par le serveur en V4/V5). */
+/**
+ * Projet Jira TechShop (partagé ; passera par le serveur en V4/V5). Un seul backlog produit ; chaque
+ * équipe a son sprint (tickets marqués `team`), les tickets sans équipe sont ceux du pôle transverse.
+ */
 export const useJiraStore = defineStore('jira', () => {
   const issues = ref<Issue[]>(ISSUE_SEED.map((i) => ({ ...i, labels: [...i.labels] })))
 
@@ -36,7 +41,7 @@ export const useJiraStore = defineStore('jira', () => {
     ;[i.rank, other.rank] = [other.rank, i.rank]
   }
 
-  function create(data: Pick<Issue, 'type' | 'summary' | 'description' | 'priority' | 'reporter'>) {
+  function create(data: Pick<Issue, 'type' | 'summary' | 'description' | 'priority' | 'reporter'> & { team?: TeamId }) {
     const rank = Math.max(0, ...issues.value.map((i) => i.rank)) + 1
     const issue: Issue = {
       ...data, key: `TS-${++seq}`, status: 'todo', assignee: null, points: null, epic: null, sprint: false, rank, labels: [],
@@ -54,5 +59,11 @@ export const useJiraStore = defineStore('jira', () => {
     return find(issue.key)!
   }
 
-  return { issues, sprintIssues, backlogIssues, find, setStatus, update, move, create, add }
+  /** Sprint vu par une équipe : ses tickets et ceux du pôle transverse. */
+  const sprintOf = (team: TeamId) => sprintIssues.value.filter((i) => !i.team || i.team === team)
+
+  /** Sprint vu par un joueur : celui de son équipe, ou les deux au pôle transverse. */
+  const sprintSeenBy = (role: RoleId, team: TeamId) => sprintIssues.value.filter((i) => concerns(role, team, i.team))
+
+  return { issues, sprintIssues, backlogIssues, sprintOf, sprintSeenBy, find, setStatus, update, move, create, add }
 })

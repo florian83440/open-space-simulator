@@ -23,7 +23,7 @@ const seats = computed(() => {
   const list = daily.members
   return list.map((role, i) => {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / list.length
-    const p = personForRole(role)
+    const p = personForRole(role, game.teamId)
     return {
       role,
       x: CX + Math.cos(a) * 250,
@@ -102,12 +102,12 @@ watch(
             <span>ce que tu as fait hier · ce que tu fais aujourd’hui · tes blocages.</span>
           </template>
           <template v-else-if="daily.isSM">
-            <strong>{{ daily.floor ? `${personForRole(daily.floor).name.split(' ')[0]} a la parole` : 'Tu as la parole' }}</strong>
+            <strong>{{ daily.floor ? `${personForRole(daily.floor, game.teamId).name.split(' ')[0]} a la parole` : 'Tu as la parole' }}</strong>
             <span v-if="lastSpeech && daily.floor">« {{ lastSpeech.text }} »</span>
             <span v-else class="muted">Clique sur un membre pour lui donner la parole ; clique à nouveau pour la reprendre.</span>
           </template>
           <template v-else>
-            <strong>{{ personForRole(speaker).name.split(' ')[0] }} a la parole</strong>
+            <strong>{{ personForRole(speaker, game.teamId).name.split(' ')[0] }} a la parole</strong>
             <span v-if="lastSpeech">« {{ lastSpeech.text }} »</span>
           </template>
         </div>
@@ -118,7 +118,7 @@ watch(
         <div ref="log" class="log">
           <p v-if="!daily.lines.length" class="muted">Le daily commence…</p>
           <p v-for="(l, i) in daily.lines" :key="i" class="line" :class="l.kind">
-            <b :style="{ color: personForRole(l.role).color }">{{ l.who }}</b>
+            <b :style="{ color: personForRole(l.role, game.teamId).color }">{{ l.who }}</b>
             <span v-if="l.kind === 'note'" class="tag">note</span>
             {{ l.text }}
           </p>

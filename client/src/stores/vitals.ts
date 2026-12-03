@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { drinkCoffee, START_VITALS, stepVitals, type Vitals } from '@/logic/hud'
-import { useCalendarStore } from './calendar'
+import { isInvited, useCalendarStore } from './calendar'
 import { useClockStore } from './clock'
 import { useGameStore } from './game'
 import { useMailStore } from './mail'
@@ -23,7 +23,7 @@ export const useVitalsStore = defineStore('vitals', () => {
       const dt = m - (prev ?? m)
       if (dt <= 0) return
       const meetingSoon = calendar.events.some(
-        (e) => e.day === clock.day && e.attendees.includes(game.roleId) && e.start > m && e.start - m <= 10,
+        (e) => e.day === clock.day && isInvited(e, game.roleId, game.teamId) && e.start > m && e.start - m <= 10,
       )
       v.value = stepVitals(v.value, dt, { resting: !!game.seat && RESTING.has(game.seat.kind), unread: mail.unread, meetingSoon })
     },

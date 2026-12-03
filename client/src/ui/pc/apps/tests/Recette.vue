@@ -38,7 +38,7 @@ const invalid = (type: ParamType, raw: string) => raw.trim() !== '' && !parseVal
 const resultOf = (id: string) => run.value?.result.cases.find((c) => c.id === id)
 const failing = computed(() => run.value?.result.cases.filter((c) => !c.ok).length ?? 0)
 const stale = computed(() => !!run.value && run.value.hash !== code.log[0]?.hash)
-const preview = computed(() => (lot.value ? testFileSource(lot.value, cases.value, personForRole('qa').name) : ''))
+const preview = computed(() => (lot.value ? testFileSource(lot.value, cases.value, personForRole('qa', game.teamId).name) : ''))
 const showPhp = ref(false)
 const msg = ref('')
 

@@ -3,16 +3,19 @@ import { findPath, type P2 } from '@/logic/nav'
 import { WALK_SPEED } from '@/logic/npcs'
 import { createCharacter, poseWalk, type Character } from './player/avatar'
 import type { Builder } from './world/builder'
-import { NAV } from './world/layout'
+import { NAV, TEAM_BOARDS } from './world/layout'
+import type { TeamId } from '@/data/teams'
 
 const STRIDE = 1.3
 const TURN = 6
 
-/** Où se tient Claire : à l'accueil, et devant l'écran mural pendant la visite. */
+/** Où se tient Claire : à l'accueil. */
 export const MANAGER_SPOTS = {
   hall: [16.3, 1.5] as P2,
-  ecran: [-13.9, 4.6] as P2,
 } as const
+
+/** Pendant la visite : à côté de l'écran mural de l'équipe du joueur. */
+export const screenSpot = (team: TeamId): P2 => [TEAM_BOARDS[team].screen.x - 1.3, 4.6]
 
 function turnToward(a: number, target: number, k: number) {
   let d = target - a

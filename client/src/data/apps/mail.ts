@@ -1,4 +1,5 @@
 import type { RoleId } from '../roles'
+import type { TeamId } from '../teams'
 
 // Courriels de début de partie. `to` : rôles destinataires ('all' = toute l'équipe).
 // Le dernier est un exemple d'hameçonnage (repérable : domaine techc0rp, urgence, lien).
@@ -12,6 +13,10 @@ export interface MailSeed {
   at: number
   body: string
   important?: boolean
+  /** Demande à traiter depuis le mail (stores/requests.ts). */
+  requestKey?: string
+  /** Mail pour une seule équipe (le client écrit à l'équipe qui porte le lot) ; absent = tous. */
+  team?: TeamId
 }
 
 export const MAIL_SEED: readonly MailSeed[] = [

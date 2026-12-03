@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import { REPO_NAME } from '@/data/apps/repo'
-import { personForRole } from '@/data/people'
 import { phpunitReport } from '@/logic/phpunit'
 import { lint, runSnippet } from '@/php/harness'
 import { getPhp } from '@/php/active'
@@ -102,7 +101,7 @@ async function run(raw: string) {
       print(`C:\\dev\\${REPO_NAME}`)
       break
     case 'whoami':
-      print(`techcorp\\${personForRole(game.roleId).email.split('@')[0]}`)
+      print(`techcorp\\${game.me.email.split('@')[0]}`)
       break
     case 'ls':
     case 'dir':

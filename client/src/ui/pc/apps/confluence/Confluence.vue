@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { personForRole } from '@/data/people'
 import { useClockStore } from '@/stores/clock'
 import { useDocsStore, type DocPage } from '@/stores/docs'
 import { useGameStore } from '@/stores/game'
@@ -11,7 +10,7 @@ import { stamp } from '../common/format'
 const docs = useDocsStore()
 const game = useGameStore()
 const clock = useClockStore()
-const me = computed(() => personForRole(game.roleId))
+const me = computed(() => game.me)
 
 const currentId = ref('home')
 const page = computed(() => docs.find(currentId.value))

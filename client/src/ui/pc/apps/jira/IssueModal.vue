@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { useGameStore } from '@/stores/game'
 import { computed } from 'vue'
 import { EPICS, ISSUE_TYPES, PRIORITIES, STATUSES } from '@/data/apps/jira'
-import { PEOPLE } from '@/data/people'
+import { personForRole } from '@/data/people'
 import { ROLES } from '@/data/roles'
 import { useJiraStore } from '@/stores/jira'
 import Avatar from '../common/Avatar.vue'
@@ -10,6 +11,7 @@ import { TypeIcon } from './JiraBits'
 const props = defineProps<{ issueKey: string }>()
 const emit = defineEmits<{ close: [] }>()
 const jira = useJiraStore()
+const game = useGameStore()
 const issue = computed(() => jira.find(props.issueKey))
 </script>
 
@@ -29,7 +31,7 @@ const issue = computed(() => jira.find(props.issueKey))
           <label class="lab">Description</label>
           <textarea v-model="issue.description" placeholder="Ajouter une description…" />
           <label class="lab">Activité</label>
-          <p class="activity">Créé par {{ PEOPLE[issue.reporter]!.name }}.</p>
+          <p class="activity">Créé par {{ personForRole(issue.reporter, issue.team ?? game.teamId).name }}.</p>
         </div>
         <aside class="right">
           <select v-model="issue.status" class="status" :class="issue.status">
@@ -39,14 +41,14 @@ const issue = computed(() => jira.find(props.issueKey))
             <div class="dh">Détails</div>
             <label>Responsable</label>
             <div class="person">
-              <Avatar v-if="issue.assignee" :name="PEOPLE[issue.assignee]!.name" :color="PEOPLE[issue.assignee]!.color" :size="22" />
+              <Avatar v-if="issue.assignee" :name="personForRole(issue.assignee, issue.team ?? game.teamId).name" :color="personForRole(issue.assignee, issue.team ?? game.teamId).color" :size="22" />
               <select v-model="issue.assignee">
                 <option :value="null">Non attribué</option>
-                <option v-for="r in ROLES" :key="r.id" :value="r.id">{{ PEOPLE[r.id]!.name }}</option>
+                <option v-for="r in ROLES" :key="r.id" :value="r.id">{{ personForRole(r.id, issue.team ?? game.teamId).name }}</option>
               </select>
             </div>
             <label>Rapporteur</label>
-            <div class="person"><Avatar :name="PEOPLE[issue.reporter]!.name" :color="PEOPLE[issue.reporter]!.color" :size="22" />{{ PEOPLE[issue.reporter]!.name }}</div>
+            <div class="person"><Avatar :name="personForRole(issue.reporter, issue.team ?? game.teamId).name" :color="personForRole(issue.reporter, issue.team ?? game.teamId).color" :size="22" />{{ personForRole(issue.reporter, issue.team ?? game.teamId).name }}</div>
             <label>Type</label>
             <select v-model="issue.type">
               <option v-for="t in ISSUE_TYPES" :key="t.id" :value="t.id">{{ t.label }}</option>

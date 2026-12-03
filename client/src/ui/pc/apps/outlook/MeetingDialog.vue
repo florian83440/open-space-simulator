@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
-import { PEOPLE } from '@/data/people'
+import { personForRole } from '@/data/people'
 import { ROLES, type RoleId } from '@/data/roles'
+import { isTeamRole } from '@/data/teams'
 import { MEETING_TYPES, ROOMS, useCalendarStore, type CalendarEvent, type MeetingType } from '@/stores/calendar'
 import { formatTime, WEEK_DAYS } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
@@ -13,7 +14,7 @@ const game = useGameStore()
 
 const editing = !!props.event
 /** Seul l'organisateur modifie une réunion existante ; les autres la consultent. */
-const readOnly = computed(() => editing && props.event!.organizer !== game.roleId)
+const readOnly = computed(() => editing && (props.event!.organizer !== game.roleId || !game.concernsMe(props.event!.team)))
 
 const form = reactive({
   title: props.event?.title ?? '',
@@ -41,7 +42,8 @@ function save() {
   if (!valid.value || readOnly.value) return
   const data = { ...form, title: form.title.trim(), attendees: [...form.attendees] }
   if (editing) cal.update(props.event!.id, data)
-  else cal.add({ ...data, organizer: game.roleId })
+  // Une réunion créée par un membre d'équipe est celle de son équipe ; au pôle transverse, commune.
+  else cal.add({ ...data, organizer: game.roleId, ...(isTeamRole(game.roleId) ? { team: game.teamId } : {}) })
   emit('close')
 }
 
@@ -90,12 +92,12 @@ function remove() {
           <div class="people">
             <label v-for="r in ROLES" :key="r.id" class="person">
               <input type="checkbox" :checked="form.attendees.includes(r.id)" @change="toggle(r.id)" />
-              <span class="dot" :style="{ background: r.color }" />{{ PEOPLE[r.id]!.name }} <small>{{ r.court }}</small>
+              <span class="dot" :style="{ background: r.color }" />{{ personForRole(r.id, game.teamId).name }} <small>{{ r.court }}</small>
             </label>
           </div>
         </div>
       </fieldset>
-      <p v-if="editing" class="org">Organisateur : {{ PEOPLE[event!.organizer]!.name }}</p>
+      <p v-if="editing" class="org">Organisateur : {{ personForRole(event!.organizer, event!.team ?? game.teamId).name }}</p>
       <footer>
         <button v-if="editing && !readOnly" type="button" class="danger" @click="remove">Supprimer</button>
         <span class="spacer" />

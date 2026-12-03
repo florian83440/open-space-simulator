@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { PANIER_SEED_CASES, REPO_FILES } from '@/data/apps/repo'
-import { personForRole } from '@/data/people'
 import { LOTS } from '@/data/project/lots'
 import { phpunitReport, type Report } from '@/logic/phpunit'
 import { jobDefs, pipelineStatus, viewPipeline, type JobRun, type Pipeline } from '@/logic/pipelines'
@@ -121,14 +120,14 @@ export const usePipelinesStore = defineStore('pipelines', () => {
   /** Lance un pipeline sur le dernier commit de la branche. */
   function run(ref = 'main') {
     const head = code.log[0]!
-    const me = personForRole(game.roleId).name
+    const me = game.me.name
     return launch(ref, { hash: head.hash, message: head.message, author: head.author }, { ...code.committed }, me)
   }
 
   function retry(id: number) {
     const p = find(id)
     if (!p) return
-    return launch(p.ref, p.commit, sources.get(id) ?? code.committed, personForRole(game.roleId).name)
+    return launch(p.ref, p.commit, sources.get(id) ?? code.committed, game.me.name)
   }
 
   /** Déclenche la mise en production (job manuel) — DevOps uniquement. */
@@ -147,7 +146,7 @@ export const usePipelinesStore = defineStore('pipelines', () => {
     if (!p) return false
     deployments.value.push({
       env: 'production', pipelineId, hash: p.commit.hash, message: p.commit.message, at: `${clock.dayLabel.slice(0, 3)}. ${clock.label}`,
-      by: personForRole(game.roleId).name, kind: 'retour-arriere',
+      by: game.me.name, kind: 'retour-arriere',
     })
     const files = sources.get(pipelineId)
     if (files) void useProjectStore().onProduction(files)

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ROLES } from '@/data/roles'
+import { isTeamRole, TEAM_IDS, ZONES } from '@/data/teams'
 import { useGameStore } from '@/stores/game'
 
 const game = useGameStore()
@@ -20,6 +21,21 @@ const game = useGameStore()
         @click="game.selectRole(r.id)"
       >
         <span class="swatch" />{{ r.court }}
+      </button>
+    </div>
+    <span class="alabel">Équipe (test)</span>
+    <div class="row chips">
+      <button
+        v-for="t in TEAM_IDS"
+        :key="t"
+        class="chip"
+        :class="{ on: t === game.teamId && isTeamRole(game.roleId) }"
+        :style="{ '--c': ZONES[t].color }"
+        :disabled="!isTeamRole(game.roleId)"
+        :title="isTeamRole(game.roleId) ? ZONES[t].nom : 'Ce rôle est au Pôle Aéropostale et sert les deux équipes'"
+        @click="game.selectTeam(t)"
+      >
+        <span class="swatch" />{{ ZONES[t].court }}
       </button>
     </div>
   </div>
@@ -46,6 +62,10 @@ const game = useGameStore()
   font-weight: 600;
   color: var(--ath-muted);
   cursor: pointer;
+}
+.chip:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .chip:hover {
   color: var(--ath-text);

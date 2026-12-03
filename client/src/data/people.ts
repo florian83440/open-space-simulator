@@ -1,4 +1,6 @@
+import { COLLEAGUES } from './colleagues'
 import type { RoleId } from './roles'
+import type { TeamId } from './teams'
 
 // Annuaire fictif de l'entreprise TechCorp et de ses clients (noms inventés).
 // Tant qu'il n'y a pas de pseudos (V4), le joueur prend l'identité du collègue de son rôle.
@@ -55,6 +57,27 @@ export function initials(name: string): string {
     .join('')
 }
 
-export function personForRole(role: RoleId): Person {
-  return PEOPLE[role]!
+/** Personne de l'annuaire ou collègue PNJ (autres équipes de TechCorp). */
+export function personById(id: string): Person | undefined {
+  if (PEOPLE[id]) return PEOPLE[id]
+  const c = COLLEAGUES.find((x) => x.id === id)
+  return c ? staff(c.id, c.name, `${c.job} — ${c.team}`, c.shirt) : undefined
+}
+
+/**
+ * Membres de l'équipe Vol de Nuit (b) : les mêmes rôles que Courrier Sud (a), d'autres personnes.
+ * Les rôles du pôle transverse n'ont qu'une personne, partagée par les deux équipes.
+ */
+export const TEAM_B: Partial<Record<RoleId, Person>> = {
+  ba: staff('ba-b', 'Manon Lefort', 'Business Analyst', '#e8590c', 'ba'),
+  po: staff('po-b', 'Théo Garcia', 'Product Owner', '#9333ea', 'po'),
+  sm: staff('sm-b', 'Sofia Renaud', 'Scrum Master', '#f0a500', 'sm'),
+  dev: staff('dev-b', 'Malik Diallo', 'Développeur', '#3b5bdb', 'dev'),
+  qa: staff('qa-b', 'Camille Fabre', 'QA / Testeuse', '#1a9e6b', 'qa'),
+}
+for (const p of Object.values(TEAM_B)) PEOPLE[p.id] = p
+
+/** Personne qui tient un rôle dans une équipe (Courrier Sud par défaut). */
+export function personForRole(role: RoleId, team: TeamId = 'a'): Person {
+  return (team === 'b' && TEAM_B[role]) || PEOPLE[role]!
 }

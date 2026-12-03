@@ -3,7 +3,7 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { IconName } from '@/data/icons'
 import { initials } from '@/data/people'
 import { hhmm } from '@/logic/rooms'
-import { meetingType, useCalendarStore } from '@/stores/calendar'
+import { isInvited, meetingType, useCalendarStore } from '@/stores/calendar'
 import { useChatStore } from '@/stores/chat'
 import { SPRINT, useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
@@ -33,7 +33,7 @@ const inbox = computed(() => mail.inFolder('inbox'))
 const current = computed(() => (readId.value ? mail.find(readId.value) : undefined))
 const today = computed(() =>
   calendar.events
-    .filter((e) => e.day === clock.day && e.attendees.includes(game.roleId))
+    .filter((e) => e.day === clock.day && isInvited(e, game.roleId, game.teamId))
     .sort((a, b) => a.start - b.start),
 )
 const nextMeeting = computed(() => today.value.find((e) => e.start + e.duration > clock.minutes))

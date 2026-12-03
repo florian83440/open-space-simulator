@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { initials, PEOPLE } from '@/data/people'
+import { initials } from '@/data/people'
 import { levelOf } from '@/logic/hud'
 import { hhmm } from '@/logic/rooms'
-import { useCalendarStore } from '@/stores/calendar'
+import { isInvited, useCalendarStore } from '@/stores/calendar'
 import { useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
 import { useProjectStore } from '@/stores/project'
+import { findRequest } from '@/data/requests'
+import { useRequestsStore } from '@/stores/requests'
 import { useTasksStore } from '@/stores/tasks'
 
 const game = useGameStore()
@@ -14,8 +16,9 @@ const tasks = useTasksStore()
 const clock = useClockStore()
 const calendar = useCalendarStore()
 const project = useProjectStore()
+const requests = useRequestsStore()
 
-const me = computed(() => PEOPLE[game.roleId] ?? { name: game.role.nom })
+const me = computed(() => game.me)
 const lvl = computed(() => levelOf(Math.max(0, project.contrib[game.roleId]) + tasks.current.points))
 
 interface RoleTask {
@@ -29,7 +32,7 @@ const roleTasks = computed<RoleTask[]>(() => {
   const p = tasks.current
   const list: RoleTask[] = [{ label: 'Découvrir ton rôle', meta: p.introSeen ? 'Fait' : 'Mon poste', done: p.introSeen }]
   const meetings = calendar.events
-    .filter((e) => e.day === clock.day && e.attendees.includes(game.roleId))
+    .filter((e) => e.day === clock.day && isInvited(e, game.roleId, game.teamId))
     .sort((a, b) => a.start - b.start)
   for (const e of meetings) {
     const done = clock.minutes >= e.start + e.duration
@@ -38,6 +41,11 @@ const roleTasks = computed<RoleTask[]>(() => {
   // Le SM planifie lui-même le daily (il n'est pas dans l'agenda de départ).
   if (game.roleId === 'sm' && !calendar.events.some((e) => e.type === 'daily' && e.day >= clock.day))
     list.push({ label: 'Planifier le daily stand-up', meta: 'Outlook', done: false })
+  // Demande du jour d'un collègue, du client ou de la direction.
+  for (const q of requests.openFor(game.roleId)) {
+    const r = findRequest(q.requestId)
+    if (r) list.push({ label: `Répondre : ${r.subject}`, meta: r.channel === 'glpi' ? 'GLPI' : 'Outlook', done: false })
+  }
   for (const t of project.todoFor(game.roleId).slice(0, 4)) list.push({ label: t.text, meta: t.lot.key, done: false })
   list.push({ label: 'Lots du projet en production', meta: `${project.delivered} / ${project.lots.length}`, done: project.delivered === project.lots.length })
   return list

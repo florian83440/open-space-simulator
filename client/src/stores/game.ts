@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { IconName } from '@/data/icons'
+import { personForRole } from '@/data/people'
 import { getRole, type RoleId } from '@/data/roles'
+import { concerns, zoneOf, ZONES, type TeamId, type ZoneId } from '@/data/teams'
 import { canUseApp, type PcAppId } from '@/data/workstation'
 
 /** Appareil qui affiche le bureau Windows : le poste fixe ou le portable du joueur. */
@@ -27,6 +29,15 @@ export const useGameStore = defineStore('game', () => {
   const loaded = ref(false)
   const roleId = ref<RoleId>('dev')
   const role = computed(() => getRole(roleId.value))
+  /** Équipe du joueur (sans effet pour les rôles du pôle transverse, qui servent les deux). */
+  const teamId = ref<TeamId>('a')
+  /** Zone de travail : l'espace de son équipe, ou le pôle transverse. */
+  const zoneId = computed<ZoneId>(() => zoneOf(roleId.value, teamId.value))
+  const team = computed(() => ZONES[zoneId.value])
+  /** Ce qui touche l'équipe `t` concerne-t-il le joueur ? (`t` absent = toute l'entreprise) */
+  const concernsMe = (t: TeamId | null | undefined) => concerns(roleId.value, teamId.value, t)
+  /** Identité du joueur dans l'annuaire (dépend du rôle et de l'équipe). */
+  const me = computed(() => personForRole(roleId.value, teamId.value))
   const points = ref(0)
 
   const zone = ref('Open space')
@@ -51,13 +62,18 @@ export const useGameStore = defineStore('game', () => {
   const dailyOpen = ref(false)
   /** Équipement de la baie réseau ouvert (console du switch, interface du pare-feu). */
   const equipment = ref<'switch' | 'firewall' | null>(null)
+  /** Intervention du support ouverte : au poste d'un utilisateur ou au stock informatique. */
+  const fieldPanel = ref<'desk' | 'stock' | null>(null)
   /** Une UI capte les entrées : pas de déplacement, pas de raccourcis, pas de pointer lock. */
-  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value || inventoryOpen.value || dailyOpen.value || !!equipment.value)
+  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value || inventoryOpen.value || dailyOpen.value || !!equipment.value || !!fieldPanel.value)
 
   function selectRole(id: RoleId) {
     roleId.value = id
     // Chaque rôle n'a que ses outils : on ferme une appli qui n'est plus autorisée.
     if (pcApp.value && !canUseApp(id, pcApp.value)) pcApp.value = null
+  }
+  function selectTeam(id: TeamId) {
+    teamId.value = id
   }
   function addPoints(n: number) {
     points.value += n
@@ -105,7 +121,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    loaded, roleId, role, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen, dailyOpen, equipment,
+    loaded, roleId, role, teamId, zoneId, team, concernsMe, selectTeam, me, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen, dailyOpen, equipment, fieldPanel,
     seat, device, phoneOpen, inventoryOpen, toasts, hasServerAccess,
     selectRole, addPoints, setPrompt, openPC, openLaptop, closePC, openApp, openChat, closeChat, openPhone, closePhone, toggleInventory, toast,
   }

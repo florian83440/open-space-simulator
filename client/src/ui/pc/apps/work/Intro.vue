@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { personForRole } from '@/data/people'
 import { getRole } from '@/data/roles'
 import { CHAIN, PROJECT, ROLE_INTRO, SUPPORT_ROLES } from '@/data/tasks'
 import { appsForRole } from '@/data/workstation'
@@ -12,7 +11,7 @@ const emit = defineEmits<{ start: [] }>()
 const game = useGameStore()
 const tasks = useTasksStore()
 const intro = computed(() => ROLE_INTRO[game.roleId])
-const me = computed(() => personForRole(game.roleId))
+const me = computed(() => game.me)
 const tools = computed(() => appsForRole(game.roleId).filter((a) => a.id !== 'work'))
 const aside = computed(() => SUPPORT_ROLES.map((id) => getRole(id)))
 </script>

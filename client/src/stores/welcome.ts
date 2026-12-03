@@ -9,14 +9,14 @@ export const useWelcomeStore = defineStore('welcome', () => {
   const state = ref<WelcomeState>({ ...WELCOME_START })
 
   const active = computed(() => state.value.step !== 'fini')
-  const lines = computed(() => welcomeLines(state.value.step, game.role))
+  const lines = computed(() => welcomeLines(state.value.step, game.role, game.zoneId))
   const text = computed(() => lines.value[state.value.line] ?? '')
   /** L'étape attend une action du joueur (suivre Claire) plutôt qu'un « Suivant ». */
   const waiting = computed(() => state.value.step === 'suivre')
   const last = computed(() => state.value.step === 'poste' && state.value.line === lines.value.length - 1)
 
   function next() {
-    state.value = nextLine(state.value, game.role)
+    state.value = nextLine(state.value, game.role, game.zoneId)
   }
   function arrive() {
     state.value = arrived(state.value)

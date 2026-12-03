@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { MAIL_SEED, type MailSeed } from '@/data/apps/mail'
-import { PEOPLE, personForRole } from '@/data/people'
+import { personById, personForRole } from '@/data/people'
+import type { RoleId } from '@/data/roles'
+import { concerns, isTeamRole, type TeamId } from '@/data/teams'
 import { useClockStore } from './clock'
 import { useGameStore } from './game'
 
@@ -21,40 +23,52 @@ export interface Mail {
   read: boolean
   flagged: boolean
   important: boolean
+  requestKey?: string
 }
 
 let seq = 0
 
-/** Messagerie du joueur : boîte de réception selon son rôle, envoyés, corbeille… */
+/** Boîte d'un joueur : par rôle, et par équipe pour les rôles d'équipe (le pôle transverse en a une seule). */
+const boxKey = (role: RoleId, team: TeamId) => (isTeamRole(role) ? `${role}:${team}` : role)
+const parseKey = (k: string) => {
+  const [role, team = 'a'] = k.split(':')
+  return { role: role as RoleId, team: team as TeamId }
+}
+
+/** Messagerie du joueur : boîte de réception selon son rôle et son équipe, envoyés, corbeille… */
 export const useMailStore = defineStore('mail', () => {
   const game = useGameStore()
   const clock = useClockStore()
-  /** Boîtes par rôle (on garde l'état si on change de rôle en test). */
+  /** Boîtes par rôle et équipe (on garde l'état si on change de rôle ou d'équipe en test). */
   const boxes = ref<Record<string, Mail[]>>({})
 
   /** Mails arrivés pendant la partie (demandes du client, anomalies…). */
   const arrived: MailSeed[] = []
 
-  function toMail(m: MailSeed): Mail {
-    const p = PEOPLE[m.from]!
+  function toMail(m: MailSeed, role: RoleId, team: TeamId): Mail {
+    const p = personById(m.from)!
     return {
-      id: m.id, folder: 'inbox', fromName: p.name, fromEmail: p.email, fromColor: p.color, to: personForRole(game.roleId).email,
-      subject: m.subject, body: m.body, at: m.at, read: false, flagged: false, important: !!m.important,
+      id: m.id, folder: 'inbox', fromName: p.name, fromEmail: p.email, fromColor: p.color, to: personForRole(role, team).email,
+      subject: m.subject, body: m.body, at: m.at, read: false, flagged: false, important: !!m.important, requestKey: m.requestKey,
     }
   }
 
-  function seedFor(role: string): Mail[] {
-    return [...MAIL_SEED, ...arrived].filter((m) => m.to === 'all' || (m.to as readonly string[]).includes(role)).map(toMail)
+  /** Le mail est-il adressé à ce rôle, dans cette équipe ? (`team` absent = toute l'entreprise) */
+  const addressed = (m: MailSeed, role: RoleId, team: TeamId) =>
+    (m.to === 'all' || (m.to as readonly string[]).includes(role)) && concerns(role, team, m.team)
+
+  function seedFor(role: RoleId, team: TeamId): Mail[] {
+    return [...MAIL_SEED, ...arrived].filter((m) => addressed(m, role, team)).map((m) => toMail(m, role, team))
   }
 
   watch(
-    () => game.roleId,
-    (r) => {
-      if (!boxes.value[r]) boxes.value[r] = seedFor(r)
+    () => boxKey(game.roleId, game.teamId),
+    (k) => {
+      if (!boxes.value[k]) boxes.value[k] = seedFor(game.roleId, game.teamId)
     },
     { immediate: true, flush: 'sync' },
   )
-  const mails = computed<Mail[]>(() => boxes.value[game.roleId] ?? [])
+  const mails = computed<Mail[]>(() => boxes.value[boxKey(game.roleId, game.teamId)] ?? [])
 
   const unread = computed(() => mails.value.filter((m) => m.folder === 'inbox' && !m.read).length)
 
@@ -81,8 +95,8 @@ export const useMailStore = defineStore('mail', () => {
     if (m) m.folder = folder
   }
 
-  function send(to: string, subject: string, body: string) {
-    const me = personForRole(game.roleId)
+  function send(to: string, subject: string, body: string, at = clock.minutes) {
+    const me = personForRole(game.roleId, game.teamId)
     mails.value.push({
       id: `sent-${++seq}`,
       folder: 'sent',
@@ -92,19 +106,20 @@ export const useMailStore = defineStore('mail', () => {
       to,
       subject: subject || '(sans objet)',
       body,
-      at: clock.minutes,
+      at,
       read: true,
       flagged: false,
       important: false,
     })
   }
 
-  /** Fait arriver un mail chez les rôles destinataires (notification si c'est le rôle joué). */
+  /** Fait arriver un mail chez les rôles destinataires (de l'équipe `team` s'il est précisé). */
   function deliver(m: Omit<MailSeed, 'id' | 'at'>) {
     const seed: MailSeed = { ...m, id: `in-${++seq}`, at: clock.minutes }
     arrived.push(seed)
-    for (const [role, box] of Object.entries(boxes.value)) {
-      if (seed.to === 'all' || (seed.to as readonly string[]).includes(role)) box.push(toMail(seed))
+    for (const [k, box] of Object.entries(boxes.value)) {
+      const { role, team } = parseKey(k)
+      if (addressed(seed, role, team)) box.push(toMail(seed, role, team))
     }
   }
 

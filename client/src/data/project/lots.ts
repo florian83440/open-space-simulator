@@ -9,11 +9,14 @@ import type { LotDef } from '@/logic/project'
 // - reference : solution du lot (sert à vérifier la cohérence des tests de la QA) ;
 // - mutants   : versions fautives réalistes ; une bonne recette doit les faire échouer ;
 // - acceptance: tests du client, joués sur le code mis en production.
+// Chaque lot est confié à une équipe (`team`) : Courrier Sud (a) fait TS-44, TS-62, TS-64 ; Vol de
+// Nuit (b) fait TS-61, TS-63, TS-65. TS-63 réutilise le code de TS-44 : les équipes se coordonnent.
 // Ajouter un lot = ajouter une entrée ici (le test `project.test.ts` vérifie sa cohérence en PHP).
 
 export const LOTS: readonly LotDef[] = [
   {
     id: 'remise', key: 'TS-44', titre: 'Code promo appliqué deux fois', epic: 'Panier', valeur: 3, complexite: 3,
+    team: 'a',
     depends: [],
     preDone: true,
     mail: {
@@ -146,6 +149,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
 
   {
     id: 'livraison', key: 'TS-61', titre: 'Frais de livraison', epic: 'Panier', valeur: 3, complexite: 2,
+    team: 'b',
     depends: [],
     mail: {
       subject: 'Frais de livraison sur la boutique',
@@ -221,6 +225,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
 
   {
     id: 'codepostal', key: 'TS-62', titre: 'Contrôle du code postal', epic: 'Commande', valeur: 2, complexite: 3,
+    team: 'a',
     depends: [],
     mail: {
       subject: 'Colis retournés : codes postaux faux',
@@ -311,6 +316,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
 
   {
     id: 'commande', key: 'TS-63', titre: 'Montant final de la commande', epic: 'Commande', valeur: 5, complexite: 3,
+    team: 'b',
     depends: ['remise', 'livraison'],
     mail: {
       subject: 'Récapitulatif de commande : un seul montant',
@@ -397,6 +403,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
 
   {
     id: 'fidelite', key: 'TS-64', titre: 'Points de fidélité', epic: 'Compte client', valeur: 4, complexite: 2,
+    team: 'a',
     depends: [],
     mail: {
       subject: 'Lancement du programme de fidélité',
@@ -477,6 +484,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
 
   {
     id: 'stock', key: 'TS-65', titre: 'Quantité commandable', epic: 'Panier', valeur: 2, complexite: 2,
+    team: 'b',
     depends: [],
     mail: {
       subject: 'Soldes : limiter les quantités',

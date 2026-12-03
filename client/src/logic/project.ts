@@ -4,6 +4,7 @@
 // jamais la bonne réponse. Les points de l'équipe viennent de l'avancement réel du projet.
 
 import type { RoleId } from '@/data/roles'
+import type { TeamId } from '@/data/teams'
 import { phpCall, phpLiteral, type Files, type PhpCase } from '@/php/harness'
 import { stableShuffle } from './random'
 
@@ -44,7 +45,9 @@ export interface LotDef {
   valeur: number
   /** Complexité réelle (estimation attendue du PO, en points). */
   complexite: number
-  /** Lots dont le code est réutilisé. */
+  /** Équipe qui réalise le lot (le pôle transverse sert les deux). */
+  team: TeamId
+  /** Lots dont le code est réutilisé (éventuellement d'une autre équipe). */
   depends: string[]
   /** Déjà spécifié et prêt au début de la partie (travail des collègues avant ton arrivée). */
   preDone?: boolean

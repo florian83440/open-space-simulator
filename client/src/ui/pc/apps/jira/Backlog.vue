@@ -1,17 +1,19 @@
 <script setup lang="ts">
+import { useGameStore } from '@/stores/game'
 import { computed } from 'vue'
 import type { Issue } from '@/data/apps/jira'
-import { PEOPLE } from '@/data/people'
+import { personForRole } from '@/data/people'
 import { useJiraStore } from '@/stores/jira'
 import Avatar from '../common/Avatar.vue'
 import { epicOf, PriorityIcon, statusLabel, TypeIcon } from './JiraBits'
 
 const emit = defineEmits<{ open: [key: string] }>()
 const jira = useJiraStore()
+const game = useGameStore()
 
 const points = (list: Issue[]) => list.reduce((s, i) => s + (i.points ?? 0), 0)
 const sections = computed(() => [
-  { id: 'sprint', title: 'TS Sprint 12', sub: '7 déc. – 18 déc.', list: jira.sprintIssues },
+  { id: 'sprint', title: `TS Sprint 12 · ${game.team.court}`, sub: '7 déc. – 18 déc.', list: jira.sprintSeenBy(game.roleId, game.teamId) },
   { id: 'backlog', title: 'Backlog', sub: `${jira.backlogIssues.length} tickets`, list: jira.backlogIssues },
 ])
 </script>
@@ -35,7 +37,7 @@ const sections = computed(() => [
         <span class="jira-lozenge" :class="i.status">{{ statusLabel(i.status) }}</span>
         <span class="jira-points">{{ i.points ?? '-' }}</span>
         <PriorityIcon :priority="i.priority" />
-        <Avatar v-if="i.assignee" :name="PEOPLE[i.assignee]!.name" :color="PEOPLE[i.assignee]!.color" :size="22" />
+        <Avatar v-if="i.assignee" :name="personForRole(i.assignee, i.team ?? game.teamId).name" :color="personForRole(i.assignee, i.team ?? game.teamId).color" :size="22" />
         <span v-else class="noav" />
         <span class="tools" @click.stop>
           <button title="Monter" :disabled="idx === 0" @click="jira.move(i.key, -1)">▲</button>
