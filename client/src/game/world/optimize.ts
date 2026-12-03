@@ -1,4 +1,4 @@
-import { Mesh, ShadowGenerator, type DirectionalLight, type Scene } from '@/game/babylon'
+import { Mesh, RenderTargetTexture, ShadowGenerator, type DirectionalLight, type Scene } from '@/game/babylon'
 
 /**
  * Fusionne les meshes statiques qui partagent un matériau : quelques dizaines d'appels de rendu au
@@ -29,7 +29,12 @@ export function mergeStaticMeshes(scene: Scene) {
   for (const m of scene.meshes) if (!m.metadata?.keep) m.freezeWorldMatrix()
 }
 
-/** Ombres douces du soleil sur tout le décor (sauf sols, plafond, vitres et éléments lumineux). */
+/**
+ * Ombres douces du soleil sur le décor (sauf sols, plafond, vitres et éléments lumineux).
+ * Le soleil et le décor sont fixes : la shadow map n'est calculée qu'une fois, quand la scène est
+ * prête, au lieu de redessiner toute la scène à chaque image. Les objets qui bougent (PNJ, portable,
+ * meshes `keep`) ne projettent donc pas d'ombre — sinon elle resterait figée à leur position initiale.
+ */
 export function setupShadows(scene: Scene, sun: DirectionalLight) {
   const sg = new ShadowGenerator(2048, sun)
   sg.usePercentageCloserFiltering = true
@@ -41,8 +46,12 @@ export function setupShadows(scene: Scene, sun: DirectionalLight) {
   for (const m of scene.meshes) {
     if (!m.isVisible) continue
     m.receiveShadows = true
-    if (m.metadata?.noShadow || (m.material?.alpha ?? 1) < 1) continue
+    if (m.metadata?.noShadow || m.metadata?.keep || (m.material?.alpha ?? 1) < 1) continue
     sg.addShadowCaster(m, false)
   }
+  const map = sg.getShadowMap()!
+  // Tant que les shaders compilent, la carte peut être incomplète : on ne la fige qu'une fois tout
+  // prêt (changer refreshRate relance un rendu à l'image suivante).
+  scene.executeWhenReady(() => (map.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE))
   return sg
 }
