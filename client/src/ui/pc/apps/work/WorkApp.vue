@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { DEVICE_LABEL } from '@/logic/network/interventions'
 import { useGameStore } from '@/stores/game'
+import { useNetworkStore } from '@/stores/network'
 import { useTasksStore } from '@/stores/tasks'
 import Intro from './Intro.vue'
 import TaskView from './TaskView.vue'
 
 const game = useGameStore()
 const tasks = useTasksStore()
+const net = useNetworkStore()
 const p = computed(() => tasks.current)
 /** Revoir la présentation sans perdre la tâche en cours. */
 const reviewIntro = ref(false)
@@ -27,6 +30,14 @@ const showIntro = computed(() => !p.value.introSeen || reviewIntro.value)
       <div v-for="(t, i) in tasks.tutos" :key="t.id" class="step" :class="{ done: p.done.includes(t.id), cur: p.currentId === t.id && !p.result }">
         <span class="mark">{{ p.done.includes(t.id) ? '✓' : i + 1 }}</span>{{ t.titre }}
       </div>
+      <template v-if="net.hasInterventions && net.current">
+        <div class="group">Intervention sur site</div>
+        <div class="onsite" :class="{ done: !!net.mine.result }">
+          <b>{{ net.current.titre }}</b>
+          <small>Ticket GLPI n° {{ net.mine.ticketId }} · {{ net.mine.result ? 'clôturée' : 'à faire' }}</small>
+          <small>Où : salle serveurs, baie réseau R01 — {{ DEVICE_LABEL[net.current.device] }}</small>
+        </div>
+      </template>
       <div class="group">Tâches réalisées</div>
       <div v-if="!p.history.filter((h) => !h.tuto).length" class="none">Aucune pour l’instant.</div>
       <div v-for="(h, k) in p.history.filter((h) => !h.tuto).slice(0, 12)" :key="k" class="hist">
@@ -46,6 +57,22 @@ const showIntro = computed(() => !p.value.introSeen || reviewIntro.value)
 </template>
 
 <style scoped>
+.onsite {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #e3e8ef;
+  border-left: 3px solid var(--rc);
+  font-size: 0.8rem;
+}
+.onsite small {
+  color: #64748b;
+}
+.onsite.done {
+  opacity: 0.6;
+}
 .work {
   height: 100%;
   display: flex;

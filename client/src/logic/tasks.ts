@@ -225,7 +225,7 @@ export function scoreTask(task: Task, a: Answer): TaskResult {
  * Prochaine tâche d'un rôle : parmi celles pas encore faites, la difficulté la plus basse, au hasard
  * dans ce palier. Quand tout est fait, on recommence (sans reprendre la dernière tâche).
  */
-export function pickNext(pool: readonly Task[], done: ReadonlySet<string>, last: string | null, rng: Rng = Math.random): Task | null {
+export function pickNext<T extends { id: string; difficulte: number }>(pool: readonly T[], done: ReadonlySet<string>, last: string | null, rng: Rng = Math.random): T | null {
   if (!pool.length) return null
   let left = pool.filter((t) => !done.has(t.id))
   if (!left.length) left = pool.filter((t) => t.id !== last)

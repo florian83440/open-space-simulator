@@ -6,6 +6,13 @@ export interface PromptState {
   can: boolean
 }
 
+export type Equipment = 'switch' | 'firewall'
+
+const EQUIPMENT_LABEL: Record<Equipment, string> = {
+  switch: 'Brancher la console sur le switch d’étage (et voir le brassage)',
+  firewall: 'Ouvrir l’administration du pare-feu FW-01',
+}
+
 /** Portée de la main : on interagit avec ce qu'on vise à moins de 2,6 m. */
 const REACH = 2.6
 
@@ -19,10 +26,11 @@ const SIT_LABEL: Record<Seat['kind'], string> = {
 
 /**
  * Interactions en vue subjective : on vise avec le réticule (rayon partant de l'œil) une place
- * assise ou le lecteur de badge de la salle serveurs. Une place occupée n'est pas prenable.
+ * assise, le lecteur de badge de la salle serveurs ou un équipement de la baie réseau. Une place occupée n'est pas prenable.
  */
 export class Interactions {
   private current: Seat | null = null
+  private equipment: Equipment | null = null
 
   constructor(
     private readonly scene: Scene,
@@ -30,16 +38,23 @@ export class Interactions {
     private readonly onSit: (s: Seat) => void,
     /** Le badge du joueur ouvre-t-il la salle serveurs ? */
     private readonly hasServerAccess: () => boolean,
+    /** Ouvre un équipement de la baie réseau (switch, pare-feu). */
+    private readonly onEquipment: (d: Equipment) => void = () => {},
   ) {}
 
   update(camera: Camera, blocked: boolean): PromptState {
     this.current = null
+    this.equipment = null
     if (blocked) return { label: '', can: false }
     const hit = this.scene.pickWithRay(
       camera.getForwardRay(REACH),
-      (m) => m.metadata?.seatIndex !== undefined || m.metadata?.badge !== undefined,
+      (m) => m.metadata?.seatIndex !== undefined || m.metadata?.badge !== undefined || m.metadata?.equipment !== undefined,
     )
-    const meta = hit?.pickedMesh?.metadata as { seatIndex?: number; badge?: string } | undefined
+    const meta = hit?.pickedMesh?.metadata as { seatIndex?: number; badge?: string; equipment?: Equipment } | undefined
+    if (meta?.equipment) {
+      this.equipment = meta.equipment
+      return { label: EQUIPMENT_LABEL[meta.equipment], can: true }
+    }
     if (meta?.badge) {
       return this.hasServerAccess()
         ? { label: '', can: false }
@@ -53,6 +68,7 @@ export class Interactions {
   }
 
   trigger() {
+    if (this.equipment) return this.onEquipment(this.equipment)
     const s = this.current
     if (s && !s.occupied) this.onSit(s)
   }

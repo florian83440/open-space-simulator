@@ -207,3 +207,20 @@ circulation (BA→PO→Dev→QA→Admin), **V6** IA & events (appels d'offres, r
   joués font leur point scripté (`UPDATES`, ancré TechShop). Sans SM joueur, un SM automatique donne la
   parole dans l'ordre (`autoFloor`) et rédige le compte rendu. Le joueur qui a la parole parle à voix
   haute en classe. Écran de fin avec le compte rendu.
+
+## Interventions physiques de l'Admin (décision du 03/12/2026)
+
+- **Baie réseau** dans la salle serveurs (`game/world/networkRack.ts`, mur est) : panneau de brassage,
+  switch d'étage SW-ETAGE-01 (24 ports), pare-feu FW-01. La face avant 3D reflète le brassage et les
+  LED des ports. On vise le switch ou le pare-feu et **G** ouvre l'équipement (`ui/equipment/`).
+- **Switch** : brassage au clic (prise murale → port) + **console série** façon IOS sans marque
+  (`logic/network/cli.ts` : modes `>`/`#`/`(config)`, abréviations, `?`, `interface range`, VLAN,
+  access/trunk, `shutdown`, `show vlan brief` / `show interfaces status` / `show run`, `write memory`).
+- **Pare-feu** : interface web (VPN nomades : protocole, pool, annuaire + groupe, double
+  authentification ; règles lues de haut en bas avec refus final ; « Appliquer » obligatoire).
+  Les contrôles sont **sémantiques** (`decide()` simule les flux) : plusieurs solutions sont acceptées.
+- **Bons d'intervention** (`data/interventions/admin.ts`, 2 tuto + 7) : ticket GLPI assigné à l'Admin,
+  rappel dans « Mon poste », clôture **unique** → score « n / m points de contrôle », jamais la correction ;
+  points ajoutés à ceux du rôle (`stores/network.ts`). Exemples : raccorder des postes, VLAN imprimantes,
+  isoler un poste infecté (le brassage ne suit pas la doc), borne Wi-Fi en trunk, débloquer le
+  télétravail par VPN, moindre privilège.

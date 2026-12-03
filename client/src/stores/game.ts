@@ -47,8 +47,10 @@ export const useGameStore = defineStore('game', () => {
   const pointerLocked = ref(false)
   /** Le joueur est connecté au daily (salle virtuelle plein écran). */
   const dailyOpen = ref(false)
+  /** Équipement de la baie réseau ouvert (console du switch, interface du pare-feu). */
+  const equipment = ref<'switch' | 'firewall' | null>(null)
   /** Une UI capte les entrées : pas de déplacement, pas de raccourcis, pas de pointer lock. */
-  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value || dailyOpen.value)
+  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value || dailyOpen.value || !!equipment.value)
 
   function selectRole(id: RoleId) {
     roleId.value = id
@@ -98,7 +100,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    loaded, roleId, role, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen, dailyOpen,
+    loaded, roleId, role, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen, dailyOpen, equipment,
     seat, device, phoneOpen, toasts, hasServerAccess,
     selectRole, addPoints, setPrompt, openPC, openLaptop, closePC, openApp, openChat, closeChat, openPhone, closePhone, toast,
   }

@@ -3,6 +3,7 @@ import { useGameStore } from '@/stores/game'
 import GameCanvas from '@/ui/GameCanvas.vue'
 import Hud from '@/ui/Hud.vue'
 import DailyRoom from '@/ui/daily/DailyRoom.vue'
+import EquipmentView from '@/ui/equipment/EquipmentView.vue'
 
 const game = useGameStore()
 </script>
@@ -11,6 +12,7 @@ const game = useGameStore()
   <div class="loader" :class="{ hide: game.loaded }"><div class="spinner" /></div>
   <GameCanvas />
   <Hud />
+  <EquipmentView />
   <DailyRoom />
 </template>
 

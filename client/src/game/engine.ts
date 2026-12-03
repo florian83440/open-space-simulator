@@ -4,6 +4,8 @@ import { roomStatus } from '@/logic/rooms'
 import { useCalendarStore } from '@/stores/calendar'
 import { useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
+import { useNetworkStore } from '@/stores/network'
+import { linkStatus } from '@/logic/network/switch'
 import { KeyboardInput } from './input'
 import { Interactions } from './interaction'
 import { NpcCrowd } from './npcs'
@@ -65,7 +67,14 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     camera.pitch = STAND_PITCH
     store.seat = null
   }
-  const interactions = new Interactions(scene, seats, sit, () => store.hasServerAccess)
+  const network = useNetworkStore()
+  const interactions = new Interactions(scene, seats, sit, () => store.hasServerAccess, (d) => network.open(d))
+  // Face avant de la baie réseau : brassage, LED des ports, VPN.
+  watch(
+    () => [network.sw, network.fw.applied],
+    () => world.rack.redraw({ patch: { ...network.sw.patch }, ports: network.sw.running.ports.map((_, i) => linkStatus(network.sw, i + 1)), vpn: JSON.parse(network.fw.applied).vpn.enabled }),
+    { deep: true, immediate: true },
+  )
 
   /** 1 : portable (assis seulement) ; 2 : téléphone (partout). */
   const useItem = (slot: number) => {
