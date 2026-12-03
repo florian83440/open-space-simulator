@@ -1,7 +1,7 @@
 import { TransformNode } from '@/game/babylon'
 import { seededRng } from '@/logic/random'
 import { COL, noShadow, type Builder } from './builder'
-import { BOOTH, ENTRANCE, KITCHEN, LOUNGE, SERVER_ROOM } from './layout'
+import { BOOTH, ENTRANCE, KITCHEN, LOUNGE, SERVER_ROOM, STOCK_ROOM } from './layout'
 import { OFFICE } from './office'
 import { toWorld, type SeatRegistry } from './seats'
 import { fitText, sign, type Sign } from './signs'
@@ -245,9 +245,8 @@ function entrance(b: Builder) {
     fitText(ctx, 'Ascenseurs', w / 2, h * 0.08, w * 0.5, h * 0.06)
   }, { ppm: 80 })
 
-  // Logo de l'entreprise sur la cloison de la salle serveurs, face au hall
-  const z = SERVER_ROOM.z0 - 0.105
-  sign(b, 'logo', [2.6, 0.7], [18.4, 1.95, z], 0, (ctx, w, h) => {
+  // Logo de l'entreprise sur la façade du stock informatique, face au hall
+  sign(b, 'logo', [2.6, 0.7], [(STOCK_ROOM.x0 + STOCK_ROOM.x1) / 2, 1.95, STOCK_ROOM.z0 - 0.015], 0, (ctx, w, h) => {
     ctx.fillStyle = '#12b5a6'
     ctx.fillRect(0, h * 0.15, h * 0.7, h * 0.7)
     ctx.fillStyle = '#ffffff'
@@ -272,11 +271,10 @@ function entrance(b: Builder) {
       b.box('lockerdoor', [0.01, 0.58, 0.37], [lx - 0.23, 0.35 + r * 0.62, zz + 0.2], doorCols[(i + r) % 2]!)
       b.box('lockerlock', [0.015, 0.04, 0.04], [lx - 0.24, 0.45 + r * 0.62, zz + 0.34], '#30363c')
     }
-  // Porte-manteau et banc
-  b.cyl('coatpole', { h: 1.75, d: 0.04 }, [W / 2 - 0.5, 0.875, 4.6], COL.metal)
-  b.cyl('coatbase', { h: 0.03, d: 0.4 }, [W / 2 - 0.5, 0.015, 4.6], COL.metal)
-  b.capsule('coat', 0.14, 0.8, [W / 2 - 0.5, 1.3, 4.75], '#3b4a5e')
-  b.solid('bench', [0.4, 0.45, 1.4], [W / 2 - 0.4, 0.225, 3.4], texturedMat(b, 'wood'))
+  // Porte-manteau à côté des casiers
+  b.cyl('coatpole', { h: 1.75, d: 0.04 }, [W / 2 - 0.5, 0.875, -1.5], COL.metal)
+  b.cyl('coatbase', { h: 0.03, d: 0.4 }, [W / 2 - 0.5, 0.015, -1.5], COL.metal)
+  b.capsule('coat', 0.14, 0.8, [W / 2 - 0.5, 1.3, -1.35], '#3b4a5e')
   plant(b, W / 2 - 0.5, -0.4, 1.1)
 }
 

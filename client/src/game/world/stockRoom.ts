@@ -4,7 +4,7 @@ import { STOCK_ROOM } from './layout'
 import { OFFICE } from './office'
 import { fitText, sign } from './signs'
 
-// Local du stock informatique (support et admin) : étagères métalliques avec postes, écrans, claviers
+// Local du stock informatique (support et admin), à côté de la salle serveurs : étagères métalliques avec postes, écrans, claviers
 // et cartons. Visée sur une étagère + G → panneau du stock (stores/fieldwork.ts).
 
 const H = OFFICE.height

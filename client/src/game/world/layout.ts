@@ -51,10 +51,11 @@ export const MANAGER_OFFICE: Rect & { doorX: number; doorW: number } = { x0: 5, 
 export const MANAGER_DESKS: readonly P2[] = [[6.4, -12.6], [8.2, -12.6], [10, -12.6]]
 
 /**
- * Local stock informatique (Support) : petit local fermé à l'est du pôle transverse, porte à
- * l'ouest (doorZ) donnant sur l'allée x = 8,2. Réservé ici, construit par le module du Support.
+ * Local stock informatique (Support, Admin) : à côté de la salle serveurs, dans l'angle nord-est du
+ * hall (adossé au mur de la salle serveurs et au mur est), porte à l'ouest (doorZ), à 3 m de la
+ * porte à badge des serveurs. Construit par game/world/stockRoom.ts.
  */
-export const STOCK_ROOM: Rect & { doorZ: number; doorW: number } = { x0: 9.2, x1: 12, z0: -4.2, z1: -1.2, doorZ: -2.7, doorW: 1 }
+export const STOCK_ROOM: Rect & { doorZ: number; doorW: number } = { x0: 17.6, x1: 20.85, z0: 3.3, z1: 5.9, doorZ: 4.6, doorW: 1 }
 
 /** Kanban et écran mural de chaque équipe, au nord de sa bande, tournés vers le sud. */
 export const TEAM_BOARDS: Record<TeamId, { kanban: { x: number; z: number }; screen: { x: number; z: number } }> = {

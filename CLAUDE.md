@@ -327,7 +327,7 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   (type, modèle, n° de série, statut en service / en stock / en réparation / au rebut, utilisateur, lieu).
   Le support modifie les postes de travail, l'Admin les serveurs et le réseau, les autres consultent.
 - **Interventions physiques du support** (`logic/fieldwork.ts` pur, `data/interventions/support.ts`,
-  `stores/fieldwork.ts`, `ui/fieldwork/FieldView.vue`, local `game/world/stockRoom.ts` dans `STOCK_ROOM`) :
+  `stores/fieldwork.ts`, `ui/fieldwork/FieldView.vue`, local `game/world/stockRoom.ts` dans `STOCK_ROOM`, dans le hall à côté de la salle serveurs) :
   **une par jour** (le matin), ticket GLPI au nom d'un collègue PNJ. On va à son poste (G sur la personne :
   diagnostic, actions logicielles, remplacer / ajouter le matériel porté, faire vérifier), on va chercher le
   matériel au **stock informatique** (une seule pièce en main), on rapporte l'ancien, on **met à jour les
