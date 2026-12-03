@@ -1,3 +1,4 @@
+import { COLLEAGUES } from '@/data/colleagues'
 import { TransformNode } from '@/game/babylon'
 import { seededRng, type Rng } from '@/logic/random'
 import { COL, noShadow, type Builder } from './builder'
@@ -15,11 +16,8 @@ const CHAIR_DIST = 0.9
 const STAND_DIST = 0.75
 const DESK_Y = 0.76
 
-/** Postes occupés par des PNJ : [îlot, place] → couleur du haut. */
-const NPC_SEATS: Record<string, string> = {
-  '0,1': '#1a9e6b', '0,4': '#e8590c', '1,0': '#9333ea', '1,5': '#0f6cbd',
-  '2,2': '#c92a2a', '3,3': '#f0a500', '4,1': '#2f9e44', '5,4': '#6741d9',
-}
+/** Postes des collègues PNJ (îlot,place → couleur du haut, qui les identifie). */
+const NPC_SEATS: Record<string, string> = Object.fromEntries(COLLEAGUES.map((c) => [c.seat, c.shirt]))
 
 /**
  * Poste équipé (bureau 160 × 80, caisson, écran(s), clavier…). Repère local : écran vers -z,

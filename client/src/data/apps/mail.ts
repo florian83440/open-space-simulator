@@ -23,7 +23,7 @@ export const MAIL_SEED: readonly MailSeed[] = [
 Vous rejoignez aujourd’hui l’équipe projet TechShop. Notre client attend une nouvelle version de sa boutique en ligne : panier, paiement et suivi de commande.
 
 Organisation de la semaine :
-- Daily stand-up chaque matin à 9 h 30 (salle de réunion 1)
+- Daily stand-up chaque matin : votre Scrum Master le planifie dans l’agenda
 - Sprint planning ce lundi à 10 h
 - Revue de sprint et rétrospective vendredi après-midi
 
@@ -56,7 +56,7 @@ Responsable digital — TechShop`,
     subject: 'Priorités du sprint 12',
     body: `Salut l’équipe,
 
-Pour ce sprint, la priorité est la sauvegarde du panier (TS-41) puis le correctif du calcul de TVA (TS-44), qui bloque la recette.
+Pour ce sprint, la priorité est le correctif du code promo (TS-44, src/Panier.php), qui bloque la recette et le pipeline. Les nouvelles demandes du client (frais de livraison, code postal…) arrivent chez Léa : dès que sa spec est publiée, je prépare la story et elle entre dans le sprint.
 
 Le paiement en 3 fois (TS-47) attend le retour du client : ne le prenez pas tout de suite.
 
@@ -74,7 +74,7 @@ En recette, quand on applique un code promo puis qu’on change la quantité d�
 Julie`,
   },
   {
-    id: 'm5', from: 'support', to: 'all', at: 7 * 60 + 30,
+    id: 'm5', from: 'servicedesk', to: 'all', at: 7 * 60 + 30,
     subject: 'Maintenance planifiée — mardi 12 h 30',
     body: `Bonjour,
 
@@ -105,14 +105,15 @@ Pour jeudi, il faudrait faire le point sur :
 Sarah`,
   },
   {
-    id: 'm8', from: 'sm', to: 'all', at: 8 * 60 + 20,
-    subject: 'Rappel : daily à 9 h 30',
-    body: `Hello,
+    id: 'm8', from: 'manager', to: ['sm'], at: 8 * 60 + 20, important: true,
+    subject: 'Rituels de l’équipe à planifier',
+    body: `Bonjour Inès,
 
-Petit rappel : daily à 9 h 30 en salle 1, 15 minutes chrono.
-Chacun répond à : qu’ai-je fait hier ? que vais-je faire aujourd’hui ? qu’est-ce qui me bloque ?
+Le daily stand-up n’est pas encore dans l’agenda de l’équipe. Peux-tu le planifier (Outlook › Calendrier, type « Daily stand-up ») et inviter les bonnes personnes ? Choisis un créneau et une salle qui conviennent à tous.
 
-Inès`,
+Une fois dans l’agenda, chacun y sera connecté automatiquement à l’heure dite, et c’est toi qui distribueras la parole.
+
+Claire`,
   },
   {
     id: 'm9', from: 'phish', to: 'all', at: 8 * 60 + 58,
@@ -132,7 +133,7 @@ Le Service Informatique`,
     subject: 'Pipeline #409 rouge sur main',
     body: `Salut Nathan,
 
-Mon commit de vendredi soir (code promo PROMO10) a cassé le pipeline : le job « tests-unitaires » est rouge, donc rien n’est parti en recette.
+Mon commit de vendredi soir (code promo PROMO10) a cassé le pipeline : le job « tests-recette » est rouge, donc rien n’est parti en recette.
 
 Je regarde le bug TS-44 ce matin. Dès que mon correctif est commité, le pipeline repart tout seul : tu pourras vérifier qu’il est vert ?
 

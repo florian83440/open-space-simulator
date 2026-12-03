@@ -3,6 +3,14 @@
 Jeu 3D web multijoueur, pédagogique (BTS SIO), pour **découvrir les métiers de l'informatique**
 et le travail en mode agile en vivant une journée dans un open space.
 
+> **Mise à jour déc. 2026 — cadre « lobbies / jeu libre ».**
+> On **abandonne le « entreprise vs entreprise »** et le classement automatique entre équipes. Le jeu
+> propose des **lobbies indépendants** en **mode jeu libre** ; **l'enseignant compare lui‑même les
+> lobbies en classe**. Le **score reste interne à un lobby** (points par joueur/rôle, progression),
+> sans classement inter‑lobby. Chaque lobby partage un **projet à graine** pour la cohérence d'équipe.
+> → Les mentions d'« entreprises concurrentes » (§1, §3) et de « score comparé entre entreprises »
+> (§9) se lisent désormais dans ce cadre. Détail des parcours par rôle dans **`parcours-roles.md`**.
+
 ---
 
 ## 1. Concept
@@ -17,7 +25,7 @@ le travail circule d'un rôle à l'autre, personne ne réussit seul. À la fin, 
 
 ## 2. Technologies & architecture
 
-- **Client** : Babylon.js (rendu 3D, vue **à la première personne**) + Vue.js (interface : tickets, backlog,
+- **Client** : Babylon.js (rendu 3D, caméra **3ᵉ personne**) + Vue.js (interface : tickets, backlog,
   emploi du temps, consoles métier).
 - **Serveur** : Node.js **autoritatif** (temps réel, WebSocket — p. ex. Colyseus). Il tient l'état du
   monde, l'horloge globale, le moteur d'événements, le score. Les clients n'affichent que ce que le
@@ -148,11 +156,16 @@ Classement des entreprises affiché en fin de journée.
 
 ---
 
-## 11. Rythme
+## 11. Rythme & horloge
 
-- Journée = unité de temps, **horloge globale** partagée par toutes les entreprises.
-- **Durée et nombre de journées réglables par le prof** (config avant la partie).
-- Début/fin de journée synchronisés ; bilan (score) à la fin de chaque journée.
+- **Une journée = 9h → 17h en jeu = 6 minutes en temps réel** (échelle **×80** : 1 h de jeu ≈ **45 s**).
+- **Horloge de journée propre à chaque lobby** ; début/fin synchronisés pour tous les joueurs du lobby ;
+  bilan (points) en fin de journée.
+- **Durée/échelle et nombre de journées réglables par le prof** (défaut : 6 min/jour).
+- **Rotation des rôles : tous les 3 jours, les joueurs changent de rôle**, pour que **chacun passe par
+  tous les rôles** au fil de la séance (7 rôles → cycle complet en **21 jours ≈ 2 h** à 6 min/jour ; le
+  prof peut viser moins de rôles ou de journées). La rotation se fait **entre deux journées** (pas en
+  plein milieu) ; le projet du lobby, lui, continue.
 
 ---
 
@@ -174,6 +187,10 @@ suivre.
   à détailler rôle par rôle.
 - **Hébergement** : **VPS du prof, via Docker** (serveur Node + client servis en conteneurs).
 - **Persistance** : **aucune** pour l'instant — **une partie = une séance**.
+- **Horloge** : **1 journée (9h→17h) = 6 min réelles** (×80), réglable par le prof.
+- **Rotation des rôles** : **tous les 3 jours**, pour que chaque joueur découvre **tous les rôles**.
+- **Cadre** : **lobbies indépendants en jeu libre** (plus de « entreprise vs entreprise ») ; le prof
+  compare les lobbies lui‑même en classe (cf. note en tête du document).
 
 ## 13bis. Reste à détailler
 
@@ -204,14 +221,9 @@ suivre.
 
 ## 14bis. Direction artistique (DA)
 
-- **Vue à la première personne** (décision du 02/12/2026, remplace la 3ᵉ personne du prototype) :
-  regard à la souris, on **vise** un poste au réticule pour interagir, vue assise face à l'écran.
-- **Style « un peu réaliste »**, sobre et lisible (décision du 02/12/2026, remplace le low-poly à
-  couleurs plates) : éclairage de bureau avec ombres douces, textures procédurales discrètes
-  (moquette en dalles, vinyle, bois, faux plafond), mobilier détaillé mais simple. Pas d'assets
-  externes lourds : tout reste généré en code pour tourner sur les PC de salle.
-- **Personnages aux proportions humaines**, simplifiés (primitives arrondies, articulés), apparence
-  variée (teints, cheveux).
+- **Style low-poly simple**, assumé et lisible — **pas de 3D réaliste**. Formes géométriques, couleurs
+  plates, peu de textures.
+- **Personnages « blocs »** façon Minecraft / Roblox (tête, torse, bras, jambes en cubes).
 - **Open space statique** (décor fixe pour l'instant) : **postes informatiques** (bureaux + écrans +
   chaises) et **2 salles de réunion** par entreprise.
 - **Pour l'instant, un seul open space** : les deux entreprises jouent la **même scène**, ouverte sur
@@ -236,9 +248,6 @@ On construit par incréments jouables, du plus simple au plus complet.
 >   journées (V8), et décliner les mini-jeux sur les autres rôles.
 >
 > Le prototype valide le gameplay ; **la reprise se fait sur un projet Vue propre** (voir `CLAUDE.md`).
->
-> **Client Vue (`client/`)** : portage fait, puis passage à la **première personne** et à un rendu
-> **plus réaliste** (voir §14bis).
 
 - **V1 — Environnement 3D + déplacement** *(solo, aucun réseau)*
   Open space modélisé, avatar en **3ᵉ personne**, déplacement (clavier + caméra souris),

@@ -5,27 +5,27 @@ import { jobDefs, pipelineStatus, viewPipeline, type Pipeline } from './pipeline
 
 const make = (ref: string, testsOk: boolean, startedAt = 0): Pipeline => ({
   id: 1, ref, commit: { hash: 'abc1234', message: 'm', author: 'a' }, startedAt, at: '', by: 'a',
-  jobs: jobDefs(ref).map((def) => ({ def, ok: def.name === 'tests-unitaires' ? testsOk : true, triggeredAt: def.manual ? null : undefined })),
+  jobs: jobDefs(ref).map((def) => ({ def, ok: def.name === 'tests-recette' ? testsOk : true, triggeredAt: def.manual ? null : undefined })),
 })
 const status = (p: Pipeline, t: number, name: string) => viewPipeline(p, t).find((v) => v.def.name === name)!.status
 
 describe('pipeline CI/CD', () => {
   it('enchaîne les étapes dans l’ordre', () => {
     const p = make('main', true)
-    expect(status(p, 1, 'install')).toBe('en-cours')
-    expect(status(p, 1, 'build')).toBe('en-cours') // même étape : en parallèle
-    expect(status(p, 1, 'tests-unitaires')).toBe('ignore')
-    expect(status(p, 9, 'tests-unitaires')).toBe('en-cours')
+    expect(status(p, 1, 'composer-install')).toBe('en-cours')
+    expect(status(p, 1, 'lint-php')).toBe('en-cours') // même étape : en parallèle
+    expect(status(p, 1, 'tests-recette')).toBe('ignore')
+    expect(status(p, 9, 'tests-recette')).toBe('en-cours')
     expect(pipelineStatus(viewPipeline(p, 9))).toBe('en-cours')
   })
 
   it('un test en échec bloque le déploiement', () => {
     const p = make('main', false)
     const v = viewPipeline(p, 1000)
-    expect(status(p, 1000, 'tests-unitaires')).toBe('echec')
+    expect(status(p, 1000, 'tests-recette')).toBe('echec')
     expect(status(p, 1000, 'deploy-recette')).toBe('ignore')
     expect(pipelineStatus(v)).toBe('echec')
-    expect(v.find((x) => x.def.name === 'tests-unitaires')!.log.at(-1)).toContain('échec')
+    expect(v.find((x) => x.def.name === 'tests-recette')!.log.at(-1)).toContain('échec')
   })
 
   it('la production attend un déclenchement manuel', () => {

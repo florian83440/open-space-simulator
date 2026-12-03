@@ -57,24 +57,30 @@ export function jobDefs(ref: string): JobDef[] {
   const main = ref === 'main'
   const defs: JobDef[] = [
     {
-      name: 'install', stage: 'build', duration: 6,
-      log: ['$ npm ci', 'added 412 packages in 5.2s', '✔ dépendances installées depuis le cache'],
+      name: 'composer-install', stage: 'build', duration: 6,
+      log: [
+        '$ composer install --no-interaction --prefer-dist',
+        'Installing dependencies from lock file (including require-dev)',
+        '  - Installing phpunit/phpunit (11.5.2): Extracting archive',
+        'Generating optimized autoload files',
+        '✔ dépendances installées depuis le cache',
+      ],
     },
     {
-      name: 'build', stage: 'build', duration: 8,
-      log: ['$ npm run build', 'vite v7 building for production…', '✓ 128 modules transformed', 'dist/index.html  0.6 kB', 'dist/assets/app.js  184 kB', '✔ artefact « dist/ » conservé 7 jours'],
+      name: 'lint-php', stage: 'build', duration: 4,
+      log: ['$ for f in src/*.php; do php -l "$f"; done'],
     },
     {
-      name: 'tests-unitaires', stage: 'test', duration: 7,
-      log: ['$ npm test', ' RUN  tests/cart.test.js'],
+      name: 'tests-recette', stage: 'test', duration: 7,
+      log: ['$ composer test', '> phpunit tests', 'PHPUnit 11.5.2 by Sebastian Bergmann and contributors.', ''],
     },
     {
-      name: 'lint', stage: 'qualite', duration: 4,
-      log: ['$ npm run lint', '✔ 0 erreur, 2 avertissements (variables inutilisées)'],
+      name: 'phpstan', stage: 'qualite', duration: 4,
+      log: ['$ vendor/bin/phpstan analyse src --level=5', ' [OK] No errors'],
     },
     {
-      name: 'audit-dependances', stage: 'qualite', duration: 5,
-      log: ['$ npm audit --audit-level=high', 'found 0 high or critical vulnerabilities', '✔ aucune faille bloquante'],
+      name: 'audit-dependances', stage: 'qualite', duration: 3,
+      log: ['$ composer audit', 'No security vulnerability advisories found.', '✔ aucune faille bloquante'],
     },
     {
       name: 'deploy-recette', stage: 'recette', duration: 9,

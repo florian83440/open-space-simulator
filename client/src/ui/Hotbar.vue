@@ -1,35 +1,67 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { HOTBAR_SIZE, ITEMS, type ItemId } from '@/data/items'
 import { useGameStore } from '@/stores/game'
-import { useMailStore } from '@/stores/mail'
+import { useInventoryStore } from '@/stores/inventory'
 import Icon from './Icon.vue'
 
 const game = useGameStore()
-const mail = useMailStore()
+const inv = useInventoryStore()
 
-const laptopOn = computed(() => game.pcOpen && game.device === 'laptop')
-/** Le portable ne s'ouvre qu'assis : on grise l'emplacement debout. */
-const laptopReady = computed(() => !!game.seat)
+const slots = computed(() =>
+  Array.from({ length: HOTBAR_SIZE }, (_, i) => {
+    const id = inv.itemAt(i)
+    const item = id ? ITEMS[id] : null
+    const qty = id && item?.stackable ? inv.qty(id) : null
+    // Le portable ne s'ouvre qu'assis ; un café épuisé est grisé.
+    const off = (id === 'laptop' && !game.seat) || qty === 0
+    const on = (id === 'laptop' && game.pcOpen && game.device === 'laptop') || (id === 'phone' && game.phoneOpen)
+    return { i, id, item, qty, off, on }
+  }),
+)
 
-/** Même logique que les touches 1 / 2 (le moteur écoute le clavier ; ici on simule la touche). */
-function press(key: '1' | '2') {
+/** Même logique que les touches (le moteur écoute le clavier ; ici on simule la touche). */
+function press(key: string) {
   window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+}
+
+function onDrop(slot: number, e: DragEvent) {
+  const id = e.dataTransfer?.getData('text/x-oss-item') as ItemId | ''
+  if (id && id in ITEMS) inv.assign(slot, id)
+}
+function onDrag(id: ItemId | null, e: DragEvent) {
+  if (id) e.dataTransfer?.setData('text/x-oss-item', id)
 }
 </script>
 
 <template>
-  <div v-if="!game.pcOpen" class="hotbar">
-    <button class="slot" :class="{ on: laptopOn, off: !laptopReady && !laptopOn }" title="Ordinateur portable (touche 1)" @click="press('1')">
-      <span class="k">1</span><Icon name="laptop" :size="24" /><small>Portable</small>
-    </button>
-    <button class="slot" :class="{ on: game.phoneOpen }" title="Téléphone (touche 2)" @click="press('2')">
-      <span class="k">2</span><Icon name="phone" :size="24" /><small>Téléphone</small>
-      <b v-if="mail.unread" class="count">{{ mail.unread }}</b>
-    </button>
-    <div class="slot badge" :style="{ '--rc': game.role.color }" :title="game.hasServerAccess ? 'Badge : accès salle serveurs' : 'Badge : open space et salles de réunion'">
-      <Icon name="badge" :size="24" /><small>Badge {{ game.role.court }}</small>
-      <i v-if="game.hasServerAccess" class="srv"><Icon name="server" :size="11" /></i>
+  <div class="apanel row hotbar">
+    <div class="row" style="gap: 8px">
+      <button
+        v-for="s in slots"
+        :key="s.i"
+        class="slot"
+        :class="{ active: s.i === inv.activeSlot, off: s.off, on: s.on }"
+        :title="s.item ? `${s.item.name} — ${s.item.use} (touche ${s.i + 1})` : `Emplacement vide (touche ${s.i + 1}) : glisse un objet du sac ici`"
+        :draggable="!!s.id"
+        @click="press(String(s.i + 1))"
+        @dragstart="onDrag(s.id, $event)"
+        @dragover.prevent
+        @drop.prevent="onDrop(s.i, $event)"
+        @contextmenu.prevent="inv.clearSlot(s.i)"
+      >
+        <span class="k">{{ s.i + 1 }}</span>
+        <template v-if="s.item">
+          <span class="g" :style="{ color: s.item.tint }"><Icon :name="s.item.icon" :size="22" /></span>
+          <span class="n">{{ s.item.name }}</span>
+          <span v-if="s.qty !== null" class="q">x{{ s.qty }}</span>
+        </template>
+        <span v-else class="n empty">Vide</span>
+      </button>
     </div>
+    <button class="btn" :class="{ on: game.inventoryOpen }" aria-label="Ouvrir le sac" @click="press('i')">
+      <Icon name="bag" :size="18" />Sac <span class="akbd">I</span>
+    </button>
   </div>
 </template>
 
@@ -37,77 +69,77 @@ function press(key: '1' | '2') {
 .hotbar {
   position: absolute;
   left: 50%;
-  bottom: 40px;
+  bottom: 24px;
   transform: translateX(-50%);
-  display: flex;
-  gap: 6px;
-  pointer-events: auto;
-  z-index: 35;
+  gap: 8px;
+  padding: 8px;
+  z-index: 3;
 }
 .slot {
   position: relative;
-  width: 74px;
-  height: 64px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text);
+  width: 60px;
+  height: 60px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid transparent;
+  color: var(--ath-text);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  font: inherit;
+  gap: 2px;
   cursor: pointer;
-}
-.slot small {
-  font-size: 0.62rem;
-  color: var(--muted);
+  padding: 0;
 }
 .slot:hover {
-  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.1);
+}
+.slot.active {
+  border-color: var(--ath-accent);
 }
 .slot.on {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: rgba(245, 184, 61, 0.25);
 }
-.slot.off {
-  opacity: 0.55;
+.slot.off .g,
+.slot.off .n {
+  opacity: 0.45;
 }
 .k {
   position: absolute;
-  top: 3px;
   left: 5px;
-  font-size: 0.6rem;
-  font-weight: 800;
-  color: var(--muted);
+  top: 3px;
+  font-size: 10px;
+  color: var(--ath-muted);
 }
-.count {
+.q {
   position: absolute;
-  top: 4px;
-  right: 6px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border-radius: 9px;
-  background: #e03131;
-  color: #fff;
-  font-size: 0.62rem;
-  display: grid;
-  place-items: center;
+  right: 5px;
+  top: 3px;
+  font-size: 10px;
+  font-weight: 700;
 }
-.badge {
-  cursor: default;
-  border-bottom: 3px solid var(--rc);
+.g {
+  display: flex;
 }
-.badge:hover {
-  border-color: var(--border);
-  border-bottom-color: var(--rc);
+.n {
+  font-size: 10px;
+  color: #c9ced4;
 }
-.srv {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  color: var(--accent);
+.n.empty {
+  color: var(--ath-dim);
+}
+.btn {
+  height: 60px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ath-text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.btn.on {
+  background: rgba(245, 184, 61, 0.25);
 }
 </style>

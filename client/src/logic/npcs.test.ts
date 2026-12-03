@@ -52,3 +52,19 @@ describe('NpcSim', () => {
     }
   })
 })
+
+describe('NpcSim.gather (incident)', () => {
+  it('envoie le PNJ assis le plus proche à chaque endroit, au-delà de la limite habituelle', () => {
+    const spots: Spot[] = [
+      { id: 'ecran1', activity: 'kanban', pos: [10, 5], yaw: 0, dwell: [5, 5], weight: 0 },
+      { id: 'ecran2', activity: 'kanban', pos: [10, 6], yaw: 0, dwell: [5, 5], weight: 0 },
+    ]
+    const s = new NpcSim({ graph: G, spots: SPOTS, seats: [1, 5, 9].map(seat), seed: 4, maxAway: 0 })
+    expect(s.gather(spots)).toBe(2)
+    expect(s.agents.map((a) => a.spot?.id ?? null)).toEqual([null, 'ecran2', 'ecran1'])
+    // Déjà occupés : personne de plus.
+    expect(s.gather(spots)).toBe(0)
+    for (let i = 0; i < 400; i++) s.step(0.1)
+    expect(s.agents.every((a) => a.state === 'assis')).toBe(true)
+  })
+})

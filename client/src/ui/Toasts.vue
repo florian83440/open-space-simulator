@@ -16,7 +16,7 @@ const calendar = useCalendarStore()
 watch(
   () => [mail.unread, game.roleId] as const,
   ([n, role], [prev, prevRole]) => {
-    if (role === prevRole && n > prev) game.toast(`Nouveau mail (${n} non lu${n > 1 ? 's' : ''}) — touche 2 pour lire`, 'mail')
+    if (role === prevRole && n > prev) game.toast(`Nouveau mail (${n} non lu${n > 1 ? 's' : ''}) — touche T pour lire`, 'mail')
   },
 )
 
@@ -33,7 +33,7 @@ watch(
 watch(
   () => game.loaded,
   (ok) => {
-    if (ok && mail.unread) game.toast(`${mail.unread} mails non lus sur ton téléphone (touche 2)`, 'mail')
+    if (ok && mail.unread) game.toast(`${mail.unread} mails non lus sur ton téléphone (touche T)`, 'mail')
   },
 )
 </script>
@@ -50,11 +50,12 @@ watch(
 <style scoped>
 .toasts {
   position: absolute;
-  top: 54px;
-  right: 10px;
+  /* À gauche de la colonne horloge / équipe (300 px + marges). */
+  top: 24px;
+  right: 334px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   align-items: flex-end;
   pointer-events: none;
   z-index: 45;
@@ -62,19 +63,19 @@ watch(
 .toast {
   display: flex;
   align-items: center;
-  gap: 9px;
-  max-width: 340px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius);
+  gap: 10px;
+  max-width: 300px;
+  background: var(--ath-panel-strong);
+  border: 2px solid var(--ath-border);
+  border-left: 4px solid var(--ath-accent);
+  box-shadow: var(--ath-shadow);
   padding: 8px 12px;
-  font-size: 0.78rem;
-  color: var(--text);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ath-text);
 }
 .toast .icon {
-  color: var(--accent);
+  color: var(--ath-accent);
 }
 .toast-enter-active,
 .toast-leave-active {

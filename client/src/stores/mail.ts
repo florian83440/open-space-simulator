@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { MAIL_SEED } from '@/data/apps/mail'
+import { MAIL_SEED, type MailSeed } from '@/data/apps/mail'
 import { PEOPLE, personForRole } from '@/data/people'
 import { useClockStore } from './clock'
 import { useGameStore } from './game'
@@ -32,24 +32,19 @@ export const useMailStore = defineStore('mail', () => {
   /** Boîtes par rôle (on garde l'état si on change de rôle en test). */
   const boxes = ref<Record<string, Mail[]>>({})
 
+  /** Mails arrivés pendant la partie (demandes du client, anomalies…). */
+  const arrived: MailSeed[] = []
+
+  function toMail(m: MailSeed): Mail {
+    const p = PEOPLE[m.from]!
+    return {
+      id: m.id, folder: 'inbox', fromName: p.name, fromEmail: p.email, fromColor: p.color, to: personForRole(game.roleId).email,
+      subject: m.subject, body: m.body, at: m.at, read: false, flagged: false, important: !!m.important,
+    }
+  }
+
   function seedFor(role: string): Mail[] {
-    return MAIL_SEED.filter((m) => m.to === 'all' || (m.to as readonly string[]).includes(role)).map((m) => {
-      const p = PEOPLE[m.from]!
-      return {
-        id: m.id,
-        folder: 'inbox' as MailFolder,
-        fromName: p.name,
-        fromEmail: p.email,
-        fromColor: p.color,
-        to: personForRole(game.roleId).email,
-        subject: m.subject,
-        body: m.body,
-        at: m.at,
-        read: false,
-        flagged: false,
-        important: !!m.important,
-      }
-    })
+    return [...MAIL_SEED, ...arrived].filter((m) => m.to === 'all' || (m.to as readonly string[]).includes(role)).map(toMail)
   }
 
   watch(
@@ -104,5 +99,14 @@ export const useMailStore = defineStore('mail', () => {
     })
   }
 
-  return { mails, unread, inFolder, find, markRead, toggleFlag, moveTo, send }
+  /** Fait arriver un mail chez les rôles destinataires (notification si c'est le rôle joué). */
+  function deliver(m: Omit<MailSeed, 'id' | 'at'>) {
+    const seed: MailSeed = { ...m, id: `in-${++seq}`, at: clock.minutes }
+    arrived.push(seed)
+    for (const [role, box] of Object.entries(boxes.value)) {
+      if (seed.to === 'all' || (seed.to as readonly string[]).includes(role)) box.push(toMail(seed))
+    }
+  }
+
+  return { mails, unread, deliver, inFolder, find, markRead, toggleFlag, moveTo, send }
 })

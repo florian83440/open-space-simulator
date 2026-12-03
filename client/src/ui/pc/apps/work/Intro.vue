@@ -60,15 +60,16 @@ const aside = computed(() => SUPPORT_ROLES.map((id) => getRole(id)))
       <h3>Ce qui t’attend</h3>
       <p class="muted">
         Projet de l’équipe : <b>{{ PROJECT.name }}</b> — {{ PROJECT.pitch }}<br />
-        D’abord {{ tasks.tutos.length }} tâches tuto pour prendre l’outil en main, puis des tâches tirées au hasard, de plus en plus
-        difficiles. Chaque tâche donne un score : à toi de trouver les bonnes réponses. Bloqué ? Le bouton
-        <span class="kbd">? Que faire</span> en haut de l’écran (touche T) te rappelle les actions à faire.
+        L’équipe construit l’API PHP de la boutique, lot par lot. Chaque lot passe par tout le monde : demande du client → spec du
+        BA → story du PO → code PHP du Dev → recette de la QA → mise en production par le DevOps. Si un maillon manque ou se
+        trompe, le lot n’avance pas, ou le client trouve l’erreur en production. Pas d’objectif du jour : plus le projet avance,
+        plus l’équipe marque de points, et chaque lot en production en rapporte en continu.<br />
+        L’onglet « Entraînement » propose aussi des exercices du métier. Bloqué ? Le bouton
+        <span class="kbd">? Que faire</span> en haut de l’écran (touche F1) te rappelle les actions à faire.
       </p>
     </section>
 
-    <button class="go" @click="tasks.start(); emit('start')">
-      {{ tasks.current.currentId ? 'Reprendre mes tâches' : 'Commencer le tuto' }} ›
-    </button>
+    <button class="go" @click="tasks.start(); emit('start')">C’est parti ›</button>
   </div>
 </template>
 

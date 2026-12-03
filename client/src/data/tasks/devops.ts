@@ -12,7 +12,7 @@ export const DEVOPS_TASKS = [
   ),
   choisir(
     'Lire un pipeline',
-    'Le pipeline #409 est rouge : le job « tests-unitaires » est en échec et « deploy-recette » est grisé. Pourquoi n’a-t-il pas été déployé ?',
+    'Le pipeline #409 est rouge : le job « tests-recette » est en échec et « deploy-recette » est grisé. Pourquoi n’a-t-il pas été déployé ?',
     [
       'Une étape en échec bloque les étapes suivantes',
       'Le serveur de recette est éteint',
@@ -100,10 +100,10 @@ export const DEVOPS_TASKS = [
     'Compose le job de tests du fichier de pipeline : place chaque ligne dans le bon emplacement.',
     ['nom du job', 'étape', 'image', 'commande'],
     [
-      ['tests-unitaires:', 0],
+      ['tests-recette:', 0],
       ['stage: test', 1],
-      ['image: node:22-alpine', 2],
-      ['script: npm test', 3],
+      ['image: php:8.3-cli', 2],
+      ['script: composer test', 3],
       ['stage: production', null],
       ['script: rm -rf /', null],
     ],

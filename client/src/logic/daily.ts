@@ -10,7 +10,7 @@ export const SM_INTRO = 7
 export const SM_OUTRO = 7
 
 /** Ordre de passage (autour de la table), sans le Scrum Master qui anime. */
-export const DAILY_ORDER: readonly RoleId[] = ['ba', 'po', 'dev', 'qa', 'devops', 'admin', 'cyber']
+export const DAILY_ORDER: readonly RoleId[] = ['ba', 'po', 'dev', 'qa', 'devops', 'admin', 'support', 'cyber']
 
 /** Qui a la parole à `t` secondes du début, quand le SM est automatique. */
 export function autoFloor(members: readonly RoleId[], t: number, total = DAILY_REAL_SECONDS): RoleId | null {
@@ -60,6 +60,10 @@ export const UPDATES: Record<RoleId, readonly DailyUpdate[]> = {
   admin: [
     U('J’ai traité les tickets GLPI de la veille.', 'Je purge les journaux sur SRV-DB-01 : disque à 85 %.', 'Fenêtre de maintenance à caler avec le DevOps.', 'disque SRV-DB-01 ; maintenance à caler'),
     U('Création des comptes des nouveaux arrivants.', 'Je prépare le comité sécurité avec la Cyber.', 'Aucun.', 'prépare comité sécu'),
+  ],
+  support: [
+    U('J’ai traité 14 tickets hier, surtout des mots de passe.', 'Je m’occupe de l’imprimante du 2ᵉ étage.', 'Aucun.', 'imprimante 2ᵉ étage'),
+    U('J’ai escaladé un souci de VPN à l’Admin.', 'J’écris une fiche sur les comptes bloqués.', 'J’attends le retour de l’Admin sur le VPN.', 'fiche comptes bloqués ; attend Admin (VPN)'),
   ],
   cyber: [
     U('J’ai analysé les alertes SSH de la nuit.', 'Je traite le mail d’hameçonnage reçu ce matin.', 'Aucun.', 'traite le phishing du matin'),

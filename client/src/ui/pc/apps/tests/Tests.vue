@@ -3,6 +3,9 @@ import { computed, ref } from 'vue'
 import { useJiraStore } from '@/stores/jira'
 import { useTestsStore, type StepResult } from '@/stores/tests'
 import Icon from '../../../Icon.vue'
+import Recette from './Recette.vue'
+
+const view = ref<'lots' | 'manuel'>('lots')
 
 const tests = useTestsStore()
 const jira = useJiraStore()
@@ -23,15 +26,20 @@ const pct = (n: number) => (n / total.value) * 100 + '%'
 <template>
   <div class="tm">
     <header>
-      <Icon name="flask" :size="18" /><b>Gestion des tests</b><span class="dim">· Campagne « Recette sprint 12 »</span>
+      <Icon name="flask" :size="18" /><b>Gestion des tests</b>
+      <nav class="views">
+        <button :class="{ on: view === 'lots' }" @click="view = 'lots'">Recette des lots (PHP)</button>
+        <button :class="{ on: view === 'manuel' }" @click="view = 'manuel'">Campagne manuelle IHM</button>
+      </nav>
     </header>
-    <div class="summary">
+    <Recette v-if="view === 'lots'" />
+    <div v-if="view === 'manuel'" class="summary">
       <div class="progress">
         <i v-for="s in (['pass', 'fail', 'blocked', 'todo'] as const)" :key="s" :style="{ width: pct(tests.summary[s]), background: RESULT[s].color }" />
       </div>
       <span v-for="s in (['pass', 'fail', 'blocked', 'todo'] as const)" :key="s" class="leg"><i :style="{ background: RESULT[s].color }" />{{ RESULT[s].label }} : {{ tests.summary[s] }}</span>
     </div>
-    <div class="main">
+    <div v-if="view === 'manuel'" class="main">
       <aside class="list">
         <div class="lh">Cas de test ({{ total }})</div>
         <div v-for="c in tests.cases" :key="c.key" class="case" :class="{ on: c.key === currentKey }" @click="currentKey = c.key">
@@ -103,6 +111,24 @@ header {
 }
 .dim {
   opacity: 0.75;
+}
+.views {
+  margin-left: 18px;
+  display: flex;
+  gap: 4px;
+}
+.views button {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: none;
+  color: #fff;
+  font: inherit;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.views button.on {
+  background: #fff;
+  color: #5f3dc4;
+  font-weight: 700;
 }
 .summary {
   display: flex;

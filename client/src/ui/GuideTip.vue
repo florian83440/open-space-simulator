@@ -1,15 +1,29 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getPcApp } from '@/data/workstation'
-import { isTyping } from '@/game/input'
 import { guideFor } from '@/logic/guide'
 import { isComplete } from '@/logic/tasks'
 import { useGameStore } from '@/stores/game'
+import { useProjectStore } from '@/stores/project'
 import { useTasksStore } from '@/stores/tasks'
 
 const game = useGameStore()
 const tasks = useTasksStore()
+const project = useProjectStore()
 const open = ref(false)
+
+const SHORTCUTS = [
+  ['ZQSD', 'se déplacer'],
+  ['Maj', 'courir'],
+  ['Souris / A E', 'regarder'],
+  ['G', 'interagir · parler · se lever'],
+  ['1–6', 'barre rapide'],
+  ['I', 'sac'],
+  ['T', 'téléphone'],
+  ['H', 'chat'],
+  ['M', 'couper le son'],
+  ['F1', 'que faire ?'],
+] as const
 
 const guide = computed(() => {
   const t = tasks.task
@@ -27,15 +41,17 @@ const guide = computed(() => {
     task: t ? { kind: t.kind, tuto: !!t.tuto, multi: t.kind === 'choisir' && t.answers.length > 1 } : null,
     complete: !!t && !!p.answer && isComplete(t, p.answer),
     validated: !!p.result,
+    todo: (() => {
+      const next = project.todoFor(game.roleId)[0]
+      return next ? { text: next.text, app: next.app, appName: getPcApp(next.app)?.nom ?? next.app } : null
+    })(),
   })
 })
 
-// T (hors saisie et hors UI) ou F1 : ouvrir / fermer l'aide.
+// F1 : ouvrir / fermer l'aide (T est la touche du téléphone).
 function onKey(e: KeyboardEvent) {
   if (e.key === 'F1') {
     e.preventDefault()
-    open.value = !open.value
-  } else if (e.key.toLowerCase() === 't' && !isTyping() && !game.uiOpen) {
     open.value = !open.value
   }
 }
@@ -44,13 +60,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <div class="guide" :class="{ open }">
-    <button class="pill" :title="open ? 'Masquer l’aide (T ou F1)' : 'Que faire ? (T ou F1)'" @click="open = !open">
+  <div class="guide">
+    <button class="apanel row pill" :title="open ? 'Masquer l’aide (F1)' : 'Que faire ? (F1)'" @click="open = !open">
       <span class="q">?</span>
       <span class="obj">{{ guide.objectif }}</span>
-      <span class="kbd">{{ open ? '▲' : 'T' }}</span>
+      <span class="akbd">{{ open ? '▲' : 'F1' }}</span>
     </button>
-    <div v-if="open" class="bubble">
+    <div v-if="open" class="col bubble">
       <p class="action">{{ guide.action }}</p>
       <ol>
         <li v-for="(s, i) in guide.etapes" :key="i" :class="{ done: s.done, cur: s.current }">
@@ -58,6 +74,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </li>
       </ol>
       <p class="tip"><b>Où trouver l’info ?</b> {{ guide.astuce }}</p>
+      <div class="keys">
+        <span v-for="[k, l] in SHORTCUTS" :key="k"><span class="akbd">{{ k }}</span> {{ l }}</span>
+      </div>
       <p class="foot">Le guide t’indique quoi faire et où cliquer, jamais la réponse.</p>
     </div>
   </div>
@@ -65,130 +84,104 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <style scoped>
 .guide {
-  position: fixed;
-  top: 6px;
+  position: absolute;
+  top: 24px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
-  pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: min(560px, 92vw);
-  cursor: auto;
+  max-width: 560px;
 }
 .pill {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 5px 8px 5px 6px;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.74rem;
+  gap: 10px;
+  padding: 6px 10px 6px 6px;
+  color: var(--ath-text);
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 .pill:hover {
-  border-color: var(--accent);
+  border-color: var(--ath-accent);
 }
 .q {
-  width: 20px;
-  height: 20px;
-  border-radius: 3px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  width: 22px;
+  height: 22px;
+  flex: none;
+  background: var(--ath-accent);
+  color: var(--ath-ink);
   display: grid;
   place-items: center;
-  font-weight: 800;
+  font-weight: 700;
 }
 .obj {
   font-weight: 600;
 }
-.kbd {
-  font-size: 0.6rem;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  padding: 0 5px;
-}
 .bubble {
-  position: relative;
-  margin-top: 8px;
-  background: var(--panel);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  padding: 11px 13px;
-  font-size: 0.74rem;
+  margin-top: 10px;
+  width: 520px;
+  background: var(--ath-panel-strong);
+  border: 2px solid var(--ath-accent);
+  box-shadow: var(--ath-shadow);
+  padding: 12px 14px;
   line-height: 1.5;
-  color: var(--text);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  width: min(520px, 92vw);
-}
-.bubble::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  background: var(--panel);
-  border-left: 1px solid var(--accent);
-  border-top: 1px solid var(--accent);
-  transform: translateX(-50%) rotate(45deg);
+  gap: 8px;
+  pointer-events: auto;
+  cursor: auto;
 }
 .action {
-  font-size: 0.8rem;
-  margin-bottom: 8px;
+  font-size: 14px;
 }
 ol {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  margin-bottom: 8px;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
 }
 li {
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: var(--muted);
+  gap: 8px;
+  color: var(--ath-muted);
 }
 li.done {
-  color: #9fd8d1;
+  color: var(--ath-ok);
 }
 li.cur {
-  color: var(--text);
+  color: var(--ath-text);
   font-weight: 700;
 }
 .mark {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   flex: none;
-  border-radius: 3px;
-  border: 1px solid var(--border);
+  border: 2px solid var(--ath-border);
   display: grid;
   place-items: center;
-  font-size: 0.62rem;
+  font-size: 10px;
 }
 li.done .mark {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ath-ok);
+  border-color: var(--ath-ok);
+  color: var(--ath-ink);
 }
 li.cur .mark {
-  border-color: var(--accent);
+  border-color: var(--ath-accent);
 }
 .tip {
-  background: var(--panel-2);
-  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.05);
   padding: 6px 8px;
-  margin-bottom: 6px;
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+  color: var(--ath-muted);
 }
 .foot {
-  font-size: 0.64rem;
-  color: var(--muted);
+  font-size: 11px;
+  color: var(--ath-dim);
 }
 </style>

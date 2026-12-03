@@ -29,15 +29,12 @@ export interface CalendarEvent {
   organizer: RoleId
 }
 
-const ALL: RoleId[] = ['ba', 'po', 'sm', 'dev', 'qa', 'devops', 'admin', 'cyber']
 const DEV_TEAM: RoleId[] = ['po', 'sm', 'dev', 'qa', 'devops']
 let seq = 100
 
+// Pas de daily dans l'agenda de départ : c'est au Scrum Master de le planifier (Outlook › Calendrier,
+// type « Daily stand-up »). Les invités sont alors connectés d'office à l'heure dite.
 const seed = (): CalendarEvent[] => [
-  ...[0, 1, 2, 3, 4].map((day) => ({
-    id: `daily-${day}`, title: 'Daily stand-up', type: 'daily' as const, day, start: 9 * 60 + 30, duration: 15,
-    room: ROOMS[0], attendees: ALL, organizer: 'sm' as const,
-  })),
   { id: 'e1', title: 'Sprint planning — sprint 12', type: 'planning', day: 0, start: 10 * 60, duration: 120, room: ROOMS[0], attendees: DEV_TEAM, organizer: 'sm' },
   { id: 'e2', title: 'Atelier de cadrage TechShop', type: 'cadrage', day: 1, start: 14 * 60, duration: 90, room: ROOMS[1], attendees: ['ba', 'po'], organizer: 'ba' },
   { id: 'e6', title: 'Go / no-go mise en production', type: 'autre', day: 3, start: 14 * 60, duration: 30, room: ROOMS[1], attendees: ['po', 'qa', 'devops', 'admin'], organizer: 'devops' },

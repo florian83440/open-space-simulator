@@ -2,12 +2,16 @@
 import { nextTick, ref } from 'vue'
 import { REPO_NAME } from '@/data/apps/repo'
 import { personForRole } from '@/data/people'
-import { runCartTestsIsolated } from '@/logic/cartTests'
+import { phpunitReport } from '@/logic/phpunit'
+import { lint, runSnippet } from '@/php/harness'
+import { getPhp } from '@/php/active'
 import { useCodeStore } from '@/stores/code'
 import { useGameStore } from '@/stores/game'
+import { useProjectStore } from '@/stores/project'
 
 const code = useCodeStore()
 const game = useGameStore()
+const project = useProjectStore()
 
 interface Line {
   text: string
@@ -25,28 +29,56 @@ const field = ref<HTMLInputElement>()
 const print = (text: string, cls?: string) => lines.value.push({ text, cls })
 const scroll = () => nextTick(() => box.value && (box.value.scrollTop = box.value.scrollHeight))
 
-async function npmTest() {
-  print('')
-  print(`> ${REPO_NAME}@1.11.0 test`)
-  print('> vitest run')
-  print('')
+/** Comme un vrai terminal, on travaille sur les fichiers enregistrés (pas les brouillons). */
+function unsavedWarning() {
+  const n = Object.keys(code.dirty).length
+  if (n) print(` (${n} fichier${n > 1 ? 's' : ''} non enregistré${n > 1 ? 's' : ''} : Ctrl+S pour enregistrer)`, 'warn')
+}
+
+async function busyDo<T>(fn: () => Promise<T>): Promise<T> {
   busy.value = true
-  const results = await runCartTestsIsolated(code.content('src/cart.js'))
-  busy.value = false
-  const failed = results.filter((r) => !r.ok)
-  print(` ${failed.length ? 'FAIL' : 'PASS'}  tests/cart.test.js`, failed.length ? 'err' : 'ok')
-  for (const r of results) print(`   ${r.ok ? '✓' : '×'} ${r.name}`, r.ok ? 'ok' : 'err')
-  for (const r of failed) {
-    print('')
-    print(` FAIL  ${r.name}`, 'err')
-    print(` ${r.message}`, 'err')
+  try {
+    return await fn()
+  } finally {
+    busy.value = false
   }
-  print('')
-  print(
-    ` Tests  ${failed.length ? `${failed.length} failed | ` : ''}${results.length - failed.length} passed (${results.length})`,
-    failed.length ? 'err' : 'ok',
-  )
-  if (Object.keys(code.dirty).includes('src/cart.js')) print(' (src/cart.js non enregistré : Ctrl+S pour enregistrer)', 'dim')
+}
+
+async function composerTest() {
+  print('> phpunit tests', 'dim')
+  const runs = await busyDo(() => project.runRecettes(code.files))
+  for (const l of phpunitReport(runs).lines) print(l.text, l.cls)
+  unsavedWarning()
+}
+
+const unquote = (s: string) => s.replace(/^(["'])([\s\S]*)\1$/, '$2')
+const norm = (f: string) => f.replace(/^\.\//, '').replace(/\\/g, '/')
+
+async function php(rest: string) {
+  if (rest === '-v' || rest === '--version') {
+    print('PHP 8.3.37 (cli) (NTS)')
+    print('Copyright (c) The PHP Group')
+    return
+  }
+  if (rest.startsWith('-l')) {
+    const f = norm(rest.slice(2).trim())
+    if (!(f in code.files)) return print(`Could not open input file: ${f}`, 'err')
+    const err = await busyDo(() => lint(getPhp(), code.files, f))
+    print(err ? `PHP ${err} in ${f}` : `No syntax errors detected in ${f}`, err ? 'err' : 'ok')
+    unsavedWarning()
+    return
+  }
+  let snippet: string
+  if (rest.startsWith('-r')) snippet = unquote(rest.slice(2).trim())
+  else if (rest) {
+    const f = norm(rest)
+    if (!(f in code.files)) return print(`Could not open input file: ${f}`, 'err')
+    snippet = `require_once ${JSON.stringify(f)};`
+  } else return print('Usage : php -r "<code>" | php -l <fichier> | php <fichier>', 'err')
+  const r = await busyDo(() => runSnippet(getPhp(), code.files, snippet))
+  for (const l of r.output.replace(/\n$/, '').split('\n')) if (r.output) print(l)
+  if (r.error) print(`PHP ${r.error}`, 'err')
+  unsavedWarning()
 }
 
 async function run(raw: string) {
@@ -59,7 +91,8 @@ async function run(raw: string) {
     case '':
       break
     case 'help':
-      print('Commandes : ls, cat <fichier>, pwd, whoami, git status, git log, npm test, clear')
+      print('Commandes : ls, cat <fichier>, pwd, whoami, git status, git log, clear')
+      print('PHP : php -v, php -l <fichier>, php -r "<code>", php <fichier>, composer test')
       break
     case 'clear':
     case 'cls':
@@ -98,9 +131,19 @@ async function run(raw: string) {
         })
       } else print('Utilisez le panneau « Contrôle de code source » pour valider. Commandes : git status, git log')
       break
+    case 'composer':
+      if (args[0] === 'test' || (args[0] === 'run' && args[1] === 'test')) await composerTest()
+      else if (args[0] === 'install') print('Nothing to install, update or remove', 'dim')
+      else print(`composer ${args.join(' ')} : commande non disponible sur ce poste (essayez composer test)`, 'err')
+      break
+    case 'phpunit':
+      await composerTest()
+      break
+    case 'php':
+      await php(cmd.slice(3).trim())
+      break
     case 'npm':
-      if (args[0] === 'test' || (args[0] === 'run' && args[1] === 'test')) await npmTest()
-      else print(`npm ${args.join(' ')} : commande non disponible dans ce poste (essayez npm test)`, 'err')
+      print('Ce dépôt est un projet PHP : utilisez composer test.', 'err')
       break
     default:
       print(`${name} : le terme « ${name} » n'est pas reconnu comme nom de commande.`, 'err')

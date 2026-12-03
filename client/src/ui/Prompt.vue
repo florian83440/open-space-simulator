@@ -1,18 +1,27 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useGameStore } from '@/stores/game'
+import { useInventoryStore } from '@/stores/inventory'
 
 const game = useGameStore()
+const inv = useInventoryStore()
+
+/** Touche du portable dans la barre rapide (le joueur peut l'avoir déplacé). */
+const laptopKey = computed(() => {
+  const i = inv.hotbar.indexOf('laptop')
+  return i >= 0 ? String(i + 1) : null
+})
 </script>
 
 <template>
-  <div v-if="game.seat && !game.uiOpen" class="prompt">
-    Assis — {{ game.seat.place }}
-    <span class="sep" /><span class="key">1</span>{{ game.seat.kind === 'desk' ? 'poste' : 'portable' }}
-    <span class="sep" /><span class="key">2</span>téléphone
-    <span class="sep" /><span class="key">G</span>se lever
+  <div v-if="game.seat && !game.uiOpen" class="apanel row prompt">
+    <span>Assis · <strong>{{ game.seat.place }}</strong></span>
+    <template v-if="game.seat.kind !== 'desk' && laptopKey"><span class="key">{{ laptopKey }}</span>portable</template>
+    <span class="key">T</span>téléphone
+    <span class="key">G</span>se lever
   </div>
-  <div v-else-if="game.prompt.label && !game.uiOpen" class="prompt" :class="{ off: !game.prompt.can }">
-    <span v-if="game.prompt.can" class="key">G</span>{{ game.prompt.label }}
+  <div v-else-if="game.prompt.label && !game.uiOpen" class="apanel row prompt" :class="{ off: !game.prompt.can }">
+    <span v-if="game.prompt.can" class="key">G</span><span>{{ game.prompt.label }}</span>
   </div>
 </template>
 
@@ -20,30 +29,29 @@ const game = useGameStore()
 .prompt {
   position: absolute;
   left: 50%;
-  top: calc(50% + 64px);
+  top: calc(50% + 30px);
   transform: translateX(-50%);
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 9px 16px;
-  font-size: 0.84rem;
-  pointer-events: none;
+  gap: 10px;
+  padding: 8px 14px 8px 8px;
   white-space: nowrap;
+  pointer-events: none;
 }
 .prompt.off {
-  opacity: 0.62;
+  padding-left: 14px;
+  color: var(--ath-muted);
 }
 .key {
-  font-weight: 800;
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-radius: 3px;
-  padding: 1px 9px;
-  margin-right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  background: var(--ath-accent);
+  color: var(--ath-ink);
+  font-weight: 700;
 }
-.sep {
-  display: inline-block;
-  width: 14px;
+.key:not(:first-child) {
+  margin-left: 6px;
 }
 </style>

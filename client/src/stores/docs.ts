@@ -55,5 +55,12 @@ export const useDocsStore = defineStore('docs', () => {
     return page
   }
 
-  return { pages, find, save, create }
+  /** Crée ou remplace une page générée par le jeu (spec publiée par le BA). */
+  function upsert(page: DocPage) {
+    const p = find(page.id)
+    if (p) Object.assign(p, page)
+    else pages.value.push({ ...page })
+  }
+
+  return { pages, find, save, create, upsert }
 })

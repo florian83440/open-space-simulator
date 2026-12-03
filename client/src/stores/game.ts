@@ -37,6 +37,8 @@ export const useGameStore = defineStore('game', () => {
   const seat = ref<{ kind: SeatKindName; place: string } | null>(null)
   const device = ref<Device>('pc')
   const phoneOpen = ref(false)
+  /** Sac (inventaire complet) ouvert. */
+  const inventoryOpen = ref(false)
   const toasts = ref<Toast[]>([])
   const hasServerAccess = computed(() => SERVER_ACCESS.includes(roleId.value))
 
@@ -50,7 +52,7 @@ export const useGameStore = defineStore('game', () => {
   /** Équipement de la baie réseau ouvert (console du switch, interface du pare-feu). */
   const equipment = ref<'switch' | 'firewall' | null>(null)
   /** Une UI capte les entrées : pas de déplacement, pas de raccourcis, pas de pointer lock. */
-  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value || dailyOpen.value || !!equipment.value)
+  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value || inventoryOpen.value || dailyOpen.value || !!equipment.value)
 
   function selectRole(id: RoleId) {
     roleId.value = id
@@ -78,6 +80,9 @@ export const useGameStore = defineStore('game', () => {
   function closePhone() {
     phoneOpen.value = false
   }
+  function toggleInventory(open = !inventoryOpen.value) {
+    inventoryOpen.value = open
+  }
   /** Notification éphémère en haut à droite. */
   function toast(text: string, icon: IconName = 'info') {
     const id = ++toastSeq
@@ -101,7 +106,7 @@ export const useGameStore = defineStore('game', () => {
 
   return {
     loaded, roleId, role, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen, dailyOpen, equipment,
-    seat, device, phoneOpen, toasts, hasServerAccess,
-    selectRole, addPoints, setPrompt, openPC, openLaptop, closePC, openApp, openChat, closeChat, openPhone, closePhone, toast,
+    seat, device, phoneOpen, inventoryOpen, toasts, hasServerAccess,
+    selectRole, addPoints, setPrompt, openPC, openLaptop, closePC, openApp, openChat, closeChat, openPhone, closePhone, toggleInventory, toast,
   }
 })

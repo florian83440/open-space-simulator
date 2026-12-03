@@ -69,7 +69,7 @@ shared/    # types partagés client/serveur (rôles, état, events)
 Les applis du poste imitent les vrais outils (sans marque ni logo officiels) : **Outlook** (courrier +
 calendrier semaine de travail, réunions avec salles), **Jira** (tableau Scrum glisser-déposer, backlog,
 fiche ticket), **Confluence** (arbre de pages, édition), **VS Code** (explorateur, recherche, git, éditeur
-coloré, terminal ; `npm test` exécute vraiment `src/cart.js` dans un Worker), **Tests** (campagne de
+coloré, terminal PHP : `php -r`, `php -l`, `composer test` exécutés en vrai PHP 8.3 WebAssembly), **Tests** (campagne de
 recette), **GLPI** (tickets, suivis), **Supervision** et **SIEM** (flux déterministes à graine,
 `logic/monitoring.ts` / `logic/securityEvents.ts`). Données : `data/apps/*`, `data/people.ts`, stores
 dédiés (`mail`, `calendar`, `jira`, `docs`, `code`, `tests`, `glpi`, `clock`).
@@ -86,8 +86,10 @@ par `game.openApp`) — un PO n'a pas le code :
 | Admin | Mon poste, Outlook, GLPI, Supervision, Confluence |
 | Cyber | Mon poste, Outlook, SIEM, GLPI, Supervision |
 
-Les mini-jeux détaillés par rôle viendront ensuite dans ces outils (ex. bug TS-44 déjà présent dans le
-dépôt du Dev). Les fenêtres du poste sont **carrées façon Windows** (réduire / agrandir / fermer).
+Tous les rôles ont aussi le **Guide du métier** (`ui/pc/apps/guide/Guide.vue`, contenu `data/guides.ts`) : le
+métier, les étapes du projet, l'usage de chaque outil du rôle, avec qui travailler, les pièges et un glossaire.
+On peut aussi y lire le guide des autres rôles. Comme le guide F1, il explique la forme, **jamais les réponses**.
+Le travail réel de chaque rôle passe par ces outils (voir « Projet d'équipe en PHP » plus bas). Les fenêtres du poste sont **carrées façon Windows** (réduire / agrandir / fermer).
 
 ## Tâches par rôle et guide (décision du 03/12/2026, cf. `docs/parcours-roles.md`)
 
@@ -97,12 +99,28 @@ dépôt du Dev). Les fenêtres du poste sont **carrées façon Windows** (rédui
 - **Banques** `data/tasks/<rôle>.ts` : une ligne par tâche via `bank(role)` (`build.ts`). 2 tâches
   **tuto** + ≥ 8 tâches par rôle, toutes ancrées au projet du lobby (`PROJECT`, TechShop). Les anciennes
   banques PO (`data/quests/po.ts`) sont converties en tâches. Objectif ~100 par rôle.
-- **« Mon poste »** (`ui/pc/apps/work/`) : présentation du rôle (place dans la chaîne, outils) →
-  tuto (aide sur la **forme** uniquement) → tâches du jour. Progression gardée **par rôle**
+- **« Mon poste »** (`ui/pc/apps/work/`) : présentation du rôle → onglets « Mon travail » (projet),
+  « Projet de l'équipe » et « Entraînement » (ces tâches, facultatives, aide sur la **forme** uniquement). Progression gardée **par rôle**
   (`stores/tasks.ts`) pour la rotation des rôles.
 - **Guide « Que faire ? »** (`ui/GuideTip.vue`, logique `logic/guide.ts`) : infobulle en haut de
-  l'écran (touche **T** ou **F1**, ou clic) avec l'objectif du moment, les étapes et où trouver l'info.
-  Il dit quoi faire et où cliquer, **jamais la réponse**. Le sélecteur de rôle (test) est en haut à droite.
+  l'écran (touche **F1** ou clic) avec l'objectif du moment, les étapes, où trouver l'info et les
+  touches. Il dit quoi faire et où cliquer, **jamais la réponse**. Le sélecteur de rôle (test) est
+  sous le panneau équipe.
+
+## ATH (décision du 03/12/2026, cf. `docs/ATH_specs.md` + `docs/ATH_maquette.html`)
+
+- Style carré / rétro : tokens `--ath-*` dans `styles/ath.css` (accent ambre `#F5B83D`, bordures 2 px,
+  ombre dure), polices IBM Plex Mono + Chakra Petch embarquées (`@fontsource`). Le bureau Windows du
+  poste garde son thème (`theme.css`).
+- `ui/Hud.vue` : calque maquetté en **1600×900** mis à l'échelle de la fenêtre, panneaux ancrés aux coins.
+  Haut-gauche `RoleCard` (niveau/XP = points de tâches du rôle, tâches du rôle : intro, tuto, réunions,
+  objectif du jour) ; haut-droite `TeamPanel` (horloge, sprint, énergie/stress, équipe avec statut) ;
+  bas-gauche `TaskTracker` (tâche « Mon poste », tickets Jira/GLPI du rôle, info-bulle au survol) ;
+  bas-centre `Hotbar` 6 touches + `Inventory` (sac 18 cases, glisser vers la barre) ; bas-droite
+  `PhoneButton` + `Phone` (**téléphone façon Android** : accueil, Messages, Mail, Agenda).
+- Logique pure `logic/hud.ts` (niveaux, statut déterministe des collègues, énergie/stress) ; stores
+  `inventory.ts` et `vitals.ts`. Touches : **1–6** barre rapide, **I** sac, **T** téléphone, **G**
+  interagir (E reste la rotation caméra), Échap ferme sac et téléphone.
 
 ## Étage, places assises et inventaire (décision du 03/12/2026)
 
@@ -114,10 +132,10 @@ dépôt du Dev). Les fenêtres du poste sont **carrées façon Windows** (rédui
   murale à l'heure du jeu. Panneaux texte : `world/signs.ts` (canvas).
 - **Places assises génériques** (`world/seats.ts`, `SeatRegistry`) : `desk` ouvre le poste fixe ;
   `meeting` / `sofa` / `stool` / `booth` assoient sans UI. G ou un déplacement pour se lever.
-- **Inventaire** (`ui/Hotbar.vue`) : **1** portable (même bureau Windows, cadre portable, seulement
-  assis, posé en 3D devant soi ; le refermer ne lève pas), **2** téléphone (`ui/Phone.vue` : Mail,
-  Agenda du jour avec salles, Messages), badge passif. Notifications (`ui/Toasts.vue`) : nouveau mail,
-  rappel 5 min avant une réunion.
+- **Inventaire** (`ui/Hotbar.vue`, `stores/inventory.ts`, objets `data/items.ts`) : portable (même
+  bureau Windows, cadre portable, seulement assis, posé en 3D devant soi ; le refermer ne lève pas),
+  téléphone (`ui/Phone.vue`), badge (affiche ses accès), café (+25 énergie, recharge en s'asseyant à la
+  cafétéria). Notifications (`ui/Toasts.vue`) : nouveau mail, rappel 5 min avant une réunion.
 - **PNJ vivants** (`logic/npcs.ts`, pur et à graine ; rendu `game/npcs.ts`) : assis la plupart du temps, au plus
   2 debout à la fois ; ils vont de temps en temps au café, à la fontaine, à l'imprimante, au kanban, à la
   fenêtre ou voir un collègue, en suivant les allées (`NAV`, `NPC_SPOTS` dans `layout.ts`, chemins
@@ -191,8 +209,8 @@ circulation (BA→PO→Dev→QA→Admin), **V6** IA & events (appels d'offres, r
 - Outil **Pipelines** (`ui/pc/apps/pipelines/`, logique pure `logic/pipelines.ts`, store `pipelines`) :
   build → tests → qualité → déploiement recette → production (**manuelle, DevOps seulement**),
   environnements avec historique et retour arrière. Chaque commit VS Code sur `main` lance un pipeline
-  dont le job de tests **exécute vraiment** `tests/cart.test.js` sur le code commité (le bug TS-44 rend
-  le pipeline #409 rouge tant que le Dev ne l'a pas corrigé). Les Devs voient les pipelines mais ne
+  dont les jobs `lint-php` et `tests-recette` **exécutent vraiment** `php -l` et les recettes de la QA sur
+  le code commité (le bug TS-44 de `src/Panier.php` rend le pipeline #409 rouge tant que le Dev ne l'a pas corrigé). Les Devs voient les pipelines mais ne
   déploient pas en production.
 
 ## Temps de jeu et daily (décision du 03/12/2026)
@@ -224,3 +242,67 @@ circulation (BA→PO→Dev→QA→Admin), **V6** IA & events (appels d'offres, r
   points ajoutés à ceux du rôle (`stores/network.ts`). Exemples : raccorder des postes, VLAN imprimantes,
   isoler un poste infecté (le brassage ne suit pas la doc), borne Wi-Fi en trunk, débloquer le
   télétravail par VPN, moindre privilège.
+
+## Projet d'équipe en PHP (décision du 03/12/2026)
+
+Le cœur du jeu n'est plus une série de tâches par jour : **l'équipe réalise un projet commun**, l'API
+PHP de TechShop (dépôt `techshop-api`), découpé en **lots**. Chaque rôle est **indispensable** : il est le
+seul à faire avancer son étape. **Pas d'objectif du jour** : chaque équipe avance à son rythme, les points
+montent avec l'avancement réel.
+
+- **Chaîne d'un lot** (`logic/project.ts`, pur ; état `stores/project.ts`, actions nommées portables
+  serveur) : `besoin` (mail du client au BA et au PO) → `spec` (BA) → `pret` (PO : ticket Jira dans le
+  sprint + squelette PHP commité) → `valide` (QA) → `livre` (DevOps, prod conforme) ou `incident`.
+  Une demande du client arrive à chaque spec publiée (2 au départ ; TS-44 est déjà en cours).
+- **BA** (`work/SpecWorkshop.vue`) : trie les phrases du mail (règle / contexte / hors périmètre),
+  rapproche chaque règle de sa formulation testable (pool mélangé de toutes les formulations), chiffre
+  les exemples, publie → page Confluence `SPEC — …`. **Ce texte est ce que l'équipe construit** : une règle
+  ratée chez le BA devient un bug en production.
+- **PO** (`work/StoryWorkshop.vue`) : compose la story, coche les critères (règles de la spec + demandes
+  hors périmètre en pièges), estime, envoie au sprint.
+- **Dev** : écrit **à la main** la fonction PHP du lot dans VS Code (`php -r`, `php -l`, `composer test`).
+  Les lots se réutilisent (TS-63 appelle `totalAvecCode()` de TS-44 et `fraisDePort()` de TS-61) ; tout
+  `src/*.php` est chargé (autoload Composer).
+- **QA** (Tests › « Recette des lots », `tests/Recette.vue`) : tableau de cas entrées → attendu, écrit en
+  parallèle depuis la spec, généré en vrai PHPUnit (`tests/XxxTest.php`), joué sur main ; anomalie Jira
+  au Dev ou validation. La qualité de la recette est mesurée **sans la montrer** : cas conformes à la
+  référence × **mutants** détectés.
+- **DevOps** : met en production ; le client joue alors ses **tests d'acceptation cachés** sur le code
+  livré → `livre` (+ revenus continus `valeur` pts/min) ou `incident` (mail du client, bug Jira, −20).
+- **SM, Admin, Cyber** : en appui pour l'instant (texte dans « Mon travail ») ; leurs étapes projet
+  (revue sécurité du code, environnements/BDD, déblocage) sont la prochaine étape.
+- **Données** `data/project/lots.ts` : un lot = mail, règles + formulations + exemple chiffré, pièces de
+  story, contrat (fichier, signature), `reference`, `mutants`, `acceptance` (internes, jamais montrés).
+  `logic/project.test.ts` vérifie chaque lot **en vrai PHP** (référence verte, mutants tués, squelette rouge).
+- **PHP** : `php/harness.ts` (pur : script de test, `php -l`, `php -r`), `php/worker.ts` + `php/runner.ts`
+  (PHP 8.3 WebAssembly `@php-wasm/web-8-3` dans un Worker, délai max, chargé à la 1ʳᵉ utilisation),
+  `php/active.ts` (exécuteur injectable : `nodeRunner.ts` / `@php-wasm/node-8-3` dans Vitest, conteneur en
+  V4). Vite : n'exclure que `@php-wasm/web-8-3` du pré-bundling (universal dépend de modules CommonJS).
+- **Points** (`POINTS`) : spec ×20, story ×10, recette ×20 (× score), anomalie déclarée +3, livraison +40
+  (+20 si le code livré est celui recetté), correctif +15, incident −20, + revenus des lots en prod.
+
+## Immersion pédagogique (décision du 03/12/2026)
+
+Chaque élément d'immersion porte une information sur le métier ou le projet (rien de purement décoratif).
+
+- **Management visuel** (`game/world/wallboard.ts`, logique pure `logic/wallboard.ts`) : le **kanban** physique
+  recopie le sprint Jira (un post-it par ticket, rouge pour une anomalie de production) ; l'**écran mural** à
+  côté montre les lots et leur étape, le dernier pipeline, la version en production et les revenus. Bandeau
+  rouge si pipeline en échec, clignotant si **incident en production** (des PNJ viennent alors voir l'écran,
+  `NpcSim.gather`).
+- **Son** (Web Audio, tout synthétisé, aucun fichier) : `audio/context.ts` (débloqué au 1ᵉʳ clic, bus effets /
+  ambiance), `audio/sfx.ts` (notification, mail, réussite, échec, alarme, points, question),
+  `audio/reactions.ts` (sons branchés sur les stores), `audio/ambience.ts` (murmure, claviers, téléphones au
+  loin, ventilation de la salle serveurs ; mélange par zone, baissé devant un écran). Réglages `stores/audio.ts`
+  (gardés en localStorage), touche **M** pour couper.
+- **Collègues PNJ** (`data/colleagues.ts`) : 8 collègues d'autres équipes de TechCorp, un par poste PNJ. On
+  les vise et **G** pour parler : répliques de bons réflexes du métier ou commentaire de la situation
+  (incident, pipeline rouge, livraison) — jamais de réponse.
+- **Questions au poste** (`data/questions.ts` ≥ 8 par rôle, `logic/visits.ts`, `stores/colleagues.ts`,
+  `ui/colleagues/VisitDialog.vue`) : quand le joueur travaille à son poste fixe, un collègue vient de temps en
+  temps (à graine) avec une question du métier du joueur. **Impossible à passer** (Échap sans effet), une
+  seule réponse, +5 points (XP du rôle) si juste, **la bonne réponse n'est jamais affichée**.
+- **Accueil** (`logic/welcome.ts`, `stores/welcome.ts`, `game/manager.ts`, `ui/colleagues/WelcomeDialog.vue`) :
+  Claire Martin (directrice des projets) accueille le joueur dans le hall, l'emmène à l'écran mural et au
+  kanban, puis l'envoie s'installer (G pour avancer, « Passer l'accueil »). Ensuite elle reste à l'accueil.
+- **Plus tard** : interactions avec le client (appels) et attaques (hacker).

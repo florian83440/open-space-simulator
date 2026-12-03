@@ -21,6 +21,17 @@ export interface GuideInput {
   task: { kind: TaskKind; tuto: boolean; multi?: boolean } | null
   complete: boolean
   validated: boolean
+  /** Prochain travail du rôle sur le projet (null : rien en attente). */
+  todo?: { text: string; app: string; appName: string } | null
+}
+
+/** Comment faire avancer le projet dans l'outil du rôle (forme uniquement). */
+export const PROJECT_HELP: Partial<Record<RoleId, string>> = {
+  ba: 'Dans « Mon poste › Mon travail » : classe chaque phrase du mail, choisis la formulation de chaque règle, chiffre les exemples, puis publie la spec.',
+  po: 'Dans « Mon poste › Mon travail » : relis la spec, compose la story, coche les critères, estime, puis envoie-la dans le sprint.',
+  dev: 'Lis la story (Jira) et la spec (Confluence), écris la fonction dans le fichier du lot, Ctrl+S, essaie-la avec php -r dans le terminal, puis valide (commit) dans le panneau Git.',
+  qa: 'Dans Tests › Recette des lots : ajoute des cas (entrées → résultat attendu) d’après la spec, publie-les, exécute-les sur main, puis valide la recette ou déclare une anomalie.',
+  devops: 'Dans Pipelines : ouvre le dernier pipeline vert de main et déclenche le job manuel « deploy-production ».',
 }
 
 export interface GuideStep {
@@ -52,22 +63,28 @@ export const ROLE_TIP: Record<RoleId, string> = {
   ba: 'Les demandes du client arrivent dans Outlook ; les specs et le modèle de spécification sont dans Confluence.',
   po: 'Le backlog et le tableau du sprint sont dans Jira ; les specs du BA sont dans Confluence.',
   sm: 'L’emploi du temps de l’équipe est dans Outlook (Calendrier, vue Équipe) ; l’avancement est dans le tableau Jira.',
-  dev: 'Le code est dans VS Code (lance « npm test » dans le terminal) ; les tickets sont dans Jira.',
+  dev: 'Le code PHP est dans VS Code (terminal : php -r, composer test) ; les stories et anomalies dans Jira ; les règles dans la spec (Confluence).',
   qa: 'Les campagnes de test sont dans l’appli Tests ; les anomalies se déclarent dans Jira.',
   devops: 'Les pipelines CI/CD et les environnements (recette, production) sont dans Pipelines ; le code et sa config sont dans VS Code ; l’état des serveurs est dans Supervision.',
   admin: 'Les incidents et demandes sont dans GLPI ; l’état des serveurs est dans Supervision.',
+  support: 'Les tickets des utilisateurs sont dans GLPI ; les procédures (fiches) dans Confluence ; l’état des serveurs dans Supervision.',
   cyber: 'Les alertes de sécurité arrivent dans le SIEM ; les incidents se suivent dans GLPI.',
 }
 
 export function guideFor(s: GuideInput): Guide {
   const inWork = s.pcOpen && s.pcApp === 'work'
   const tutoFinished = s.tutoTotal > 0 && s.tutoDone >= s.tutoTotal
+  const project = s.todo !== undefined
   const etapesDef = [
     { t: 'S’installer à un poste libre (ou s’asseoir et ouvrir son portable)', done: s.pcOpen },
     { t: 'Ouvrir « Mon poste »', done: s.introSeen || inWork },
     { t: 'Lire la présentation de ton rôle', done: s.introSeen },
-    { t: `Faire les tâches tuto (${Math.min(s.tutoDone, s.tutoTotal)}/${s.tutoTotal})`, done: tutoFinished },
-    { t: 'Enchaîner les tâches du jour', done: false },
+    ...(project
+      ? [{ t: 'Faire ta part du projet (ton maillon de la chaîne)', done: false }]
+      : [
+          { t: `Faire les tâches tuto (${Math.min(s.tutoDone, s.tutoTotal)}/${s.tutoTotal})`, done: tutoFinished },
+          { t: 'Enchaîner les tâches du jour', done: false },
+        ]),
   ]
   const cur = etapesDef.findIndex((e) => !e.done)
   const etapes = etapesDef.map((e, i) => ({ ...e, current: i === cur }))
@@ -77,12 +94,23 @@ export function guideFor(s: GuideInput): Guide {
   if (!s.pcOpen) {
     objectif = s.seatedAt ? 'Ouvre ton portable' : 'Installe-toi à un poste'
     action = s.seatedAt
-      ? `Tu es assis (${s.seatedAt}) : appuie sur 1 pour ouvrir ton portable, 2 pour ton téléphone, G pour te lever.`
+      ? `Tu es assis (${s.seatedAt}) : appuie sur 1 pour ouvrir ton portable, T pour ton téléphone, G pour te lever.`
       : s.prompt.label === 'Poste occupé'
         ? 'Ce poste est déjà occupé : cherches-en un autre dont l’écran est libre.'
         : s.prompt.can
           ? 'Tu vises un poste libre : appuie sur G pour t’asseoir.'
           : 'Approche-toi d’un bureau, vise son écran avec le réticule (ZQSD pour marcher, souris pour regarder) puis appuie sur G. Tu peux aussi t’asseoir ailleurs et sortir ton portable (touche 1).'
+  } else if (s.introSeen && s.todo) {
+    // Travail du projet : on dit où aller et comment s'y prendre, jamais quoi répondre.
+    objectif = s.todo.text
+    action =
+      s.pcApp === s.todo.app
+        ? (PROJECT_HELP[s.role] ?? 'Fais avancer ce lot avec ton outil.')
+        : `Ouvre ${s.todo.appName} : bouton Bureau (en bas à gauche), puis son icône. ${PROJECT_HELP[s.role] ?? ''}`
+  } else if (s.introSeen && project && !(inWork && s.task && !s.validated)) {
+    objectif = 'Rien en attente pour ton rôle'
+    action =
+      'Regarde « Mon poste › Projet de l’équipe » : qui est bloqué ? Va en parler (chat H, téléphone T, ou de vive voix). En attendant, l’onglet « Entraînement » propose des exercices.'
   } else if (!inWork && (!s.introSeen || !s.task || !s.validated)) {
     objectif = 'Ouvre « Mon poste »'
     action = s.pcApp
@@ -93,7 +121,7 @@ export function guideFor(s: GuideInput): Guide {
     action = 'Clique sur le bouton Bureau (en bas à gauche) puis sur « Mon poste ».'
   } else if (!s.introSeen) {
     objectif = 'Découvre ton rôle'
-    action = 'Lis ta présentation, puis clique sur « Commencer le tuto ».'
+    action = 'Lis ta présentation, puis clique sur « C’est parti ».'
   } else if (!s.task) {
     objectif = 'Aucune tâche pour l’instant'
     action = 'Reviens plus tard : de nouvelles tâches arriveront.'

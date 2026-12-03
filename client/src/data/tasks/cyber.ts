@@ -22,7 +22,7 @@ export const CYBER_TASKS = [
     'Lequel de ces mails est une tentative d’hameçonnage ?',
     [
       '« securite@techc0rp-support.local » : « Votre mot de passe expire, cliquez ici sous 1 h »',
-      '« ines.moreau@techcorp.local » : « Rappel : daily à 9 h 30 en salle 1 »',
+      '« ines.moreau@techcorp.local » : « Rappel : réunion d’équipe à 14 h en salle 1 »',
       '« claire.martin@techcorp.local » : « Bienvenue dans l’équipe TechShop »',
       '« julie.roux@techcorp.local » : « Anomalie TS-44 sur le total TTC »',
     ],

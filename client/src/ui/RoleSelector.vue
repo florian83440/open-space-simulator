@@ -7,62 +7,56 @@ const game = useGameStore()
 
 <template>
   <!-- Outil de test : en partie, le rôle sera tiré au hasard par le serveur. -->
-  <div class="panel selector">
-    <div class="label">Rôle (test) — change pour voir la différence</div>
-    <div
-      v-for="r in ROLES"
-      :key="r.id"
-      class="chip"
-      :class="{ on: r.id === game.roleId }"
-      :style="{ '--c': r.color }"
-      @click="game.selectRole(r.id)"
-    >
-      <span class="swatch" :style="{ background: r.color }" />{{ r.court }}
+  <div class="apanel col selector">
+    <span class="alabel">Rôle (test)</span>
+    <div class="row chips">
+      <button
+        v-for="r in ROLES"
+        :key="r.id"
+        class="chip"
+        :class="{ on: r.id === game.roleId }"
+        :style="{ '--c': r.color }"
+        :title="r.nom"
+        @click="game.selectRole(r.id)"
+      >
+        <span class="swatch" />{{ r.court }}
+      </button>
     </div>
   </div>
 </template>
 
 <style scoped>
 .selector {
-  top: 0;
-  right: 0;
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-  justify-content: center;
-  max-width: 300px;
+  padding: 8px 10px;
+  gap: 6px;
   cursor: auto;
 }
-.label {
-  width: 100%;
-  text-align: center;
-  font-size: 0.56rem;
-  color: var(--muted);
-  margin-bottom: 2px;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
+.chips {
+  gap: 4px;
+  flex-wrap: wrap;
 }
 .chip {
   display: flex;
   align-items: center;
   gap: 5px;
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 3px 9px;
-  font-size: 0.67rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid transparent;
+  padding: 2px 7px;
+  font-size: 11px;
   font-weight: 600;
+  color: var(--ath-muted);
   cursor: pointer;
-  color: #c7c5c0;
+}
+.chip:hover {
+  color: var(--ath-text);
 }
 .chip.on {
   border-color: var(--c);
-  box-shadow: 0 0 0 2px var(--c) inset;
-  color: #fff;
+  color: var(--ath-text);
 }
 .swatch {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  background: var(--c);
 }
 </style>

@@ -1,133 +1,119 @@
-// Dépôt « techshop-front » ouvert dans VS Code. Le bug de TS-44 (remise appliquée deux fois)
-// est réellement présent dans src/cart.js : il servira au futur mini-jeu Dev.
+import { testFileSource, type QaCase } from '@/logic/project'
+import { LOTS } from '../project/lots'
 
-export const REPO_NAME = 'techshop-front'
+// Dépôt « techshop-api » (PHP 8.3) ouvert dans VS Code. Le bug de TS-44 (remise appliquée deux
+// fois) est réellement présent dans src/Panier.php : la recette de la QA (tests/PanierTest.php)
+// échoue tant que le Dev ne l'a pas corrigé. Les autres fichiers de src/ arrivent avec les lots.
+
+export const REPO_NAME = 'techshop-api'
+
+/** Cas de recette de TS-44 écrits par la QA avant l'arrivée des joueurs. */
+export const PANIER_SEED_CASES: QaCase[] = [
+  { id: 'seed-1', args: ['10x2', ''], expected: '24' },
+  { id: 'seed-2', args: ['10x2', 'PROMO10'], expected: '21.6' },
+]
+
+const remise = LOTS.find((l) => l.id === 'remise')!
 
 export const REPO_FILES: Record<string, string> = {
-  'package.json': `{
-  "name": "techshop-front",
-  "version": "1.11.0",
-  "private": true,
-  "scripts": {
-    "dev": "vite",
-    "test": "vitest run",
-    "build": "vite build"
-  },
-  "dependencies": {
-    "vue": "^3.5.0"
-  },
-  "devDependencies": {
-    "vite": "^6.0.0",
-    "vitest": "^3.0.0"
-  }
+  'composer.json': `{
+    "name": "techcorp/techshop-api",
+    "description": "API de la boutique en ligne TechShop",
+    "type": "project",
+    "require": {
+        "php": ">=8.3"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "files": ["src/*.php"]
+    },
+    "scripts": {
+        "test": "phpunit tests"
+    }
 }
 `,
-  'README.md': `# TechShop — front
+  'README.md': `# TechShop — API
 
-Boutique en ligne du client TechShop.
+Back-end PHP de la boutique en ligne du client TechShop.
 
-## Lancer le projet
+## Organisation
+
+- \`src/\` : une fonction métier par lot (un fichier par domaine). Tous les fichiers de \`src/\`
+  sont chargés automatiquement (autoload Composer) : une fonction d'un fichier peut appeler
+  celle d'un autre.
+- \`tests/\` : recettes écrites par la QA dans l'appli Tests (fichiers générés).
+
+## Commandes utiles (terminal)
 
 \`\`\`bash
-npm install
-npm run dev
+php -l src/Panier.php                       # vérifier la syntaxe
+php -r "var_dump(totalAvecCode([['prix' => 10, 'qte' => 2]], 'PROMO10'));"
+composer test                               # jouer toutes les recettes de la QA
 \`\`\`
 
-## Tests
-
-\`\`\`bash
-npm test
-\`\`\`
+Les règles de chaque lot sont dans la spec du BA (Confluence › Spécifications) ; le contrat
+(fichier, signature) est dans la story Jira.
 `,
-  'src/cart.js': `// Panier : calcul des totaux.
-const TVA = 0.2
+  'src/Panier.php': `<?php
+// TS-44 — Panier : calcul des totaux.
 
-export function subtotal(items) {
-  return items.reduce((sum, item) => sum + item.price * item.qty, 0)
+const TVA = 0.2;
+
+/**
+ * Somme HT des lignes du panier.
+ *
+ * @param array $lignes liste de ['prix' => prix HT, 'qte' => quantité]
+ */
+function sousTotal(array $lignes): float
+{
+    $total = 0;
+    foreach ($lignes as $ligne) {
+        $total += $ligne['prix'] * $ligne['qte'];
+    }
+    return $total;
 }
 
-export function applyDiscount(cart, code) {
-  if (code === 'PROMO10') {
-    cart.discount = 0.1
-    cart.items.forEach((item) => {
-      item.price = item.price * (1 - cart.discount)
-    })
-  }
-  return cart
+/**
+ * Applique un code promo au panier ['lignes' => [...], 'remise' => taux].
+ */
+function appliquerRemise(array $panier, string $code): array
+{
+    if ($code === 'PROMO10') {
+        $panier['remise'] = 0.1;
+        foreach ($panier['lignes'] as $i => $ligne) {
+            $panier['lignes'][$i]['prix'] = $ligne['prix'] * (1 - $panier['remise']);
+        }
+    }
+    return $panier;
 }
 
-export function totalTTC(cart) {
-  const ht = subtotal(cart.items) * (1 - (cart.discount || 0))
-  return Math.round(ht * (1 + TVA) * 100) / 100
-}
-`,
-  'src/api.js': `// Appels au back-end TechShop.
-const BASE_URL = '/api'
-
-export async function getProducts() {
-  const res = await fetch(\`\${BASE_URL}/products\`)
-  if (!res.ok) throw new Error('Impossible de charger les produits')
-  return res.json()
+function totalTtc(array $panier): float
+{
+    $ht = sousTotal($panier['lignes']) * (1 - ($panier['remise'] ?? 0));
+    return round($ht * (1 + TVA), 2);
 }
 
-export async function saveCart(userId, cart) {
-  return fetch(\`\${BASE_URL}/users/\${userId}/cart\`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(cart),
-  })
-}
-`,
-  'src/main.js': `import { createApp } from 'vue'
-import App from './App.vue'
-import './styles.css'
-
-createApp(App).mount('#app')
-`,
-  'src/styles.css': `:root {
-  --brand: #0c8599;
-  --text: #1b2430;
-}
-
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-  color: var(--text);
-}
-
-.btn-primary {
-  background: var(--brand);
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  padding: 8px 16px;
+/**
+ * Total TTC du panier après application éventuelle du code promo.
+ */
+function totalAvecCode(array $lignes, string $code): float
+{
+    return totalTtc(appliquerRemise(['lignes' => $lignes], $code));
 }
 `,
-  'tests/cart.test.js': `import { describe, it, expect } from 'vitest'
-import { applyDiscount, totalTTC } from '../src/cart.js'
-
-describe('panier', () => {
-  it('calcule le total TTC sans remise', () => {
-    const cart = { items: [{ price: 10, qty: 2 }] }
-    expect(totalTTC(cart)).toBe(24)
-  })
-
-  it('applique 10 % avec PROMO10', () => {
-    const cart = applyDiscount({ items: [{ price: 10, qty: 2 }] }, 'PROMO10')
-    expect(totalTTC(cart)).toBe(21.6)
-  })
-})
+  'tests/PanierTest.php': testFileSource(remise, PANIER_SEED_CASES, 'Julie Roux'),
+  'phpunit.xml': `<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="vendor/autoload.php" colors="true">
+    <testsuites>
+        <testsuite name="recette">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
 `,
-  'index.html': `<!doctype html>
-<html lang="fr">
-  <head>
-    <meta charset="UTF-8" />
-    <title>TechShop</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
-</html>
+  '.gitignore': `/vendor/
+.phpunit.result.cache
 `,
 }

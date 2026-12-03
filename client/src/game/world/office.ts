@@ -1,7 +1,6 @@
 import {
   Color3,
   Color4,
-  CreatePlane,
   DirectionalLight,
   HemisphericLight,
   ImageProcessingConfiguration,
@@ -20,7 +19,7 @@ const MULLION_STEP = 1.5
 
 /**
  * Enveloppe de l'étage : lumières, sols, murs pleins (nord, est avec la porte d'entrée), façades
- * vitrées (sud, ouest) sur une vue de ville, poteaux, faux plafond et luminaires.
+ * vitrées (sud, ouest) donnant sur la ville (exterior.ts), poteaux, faux plafond et luminaires.
  */
 export function buildOffice(b: Builder) {
   const { scene } = b
@@ -90,18 +89,6 @@ export function buildOffice(b: Builder) {
   }
   curtain(W, 0, -D / 2, true)
   curtain(24, -W / 2, -3, false)
-
-  // Vue sur la ville (texture non éclairée, loin derrière les vitres).
-  const city = texturedMat(b, 'skyline', { unlit: true })
-  const view = (x: number, z: number, rotY: number) => {
-    const p = noShadow(CreatePlane('city', { width: 220, height: 70 }, scene))
-    p.material = city
-    p.position.set(x, 4, z)
-    p.rotation.y = rotY
-    p.isPickable = false
-  }
-  view(0, -62, Math.PI)
-  view(-62, 0, -Math.PI / 2)
 
   // Poteaux porteurs habillés, avec plinthe.
   const concrete = b.mat('#e9e6e0', { specular: 0.05 })

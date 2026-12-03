@@ -1,3 +1,4 @@
+import { colleagueByShirt } from '@/data/colleagues'
 import { NpcSim, type NpcState } from '@/logic/npcs'
 import { seededRng } from '@/logic/random'
 import { animateSeated, createCharacter, poseWalk, randomLook, sitCharacter, type Character } from './player/avatar'
@@ -41,6 +42,13 @@ export class NpcCrowd {
       const c = createCharacter(b, randomLook(rng, s.npc))
       sitCharacter(c, s.chairX, s.chairZ, s.faceY, s.seatTop)
       const k = mobile.indexOf(s)
+      // Les collègues des postes se visent pour leur parler (G).
+      const colleague = s.kind === 'desk' ? colleagueByShirt(s.npc) : undefined
+      if (colleague)
+        for (const m of c.shirt) {
+          m.isPickable = true
+          m.metadata = { ...(m.metadata ?? {}), colleague: colleague.id }
+        }
       this.npcs.push({ c, seat: s, seed: i * 1.7, agent: k >= 0 ? k : null, shown: 'assis', phase: 0, walk: 0 })
     })
   }
@@ -88,6 +96,12 @@ export class NpcCrowd {
         }
       }
     }
+  }
+
+  /** Collègue du PNJ mobile n° `agent` (simulation). */
+  colleagueOf(agent: number): string | null {
+    const n = this.npcs.find((x) => x.agent === agent)
+    return n ? (colleagueByShirt(n.seat.npc)?.id ?? null) : null
   }
 
   /** Infos de débogage (dev) : état de chaque PNJ mobile. */

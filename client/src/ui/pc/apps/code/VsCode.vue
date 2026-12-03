@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { REPO_NAME } from '@/data/apps/repo'
 import { personForRole } from '@/data/people'
 import { useClockStore } from '@/stores/clock'
@@ -10,6 +10,7 @@ import { stamp } from '../common/format'
 import Editor from './Editor.vue'
 import Terminal from './Terminal.vue'
 import { languageOf } from './highlight'
+import { warmUpPhp } from '@/php/runner'
 
 const code = useCodeStore()
 const game = useGameStore()
@@ -19,6 +20,7 @@ const panel = ref<'explorer' | 'search' | 'git'>('explorer')
 const showTerminal = ref(true)
 const cursor = ref({ line: 1, col: 1 })
 const term = ref<InstanceType<typeof Terminal>>()
+onMounted(warmUpPhp)
 
 /** Arborescence à un niveau de dossier (suffisant pour ce dépôt). */
 const tree = computed(() => {
@@ -51,14 +53,14 @@ function commit() {
   if (code.commit(message.value, personForRole(game.roleId).name, stamp(clock.minutes))) message.value = ''
 }
 
-const LANG_LABEL: Record<string, string> = { js: 'JavaScript', json: 'JSON', css: 'CSS', md: 'Markdown', html: 'HTML' }
+const LANG_LABEL: Record<string, string> = { php: 'PHP', js: 'JavaScript', json: 'JSON', css: 'CSS', md: 'Markdown', html: 'HTML' }
 const fileColor = (p: string) =>
-  ({ js: '#e8d44d', json: '#cbcb41', css: '#42a5f5', md: '#519aba', html: '#e44d26' })[languageOf(p)] ?? '#ccc'
+  ({ php: '#8892bf', js: '#e8d44d', json: '#cbcb41', css: '#42a5f5', md: '#519aba', html: '#e44d26' })[languageOf(p)] ?? '#ccc'
 
 async function runTests() {
   showTerminal.value = true
   await nextTick()
-  void term.value?.run('npm test')
+  void term.value?.run('composer test')
 }
 </script>
 
@@ -75,7 +77,7 @@ async function runTests() {
         <button :class="{ on: panel === 'git' }" title="Contrôle de code source" @click="panel = 'git'">
           <Icon name="git" :size="22" /><span v-if="code.modified.length" class="badge">{{ code.modified.length }}</span>
         </button>
-        <button title="Exécuter les tests (npm test)" @click="runTests"><Icon name="play" :size="22" /></button>
+        <button title="Jouer les recettes de la QA (composer test)" @click="runTests"><Icon name="play" :size="22" /></button>
         <button disabled title="Extensions"><Icon name="blocks" :size="22" /></button>
       </nav>
 

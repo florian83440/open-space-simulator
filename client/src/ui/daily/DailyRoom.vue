@@ -40,6 +40,7 @@ const speaker = computed<RoleId>(() => daily.floor ?? 'sm')
 const lastSpeech = computed(() => [...daily.lines].reverse().find((l) => l.kind === 'parole' && l.role === speaker.value) ?? null)
 const myTurn = computed(() => daily.live && !daily.isSM && daily.floor === game.roleId)
 const timer = computed(() => `${Math.floor(daily.remaining / 60)}:${String(daily.remaining % 60).padStart(2, '0')}`)
+const dev = import.meta.env.DEV
 const notes = computed(() => daily.lines.filter((l) => l.kind === 'note'))
 
 function clickSeat(r: RoleId) {
@@ -66,6 +67,7 @@ watch(
       <span class="grow" />
       <span v-if="daily.live" class="live">● En direct</span>
       <span v-if="daily.live" class="timer" :class="{ low: daily.remaining <= 15 }">{{ timer }}</span>
+      <button v-if="dev" class="dev-leave" title="Développement uniquement" @click="daily.leave()">Quitter (dev)</button>
     </header>
 
     <div v-if="daily.live" class="body">
@@ -159,6 +161,19 @@ watch(
   padding: 10px 18px;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
+}
+.dev-leave {
+  background: transparent;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 4px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+.dev-leave:hover {
+  color: var(--text);
 }
 .grow {
   flex: 1;

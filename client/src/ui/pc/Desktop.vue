@@ -15,6 +15,7 @@ import Siem from './apps/siem/Siem.vue'
 import Supervision from './apps/supervision/Supervision.vue'
 import Tests from './apps/tests/Tests.vue'
 import Pipelines from './apps/pipelines/Pipelines.vue'
+import Guide from './apps/guide/Guide.vue'
 
 const APP_COMPONENTS: Record<PcAppId, Component> = {
   work: WorkApp,
@@ -27,6 +28,7 @@ const APP_COMPONENTS: Record<PcAppId, Component> = {
   glpi: Glpi,
   supervision: Supervision,
   siem: Siem,
+  guide: Guide,
 }
 
 const game = useGameStore()
@@ -77,8 +79,8 @@ const laptop = computed(() => game.device === 'laptop')
   cursor: auto;
 }
 .pc {
-  width: 90vw;
-  height: 90vh;
+  width: 98vw;
+  height: 98vh;
   min-width: 320px;
   background: #f3f5f9;
   color: #1b2430;
@@ -89,8 +91,8 @@ const laptop = computed(() => game.device === 'laptop')
   overflow: hidden;
 }
 .pc.laptop {
-  width: 86vw;
-  height: 82vh;
+  width: 96vw;
+  height: 94vh;
   border: 14px solid #1b1d21;
   border-bottom-width: 24px;
   border-radius: 12px 12px 3px 3px;
@@ -149,12 +151,19 @@ const laptop = computed(() => game.device === 'laptop')
   padding: 0;
   overflow: hidden;
 }
+/* Les icônes remplissent des colonnes de haut en bas, puis passent à la colonne suivante :
+   elles ne glissent jamais sous la barre des tâches, même sur le petit écran du portable. */
 .icons {
+  height: 100%;
+  box-sizing: border-box;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 104px;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  gap: 2px 4px;
   padding: 10px 5px;
+}
+.icons .shortcut {
+  width: 94px;
 }
 .shortcut {
   display: flex;

@@ -8,7 +8,20 @@ type Rule = [cls: string, re: RegExp]
 const JS_KEYWORDS =
   'import|from|export|default|const|let|var|function|return|if|else|for|while|of|in|new|async|await|throw|try|catch|typeof|class|extends|this|null|undefined|true|false'
 
+const PHP_KEYWORDS =
+  'function|return|if|else|elseif|foreach|for|while|as|new|throw|try|catch|const|use|final|class|extends|public|private|protected|static|array|float|int|string|bool|void|null|true|false|require_once|require|echo|match|fn|self'
+
 const RULES: Record<string, Rule[]> = {
+  php: [
+    ['com', /\/\/.*|#.*|\/\*[\s\S]*?\*\//y],
+    ['kw', /<\?php/y],
+    ['str', /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/y],
+    ['key', /\$[A-Za-z_]\w*/y],
+    ['kw', new RegExp(`\\b(?:${PHP_KEYWORDS})\\b`, 'y')],
+    ['num', /\b\d+(?:\.\d+)?\b/y],
+    ['fn', /\b[A-Za-z_]\w*(?=\s*\()/y],
+    ['id', /\b[A-Za-z_]\w*/y],
+  ],
   js: [
     ['com', /\/\/.*|\/\*[\s\S]*?\*\//y],
     ['str', /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/y],
@@ -43,7 +56,7 @@ const RULES: Record<string, Rule[]> = {
 
 export function languageOf(path: string): keyof typeof RULES {
   const ext = path.split('.').pop() ?? ''
-  return ({ js: 'js', ts: 'js', json: 'json', css: 'css', md: 'md', html: 'html' } as const)[ext as 'js'] ?? 'md'
+  return ({ php: 'php', js: 'js', ts: 'js', json: 'json', css: 'css', md: 'md', html: 'html', xml: 'html' } as const)[ext as 'js'] ?? 'md'
 }
 
 export function highlight(code: string, lang: string): string {

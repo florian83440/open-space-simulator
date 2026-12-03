@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ATH – Open Space Simulator (maquette de référence)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-scene:#2A2F36;
+  --panel:rgba(12,14,17,0.9);
+  --panel-strong:rgba(12,14,17,0.96);
+  --border:#3A414B;
+  --shadow:4px 4px 0 rgba(0,0,0,0.45);
+  --text:#E8EAED;
+  --muted:#9AA3AE;
+  --dim:#6B7480;
+  --accent:#F5B83D;
+  --ok:#4ADE80;
+  --info:#60A5FA;
+  --warn:#F97316;
+  --danger:#EF4444;
+  --violet:#C084FC;
+  --track:rgba(255,255,255,0.1);
+  --font-body:'IBM Plex Mono',ui-monospace,monospace;
+  --font-title:'Chakra Petch',sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#111;display:flex;justify-content:center;align-items:center;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+.screen{width:1600px;height:900px;position:relative;overflow:hidden;background:var(--bg-scene);font-family:var(--font-body);color:var(--text);font-size:13px}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:80px 80px}
+.scene-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-160px);font-family:var(--font-title);font-size:14px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase}
+.panel{background:var(--panel);border:2px solid var(--border);box-shadow:var(--shadow)}
+.label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.title{font-family:var(--font-title);font-weight:700}
+.bar{height:6px;background:var(--track);overflow:hidden}
+.bar>div{height:100%}
+.row{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.kbd{padding:2px 6px;background:rgba(255,255,255,.12);font-size:11px}
+
+/* Réticule + prompt */
+.crosshair{position:absolute;left:797px;top:447px;width:6px;height:6px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.prompt{position:absolute;left:50%;top:480px;transform:translateX(-50%);gap:10px;padding:8px 14px 8px 8px}
+.prompt .key{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;background:var(--accent);color:#14171C;font-weight:700}
+
+/* Haut gauche */
+#role{position:absolute;left:24px;top:24px;width:340px;gap:10px}
+.role-card{gap:14px;padding:14px}
+.role-avatar{width:52px;height:52px;background:var(--accent);color:#14171C;display:flex;align-items:center;justify-content:center;font-size:22px}
+.tasks{padding:12px 14px;gap:8px}
+.task{gap:10px}
+.task.done span.t{color:var(--dim)}
+
+/* Haut droite */
+#team{position:absolute;right:24px;top:24px;width:300px;gap:10px}
+.clock{justify-content:space-between;padding:12px 16px}
+.members{padding:12px 14px;gap:10px}
+.avatar{position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#14171C}
+.avatar .dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border:2px solid #14171C}
+
+/* Bas gauche : suivi */
+#tracker{position:absolute;left:24px;bottom:24px;width:360px;padding:14px;gap:10px}
+.track-item{position:relative;padding:10px 12px;background:rgba(255,255,255,.03);gap:6px}
+.track-item:hover{background:rgba(255,255,255,.08)}
+.tooltip{display:none;position:absolute;left:calc(100% + 14px);bottom:0;width:260px;padding:12px 14px;background:#14171C;border:2px solid var(--accent);box-shadow:4px 4px 0 rgba(0,0,0,.5);gap:6px;font-size:13px;z-index:5}
+.track-item:hover .tooltip{display:flex}
+
+/* Bas centre : hotbar */
+#hotbar{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);gap:8px;padding:8px}
+.slot{position:relative;width:60px;height:60px;background:rgba(255,255,255,.06);border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.slot.active{border-color:var(--accent)}
+.slot .k{position:absolute;left:5px;top:3px;font-size:10px;color:var(--muted)}
+.slot .q{position:absolute;right:5px;bottom:2px;font-size:10px;font-weight:700}
+.slot .g{font-family:var(--font-title);font-weight:700;font-size:16px}
+.slot .n{font-size:10px;color:#C9CED4}
+.btn{height:60px;padding:0 14px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:var(--text);display:flex;align-items:center;gap:8px;font-size:13px}
+.btn.on{background:rgba(245,184,61,.25)}
+
+/* Inventaire */
+#inventory{display:none;position:absolute;left:50%;bottom:116px;transform:translateX(-50%);width:520px;padding:16px;background:var(--panel-strong);border:2px solid var(--accent);box-shadow:var(--shadow);gap:12px}
+#inventory.open{display:flex}
+.inv-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.inv-cell{height:72px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+
+/* Téléphone */
+#phone-btn{position:absolute;right:24px;bottom:24px;width:64px;height:76px;flex-direction:column;justify-content:center;gap:4px;padding:0}
+.badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+#phone{display:none;position:absolute;right:104px;bottom:24px;width:280px;height:470px;padding:10px;border-radius:6px;background:#0B0D10;border:2px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#phone.open{display:block}
+.phone-screen{width:100%;height:100%;border-radius:2px;background:#1B1F25;overflow:hidden;display:flex;flex-direction:column}
+.tabs{display:flex;gap:6px;padding:0 14px 10px}
+.tab{flex:1;height:34px;border:none;background:#2E343D;color:var(--text);font-size:12px;font-weight:600}
+.tab.on{background:var(--accent);color:#14171C}
+.feed{flex:1;overflow:auto;padding:0 14px 14px;display:flex;flex-direction:column;gap:8px}
+.msg{padding:10px 12px;background:#262B33;display:flex;flex-direction:column;gap:3px}
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="grid"></div>
+  <div class="scene-label">[ Vue 3D du jeu ]</div>
+
+  <div class="crosshair"></div>
+  <div class="prompt panel row"><span class="key">E</span><span>Parler à <strong>Julie</strong> · Product Owner</span></div>
+
+  <!-- HAUT GAUCHE : rôle + tâches -->
+  <div id="role" class="col">
+    <div class="role-card panel row">
+      <div class="role-avatar title">TM</div>
+      <div class="col" style="flex:1;gap:4px">
+        <div class="label">Ton rôle · Niv. 4</div>
+        <div class="title" style="font-size:19px">Développeur Front</div>
+        <div class="row" style="gap:8px"><div class="bar" style="flex:1"><div style="width:62%;background:var(--accent)"></div></div><span style="font-size:11px;color:var(--muted)">620 / 1000 XP</span></div>
+      </div>
+    </div>
+    <div class="tasks panel col">
+      <div class="row" style="justify-content:space-between"><span class="label">Tâches du rôle</span><span style="font-size:12px;color:var(--muted)" id="role-count"></span></div>
+      <div id="role-tasks" class="col" style="gap:8px"></div>
+    </div>
+  </div>
+
+  <!-- HAUT DROITE : horloge + équipe -->
+  <div id="team" class="col">
+    <div class="clock panel row">
+      <div class="col" style="gap:2px"><span class="label">Mardi · Sprint 12</span><span class="title" style="font-size:26px">10:42</span></div>
+      <div class="col" style="align-items:flex-end;gap:4px">
+        <span style="font-size:11px;color:var(--muted)">Énergie</span><div class="bar" style="width:90px"><div style="width:45%;background:var(--info)"></div></div>
+        <span style="font-size:11px;color:var(--muted)">Stress</span><div class="bar" style="width:90px"><div style="width:70%;background:var(--warn)"></div></div>
+      </div>
+    </div>
+    <div class="members panel col"><span class="label">Équipe · <span id="team-count"></span> membres</span><div id="members" class="col" style="gap:10px"></div></div>
+  </div>
+
+  <!-- BAS GAUCHE : suivi de tâches -->
+  <div id="tracker" class="panel col">
+    <div class="row" style="justify-content:space-between"><span class="label">Suivi de tâches</span><span style="font-size:11px;color:var(--dim)">Survole pour le détail</span></div>
+    <div id="track-list" class="col" style="gap:10px"></div>
+  </div>
+
+  <!-- BAS CENTRE : hotbar -->
+  <div id="hotbar" class="panel row">
+    <div id="slots" class="row" style="gap:8px"></div>
+    <button class="btn" id="inv-btn" aria-label="Ouvrir l'inventaire">Sac <span class="kbd">I</span></button>
+  </div>
+
+  <div id="inventory" class="col">
+    <div class="row" style="justify-content:space-between"><span class="title" style="font-size:18px">Inventaire</span><span style="font-size:12px;color:var(--muted)" id="inv-count"></span></div>
+    <div class="inv-grid" id="inv-grid"></div>
+    <div style="font-size:12px;color:var(--muted)">Glisse un objet vers la barre rapide pour l'assigner à une touche 1–6.</div>
+  </div>
+
+  <!-- BAS DROITE : téléphone -->
+  <button id="phone-btn" class="panel row" aria-label="Ouvrir le téléphone" style="color:var(--text)">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="1"></rect><path d="M11 18h2"></path></svg>
+    <span style="font-size:11px">Tél · T</span>
+    <span class="badge" id="phone-badge">3</span>
+  </button>
+  <div id="phone">
+    <div class="phone-screen">
+      <div class="col" style="padding:18px 18px 10px;gap:2px"><span class="title" style="font-size:30px">10:42</span><span style="font-size:12px;color:var(--muted)">Mardi 3 décembre</span></div>
+      <div class="tabs" id="tabs"></div>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Données d'exemple (à brancher sur l'état du jeu) ===== */
+const DATA = {
+  roleTasks: [
+    { label: 'Daily meeting 9h30', meta: 'Fait', done: true },
+    { label: 'Revue de code de Karim', meta: 'Fait', done: true },
+    { label: 'Corriger le bug du login', meta: '11:30', done: false },
+    { label: 'Envoyer le rapport au manager', meta: '17:00', done: false }
+  ],
+  // status -> couleur : dispo=ok, reunion=info, concentre=warn, pause=violet, absent=dim
+  team: [
+    { ini: 'JU', name: 'Julie', role: 'Product Owner', status: 'dispo', bg: '#F5B83D' },
+    { ini: 'KA', name: 'Karim', role: 'Dev Back', status: 'reunion', bg: '#93C5FD' },
+    { ini: 'SO', name: 'Sophie', role: 'Designer', status: 'concentre', bg: '#FDBA74' },
+    { ini: 'MA', name: 'Marc', role: 'Manager', status: 'pause', bg: '#D8B4FE' },
+    { ini: 'LE', name: 'Léa', role: 'Stagiaire', status: 'absent', bg: '#9AA3AE' }
+  ],
+  tracker: [
+    { title: 'Bug du login', progress: 0.75, color: '#4ADE80', desc: 'Les utilisateurs sont déconnectés après 5 min. Trouve la cause dans le module auth.', from: 'Julie', due: '11:30', reward: '+120 XP' },
+    { title: 'Rapport hebdo', progress: 0.30, color: '#F5B83D', desc: 'Résume l’avancement du sprint et imprime-le pour la réunion de 17h.', from: 'Marc', due: '17:00', reward: '+80 XP · −10 stress' },
+    { title: 'Réparer l’imprimante', progress: 0, color: '#F97316', desc: 'Quête annexe : l’imprimante du 2e étage bourre encore. Il faut une clé.', from: 'Léa', due: 'Aujourd’hui', reward: '+40 XP · Badge' }
+  ],
+  items: {
+    coffee:  { glyph: 'CAF', name: 'Café', tint: '#F5B83D' },
+    laptop:  { glyph: 'PC', name: 'Laptop', tint: '#93C5FD' },
+    badge:   { glyph: 'BDG', name: 'Badge', tint: '#4ADE80' },
+    usb:     { glyph: 'USB', name: 'Clé USB', tint: '#C084FC' },
+    postit:  { glyph: 'PST', name: 'Post-it', tint: '#FDE047' },
+    report:  { glyph: 'DOC', name: 'Rapport', tint: '#E8EAED' },
+    key:     { glyph: 'CLÉ', name: 'Clé imprimante', tint: '#F97316' },
+    snack:   { glyph: 'SNK', name: 'Barre céréales', tint: '#FDBA74' },
+    headset: { glyph: 'CSQ', name: 'Casque audio', tint: '#60A5FA' }
+  },
+  hotbar: [ {id:'coffee',qty:3}, {id:'laptop'}, {id:'badge'}, {id:'usb',qty:2}, {id:'postit',qty:12}, null ],
+  bag: [ {id:'coffee',qty:3},{id:'laptop'},{id:'badge'},{id:'usb',qty:2},{id:'postit',qty:12},{id:'report'},{id:'key'},{id:'snack'},{id:'headset'} ],
+  bagSize: 18,
+  phone: {
+    msg: [
+      { from: 'Julie', time: '10:38', text: 'Tu peux passer à mon bureau pour le bug du login ?' },
+      { from: 'Karim', time: '10:15', text: 'Merci pour la revue, j’ai poussé les corrections.' },
+      { from: 'Marc', time: '09:50', text: 'N’oublie pas le rapport pour 17h.' }
+    ],
+    mail: [
+      { from: 'RH', time: '08:02', text: 'Rappel : pot de départ de Bernard vendredi.' },
+      { from: 'IT Support', time: 'Hier', text: 'Votre mot de passe expire dans 3 jours.' }
+    ],
+    cal: [
+      { from: '11:30', time: 'Salle Mars', text: 'Point bug login avec Julie' },
+      { from: '14:00', time: 'Visio', text: 'Démo sprint' },
+      { from: '17:00', time: 'Bureau Marc', text: 'Remise du rapport hebdo' }
+    ]
+  }
+};
+const STATUS = {
+  dispo: { label: 'Dispo', color: '#4ADE80' },
+  reunion: { label: 'En réunion', color: '#60A5FA' },
+  concentre: { label: 'Concentrée', color: '#F97316' },
+  pause: { label: 'Pause café', color: '#C084FC' },
+  absent: { label: 'Absente', color: '#6B7480' }
+};
+const state = { phoneOpen: true, invOpen: false, tab: 'msg', activeSlot: 0 };
+const $ = (id) => document.getElementById(id);
+
+function renderRole() {
+  const done = DATA.roleTasks.filter(t => t.done).length;
+  $('role-count').textContent = `${done} / ${DATA.roleTasks.length}`;
+  $('role-tasks').innerHTML = DATA.roleTasks.map(t => `
+    <div class="task row ${t.done ? 'done' : ''}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${t.done ? '#4ADE80' : '#6B7480'}" stroke-width="${t.done ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1"></rect>${t.done ? '<path d="M8 12l3 3 5-6"></path>' : ''}</svg>
+      <span class="t" style="flex:1">${t.label}</span><span style="font-size:12px;color:var(--muted)">${t.meta}</span>
+    </div>`).join('');
+}
+function renderTeam() {
+  $('team-count').textContent = DATA.team.length;
+  $('members').innerHTML = DATA.team.map(m => { const s = STATUS[m.status]; return `
+    <div class="row" style="gap:10px">
+      <div class="avatar" style="background:${m.bg}">${m.ini}<span class="dot" style="background:${s.color}"></span></div>
+      <div class="col" style="flex:1"><span style="font-weight:600">${m.name}</span><span style="font-size:12px;color:var(--muted)">${m.role}</span></div>
+      <span style="font-size:12px;color:${s.color}">${s.label}</span>
+    </div>`; }).join('');
+}
+function renderTracker() {
+  $('track-list').innerHTML = DATA.tracker.map(k => { const pct = Math.round(k.progress * 100) + '%'; return `
+    <div class="track-item col">
+      <div class="row" style="justify-content:space-between"><span style="font-weight:600">${k.title}</span><span style="color:${k.color}">${pct}</span></div>
+      <div class="bar" style="height:5px"><div style="width:${pct};background:${k.color}"></div></div>
+      <div class="tooltip col" role="tooltip">
+        <span class="title" style="font-size:15px">${k.title}</span>
+        <span style="line-height:1.4">${k.desc}</span>
+        <div class="row" style="gap:12px;font-size:12px;color:var(--muted)"><span>Demandé par ${k.from}</span><span>Échéance ${k.due}</span></div>
+        <span style="font-size:12px;font-weight:600;color:var(--accent)">Récompense : ${k.reward}</span>
+      </div>
+    </div>`; }).join('');
+}
+function renderHotbar() {
+  $('slots').innerHTML = DATA.hotbar.map((h, i) => { const it = h ? DATA.items[h.id] : { glyph: '', name: 'Vide', tint: '#6B7480' }; return `
+    <div class="slot ${i === state.activeSlot ? 'active' : ''}">
+      <span class="k">${i + 1}</span><span class="g" style="color:${it.tint}">${it.glyph}</span><span class="n">${it.name}</span>
+      <span class="q">${h && h.qty ? 'x' + h.qty : ''}</span>
+    </div>`; }).join('');
+}
+function renderInventory() {
+  $('inventory').classList.toggle('open', state.invOpen);
+  $('inv-btn').classList.toggle('on', state.invOpen);
+  $('inv-count').textContent = `${DATA.bag.length} / ${DATA.bagSize} emplacements`;
+  $('inv-grid').innerHTML = Array.from({ length: DATA.bagSize }, (_, i) => { const b = DATA.bag[i]; const it = b ? DATA.items[b.id] : null; return `
+    <div class="inv-cell">${it ? `<span class="title" style="font-size:16px;color:${it.tint}">${it.glyph}</span><span style="font-size:10px;color:#C9CED4;text-align:center">${it.name}${b.qty ? ' x' + b.qty : ''}</span>` : ''}</div>`; }).join('');
+}
+function renderPhone() {
+  $('phone').classList.toggle('open', state.phoneOpen);
+  $('phone-btn').style.background = state.phoneOpen ? 'rgba(245,184,61,.25)' : '';
+  const tabs = [['msg', 'Messages'], ['mail', 'Mails'], ['cal', 'Agenda']];
+  $('tabs').innerHTML = tabs.map(([id, l]) => `<button class="tab ${state.tab === id ? 'on' : ''}" data-tab="${id}">${l}</button>`).join('');
+  $('feed').innerHTML = DATA.phone[state.tab].map(n => `
+    <div class="msg"><div class="row" style="justify-content:space-between;font-size:12px"><strong>${n.from}</strong><span style="color:var(--muted)">${n.time}</span></div><span style="line-height:1.35">${n.text}</span></div>`).join('');
+}
+function render() { renderRole(); renderTeam(); renderTracker(); renderHotbar(); renderInventory(); renderPhone(); }
+
+$('inv-btn').onclick = () => { state.invOpen = !state.invOpen; renderInventory(); };
+$('phone-btn').onclick = () => { state.phoneOpen = !state.phoneOpen; renderPhone(); };
+$('tabs').onclick = (e) => { const t = e.target.dataset.tab; if (t) { state.tab = t; renderPhone(); } };
+document.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'i') { state.invOpen = !state.invOpen; renderInventory(); }
+  else if (k === 't') { state.phoneOpen = !state.phoneOpen; renderPhone(); }
+  else if (k >= '1' && k <= '6') { state.activeSlot = +k - 1; renderHotbar(); }
+  else if (k === 'escape') { state.invOpen = false; state.phoneOpen = false; renderInventory(); renderPhone(); }
+});
+render();
+</script>
+</body>
+</html>

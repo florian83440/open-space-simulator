@@ -1,11 +1,27 @@
 <script setup lang="ts">
+import { installAudioUnlock } from '@/audio/context'
+import { startSoundReactions } from '@/audio/reactions'
+import { useAudioStore } from '@/stores/audio'
 import { useGameStore } from '@/stores/game'
+import { usePipelinesStore } from '@/stores/pipelines'
+import { useProjectStore } from '@/stores/project'
 import GameCanvas from '@/ui/GameCanvas.vue'
 import Hud from '@/ui/Hud.vue'
 import DailyRoom from '@/ui/daily/DailyRoom.vue'
 import EquipmentView from '@/ui/equipment/EquipmentView.vue'
+import ColleagueBubble from '@/ui/colleagues/ColleagueBubble.vue'
+import VisitDialog from '@/ui/colleagues/VisitDialog.vue'
+import WelcomeDialog from '@/ui/colleagues/WelcomeDialog.vue'
 
 const game = useGameStore()
+// Le projet (demandes du client, revenus) et la CI (un pipeline par commit) tournent dès le début,
+// même si personne n'a encore ouvert l'outil correspondant.
+useProjectStore()
+usePipelinesStore()
+// Son : débloqué au premier clic, réglages gardés sur le poste, effets branchés sur le projet.
+useAudioStore()
+installAudioUnlock()
+startSoundReactions()
 </script>
 
 <template>
@@ -14,6 +30,9 @@ const game = useGameStore()
   <Hud />
   <EquipmentView />
   <DailyRoom />
+  <ColleagueBubble />
+  <WelcomeDialog />
+  <VisitDialog />
 </template>
 
 <style scoped>

@@ -27,48 +27,47 @@ onMounted(() => setTimeout(() => input.value?.focus(), 40))
 <style scoped>
 .chat {
   position: absolute;
-  left: 12px;
-  bottom: 68px;
-  width: min(360px, 82vw);
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  left: 24px;
+  bottom: 24px;
+  width: 360px;
+  background: var(--ath-panel);
+  border: 2px solid var(--ath-accent);
+  box-shadow: var(--ath-shadow);
   pointer-events: auto;
   overflow: hidden;
   cursor: auto;
 }
 .log {
-  max-height: 170px;
+  max-height: 200px;
   overflow: auto;
-  padding: 10px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  font-size: 0.8rem;
-  color: #d8d6d0;
+  gap: 6px;
 }
 .msg b {
-  color: var(--accent);
+  color: var(--ath-accent);
 }
 .msg.empty {
-  color: #8a94a6;
+  color: var(--ath-muted);
+  font-size: 12px;
 }
 form {
   display: flex;
-  border-top: 1px solid var(--border);
+  border-top: 2px solid var(--ath-border);
 }
 input {
   flex: 1;
   background: transparent;
   border: none;
-  color: var(--text);
+  color: var(--ath-text);
   padding: 10px 12px;
   outline: none;
   font: inherit;
 }
 .send {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ath-accent);
+  color: var(--ath-ink);
   border: none;
   padding: 0 15px;
   cursor: pointer;

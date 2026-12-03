@@ -1,0 +1,74 @@
+/*
+ * ATH (HUD en jeu) — cf. docs/ATH_specs.md et docs/ATH_maquette.html.
+ * Style carré / rétro : aucun coin arrondi, bordures 2 px, ombre portée dure.
+ * Les fenêtres du poste (bureau Windows) gardent leur propre thème (theme.css).
+ */
+:root {
+  --ath-panel: rgba(12, 14, 17, 0.9);
+  --ath-panel-strong: rgba(12, 14, 17, 0.96);
+  --ath-border: #3a414b;
+  --ath-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
+  --ath-text: #e8eaed;
+  --ath-muted: #9aa3ae;
+  --ath-dim: #6b7480;
+  --ath-accent: #f5b83d;
+  --ath-ink: #14171c;
+  --ath-ok: #4ade80;
+  --ath-info: #60a5fa;
+  --ath-warn: #f97316;
+  --ath-violet: #c084fc;
+  --ath-danger: #ef4444;
+  --ath-track: rgba(255, 255, 255, 0.1);
+  --ath-font: 'IBM Plex Mono', ui-monospace, monospace;
+  --ath-font-title: 'Chakra Petch', sans-serif;
+}
+
+.ath {
+  font-family: var(--ath-font);
+  font-size: 13px;
+  color: var(--ath-text);
+}
+.ath button {
+  font-family: inherit;
+}
+.ath .apanel {
+  background: var(--ath-panel);
+  border: 2px solid var(--ath-border);
+  box-shadow: var(--ath-shadow);
+  pointer-events: auto;
+}
+.ath .alabel {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ath-muted);
+}
+.ath .atitle {
+  font-family: var(--ath-font-title);
+  font-weight: 700;
+}
+.ath .abar {
+  height: 6px;
+  background: var(--ath-track);
+  overflow: hidden;
+}
+.ath .abar > div {
+  height: 100%;
+  transition: width 0.4s;
+}
+.ath .akbd {
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+}
+.ath .row {
+  display: flex;
+  align-items: center;
+}
+.ath .col {
+  display: flex;
+  flex-direction: column;
+}
+.ath .between {
+  justify-content: space-between;
+}

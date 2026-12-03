@@ -1,12 +1,17 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { REPO_FILES } from '@/data/apps/repo'
+import { PANIER_SEED_CASES, REPO_FILES } from '@/data/apps/repo'
 import { personForRole } from '@/data/people'
-import { runCartTests, runCartTestsIsolated, type TestResult } from '@/logic/cartTests'
+import { LOTS } from '@/data/project/lots'
+import { phpunitReport, type Report } from '@/logic/phpunit'
 import { jobDefs, pipelineStatus, viewPipeline, type JobRun, type Pipeline } from '@/logic/pipelines'
+import { qaCaseToPhp } from '@/logic/project'
+import { lint, sourceFiles, type Files, type PhpCase } from '@/php/harness'
+import { getPhp } from '@/php/active'
 import { useClockStore } from './clock'
 import { useCodeStore } from './code'
 import { useGameStore } from './game'
+import { useProjectStore } from './project'
 
 export type EnvId = 'recette' | 'production'
 
@@ -23,28 +28,37 @@ export interface Deployment {
 /** Rôles autorisés à déclencher une mise en production. */
 export const PROD_DEPLOYERS = ['devops'] as const
 
-const CART = 'src/cart.js'
-
-/** Journal du job de tests à partir des vrais résultats de tests/cart.test.js. */
-function testJob(results: TestResult[]): Pick<JobRun, 'ok' | 'failLog'> & { passLog: string[] } {
-  const ok = results.every((r) => r.ok)
-  const lines = results.map((r) => `   ${r.ok ? '✓' : '×'} ${r.name}${r.ok ? '' : `\n     → ${r.message}`}`)
-  const sum = ` Tests  ${results.filter((r) => r.ok).length} passed, ${results.filter((r) => !r.ok).length} failed (${results.length})`
-  return { ok, failLog: [...lines, sum], passLog: [...lines, sum] }
+/** Résultats réels d'un commit : syntaxe PHP de src/ et recettes de la QA. */
+interface Checks {
+  lint: { ok: boolean; lines: string[] }
+  tests: Report
 }
 
-function makeJobs(ref: string, tests: TestResult[]): JobRun[] {
-  const t = testJob(tests)
-  return jobDefs(ref).map((def) =>
-    def.name === 'tests-unitaires'
-      ? { def: { ...def, log: t.ok ? [...def.log, ...t.passLog] : def.log }, ok: t.ok, failLog: t.failLog }
-      : { def, ok: true, triggeredAt: def.manual ? null : undefined },
-  )
+function makeJobs(ref: string, c: Checks): JobRun[] {
+  const testLines = c.tests.lines.map((l) => l.text)
+  return jobDefs(ref).map((def) => {
+    if (def.name === 'lint-php') return { def: { ...def, log: [...def.log, ...c.lint.lines] }, ok: c.lint.ok, failLog: [] }
+    if (def.name === 'tests-recette')
+      return { def: { ...def, log: c.tests.ok ? [...def.log.slice(0, 2), ...testLines] : def.log.slice(0, 2) }, ok: c.tests.ok, failLog: testLines }
+    return { def, ok: true, triggeredAt: def.manual ? null : undefined }
+  })
+}
+
+/** Historique d'avant la partie : la recette TS-44 de la QA échoue sur le commit du code promo. */
+function seedChecks(failing: boolean): Checks {
+  const remise = LOTS.find((l) => l.id === 'remise')!
+  const cases = PANIER_SEED_CASES.map((c) => qaCaseToPhp(remise, c)).filter((c): c is PhpCase => !!c)
+  const results = cases.map((c, i) => ({ id: c.id, ok: !(failing && i === 1), got: failing && i === 1 ? '19.44' : String(c.expected), error: null }))
+  return {
+    lint: { ok: true, lines: ['No syntax errors detected in src/Panier.php'] },
+    tests: phpunitReport([{ className: 'PanierTest', cases, result: { load: null, cases: results, output: '' } }]),
+  }
 }
 
 /**
- * Pipelines CI/CD de TechShop : chaque commit sur main lance un pipeline (build, vrais tests,
- * qualité, déploiement en recette) ; la mise en production est déclenchée à la main par le DevOps.
+ * Pipelines CI/CD de TechShop : chaque commit sur main lance un pipeline (php -l, recettes de la
+ * QA réellement jouées en PHP, qualité, déploiement en recette) ; la mise en production est
+ * déclenchée à la main par le DevOps, et le client vérifie alors chaque lot livré.
  */
 export const usePipelinesStore = defineStore('pipelines', () => {
   const clock = useClockStore()
@@ -53,30 +67,25 @@ export const usePipelinesStore = defineStore('pipelines', () => {
   /** Instant courant (s) : celui de l'horloge de jeu. */
   const now = computed(() => clock.elapsed)
 
-  // Historique : la version de vendredi 11 h est en production ; le commit de vendredi soir
-  // (code promo) casse les tests — c'est le bug TS-44 que le Dev doit corriger.
-  const initialTests = runCartTests(REPO_FILES[CART] ?? '')
-  const ok2 = [{ name: 'panier > calcule le total TTC sans remise', ok: true, message: '' }, { name: 'panier > applique 10 % avec PROMO10', ok: true, message: '' }]
-  const ok1 = ok2.slice(0, 1)
-  const seed = (id: number, hash: string, message: string, author: string, at: string, ago: number, tests: TestResult[], prod: boolean): Pipeline => {
-    const jobs = makeJobs('main', tests)
+  const seed = (id: number, hash: string, message: string, author: string, at: string, ago: number, failing: boolean, prod: boolean): Pipeline => {
+    const jobs = makeJobs('main', seedChecks(failing))
     const p: Pipeline = { id, ref: 'main', commit: { hash, message, author }, startedAt: -ago, at, by: author, jobs }
     const manual = jobs.find((j) => j.def.manual)
     if (manual && prod) manual.triggeredAt = -ago + 60
     return p
   }
   const pipelines = ref<Pipeline[]>([
-    seed(409, 'a91c3e2', 'feat(panier): code promo PROMO10', 'Karim Benali', 'Ven. 17:42', 2.5 * 86400, initialTests, false),
-    seed(408, 'f04b7d9', 'feat(api): sauvegarde du panier côté serveur', 'Karim Benali', 'Ven. 11:13', 2.8 * 86400, ok2, true),
-    seed(407, '33de510', 'test(panier): total TTC avec remise', 'Julie Roux', 'Jeu. 15:04', 3.7 * 86400, ok2, true),
-    seed(406, '7b2a0c4', 'chore: initialisation du projet', 'Karim Benali', 'Mer. 10:28', 4.8 * 86400, ok1, true),
+    seed(409, 'a91c3e2', 'feat(panier): code promo PROMO10', 'Karim Benali', 'Ven. 17:42', 2.5 * 86400, true, false),
+    seed(408, 'f04b7d9', 'feat(panier): total TTC du panier', 'Karim Benali', 'Ven. 11:13', 2.8 * 86400, false, true),
+    seed(407, '33de510', 'test(panier): recette TS-44 (total avec remise)', 'Julie Roux', 'Jeu. 15:04', 3.7 * 86400, false, true),
+    seed(406, '7b2a0c4', 'chore: initialisation du projet', 'Karim Benali', 'Mer. 10:28', 4.8 * 86400, false, true),
   ])
-  /** Sources testées par pipeline (pour relancer à l'identique). */
-  const sources = new Map<number, string>([[409, REPO_FILES[CART] ?? '']])
+  /** Fichiers de chaque pipeline (pour relancer à l'identique et savoir ce qui part en production). */
+  const sources = new Map<number, Files>([[409, { ...REPO_FILES }]])
 
   const deployments = ref<Deployment[]>([
-    { env: 'recette', pipelineId: 408, hash: 'f04b7d9', message: 'feat(api): sauvegarde du panier côté serveur', at: 'Ven. 11:14', by: 'CI', kind: 'deploiement' },
-    { env: 'production', pipelineId: 408, hash: 'f04b7d9', message: 'feat(api): sauvegarde du panier côté serveur', at: 'Ven. 14:02', by: 'Nathan Lopez', kind: 'deploiement' },
+    { env: 'recette', pipelineId: 408, hash: 'f04b7d9', message: 'feat(panier): total TTC du panier', at: 'Ven. 11:14', by: 'CI', kind: 'deploiement' },
+    { env: 'production', pipelineId: 408, hash: 'f04b7d9', message: 'feat(panier): total TTC du panier', at: 'Ven. 14:02', by: 'Nathan Lopez', kind: 'deploiement' },
   ])
   const current = (env: EnvId) => [...deployments.value].reverse().find((d) => d.env === env) ?? null
 
@@ -87,11 +96,25 @@ export const usePipelinesStore = defineStore('pipelines', () => {
 
   const canDeployProd = computed(() => (PROD_DEPLOYERS as readonly string[]).includes(game.roleId))
 
-  async function launch(ref: string, commit: Pipeline['commit'], source: string, by: string) {
-    const tests = await runCartTestsIsolated(source)
+  async function check(files: Files): Promise<Checks> {
+    const lines: string[] = []
+    let ok = true
+    for (const f of sourceFiles(files)) {
+      const err = await lint(getPhp(), files, f)
+      if (err) {
+        ok = false
+        lines.push(`PHP ${err} in ${f}`, `Errors parsing ${f}`)
+      } else lines.push(`No syntax errors detected in ${f}`)
+    }
+    const tests = phpunitReport(await useProjectStore().runRecettes(files))
+    return { lint: { ok, lines }, tests }
+  }
+
+  async function launch(ref: string, commit: Pipeline['commit'], files: Files, by: string) {
+    const checks = await check(files)
     const id = Math.max(...pipelines.value.map((p) => p.id)) + 1
-    sources.set(id, source)
-    pipelines.value.push({ id, ref, commit, startedAt: now.value, at: `${clock.dayLabel.slice(0, 3)}. ${clock.label}`, by, jobs: makeJobs(ref, tests) })
+    sources.set(id, { ...files })
+    pipelines.value.push({ id, ref, commit, startedAt: now.value, at: `${clock.dayLabel.slice(0, 3)}. ${clock.label}`, by, jobs: makeJobs(ref, checks) })
     return id
   }
 
@@ -99,13 +122,13 @@ export const usePipelinesStore = defineStore('pipelines', () => {
   function run(ref = 'main') {
     const head = code.log[0]!
     const me = personForRole(game.roleId).name
-    return launch(ref, { hash: head.hash, message: head.message, author: head.author }, code.committed[CART] ?? '', me)
+    return launch(ref, { hash: head.hash, message: head.message, author: head.author }, { ...code.committed }, me)
   }
 
   function retry(id: number) {
     const p = find(id)
     if (!p) return
-    return launch(p.ref, p.commit, sources.get(id) ?? code.committed[CART] ?? '', personForRole(game.roleId).name)
+    return launch(p.ref, p.commit, sources.get(id) ?? code.committed, personForRole(game.roleId).name)
   }
 
   /** Déclenche la mise en production (job manuel) — DevOps uniquement. */
@@ -126,6 +149,8 @@ export const usePipelinesStore = defineStore('pipelines', () => {
       env: 'production', pipelineId, hash: p.commit.hash, message: p.commit.message, at: `${clock.dayLabel.slice(0, 3)}. ${clock.label}`,
       by: personForRole(game.roleId).name, kind: 'retour-arriere',
     })
+    const files = sources.get(pipelineId)
+    if (files) void useProjectStore().onProduction(files)
     return true
   }
 
@@ -135,7 +160,7 @@ export const usePipelinesStore = defineStore('pipelines', () => {
     (h, prev) => {
       if (h && h !== prev) {
         const head = code.log[0]!
-        void launch('main', { hash: head.hash, message: head.message, author: head.author }, code.committed[CART] ?? '', head.author)
+        void launch('main', { hash: head.hash, message: head.message, author: head.author }, { ...code.committed }, head.author)
       }
     },
   )
@@ -155,7 +180,11 @@ export const usePipelinesStore = defineStore('pipelines', () => {
             env, pipelineId: p.id, hash: p.commit.hash, message: p.commit.message,
             at: `${clock.dayLabel.slice(0, 3)}. ${clock.label}`, by: env === 'recette' ? 'CI' : p.by, kind: 'deploiement',
           })
-          if (env === 'production') game.toast(`Pipeline #${p.id} : version ${p.commit.hash} en production`, 'git')
+          if (env === 'production') {
+            game.toast(`Pipeline #${p.id} : version ${p.commit.hash} en production`, 'git')
+            const files = sources.get(p.id)
+            if (files) void useProjectStore().onProduction(files)
+          }
         }
       }
       const st = pipelineStatus(v)

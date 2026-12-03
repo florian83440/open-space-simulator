@@ -27,7 +27,7 @@ export class FirstPersonCamera {
     const cam = new FreeCamera('eye', Vector3.Zero(), scene)
     cam.inputs.clear() // déplacements gérés par le contrôleur du joueur
     cam.minZ = 0.05
-    cam.maxZ = 120
+    cam.maxZ = 900 // la ville au loin (brume jusqu’à 760 m)
     cam.fov = FOV
     scene.activeCamera = cam
     this.camera = cam

@@ -1,81 +1,137 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { initials, PEOPLE } from '@/data/people'
+import { levelOf } from '@/logic/hud'
+import { hhmm } from '@/logic/rooms'
+import { useCalendarStore } from '@/stores/calendar'
+import { useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
+import { useProjectStore } from '@/stores/project'
+import { useTasksStore } from '@/stores/tasks'
 
 const game = useGameStore()
+const tasks = useTasksStore()
+const clock = useClockStore()
+const calendar = useCalendarStore()
+const project = useProjectStore()
+
+const me = computed(() => PEOPLE[game.roleId] ?? { name: game.role.nom })
+const lvl = computed(() => levelOf(Math.max(0, project.contrib[game.roleId]) + tasks.current.points))
+
+interface RoleTask {
+  label: string
+  meta: string
+  done: boolean
+}
+
+/** Découverte du rôle, réunions du jour, travail en attente sur le projet (pas d'objectif chiffré). */
+const roleTasks = computed<RoleTask[]>(() => {
+  const p = tasks.current
+  const list: RoleTask[] = [{ label: 'Découvrir ton rôle', meta: p.introSeen ? 'Fait' : 'Mon poste', done: p.introSeen }]
+  const meetings = calendar.events
+    .filter((e) => e.day === clock.day && e.attendees.includes(game.roleId))
+    .sort((a, b) => a.start - b.start)
+  for (const e of meetings) {
+    const done = clock.minutes >= e.start + e.duration
+    list.push({ label: e.title, meta: done ? 'Fait' : hhmm(e.start), done })
+  }
+  // Le SM planifie lui-même le daily (il n'est pas dans l'agenda de départ).
+  if (game.roleId === 'sm' && !calendar.events.some((e) => e.type === 'daily' && e.day >= clock.day))
+    list.push({ label: 'Planifier le daily stand-up', meta: 'Outlook', done: false })
+  for (const t of project.todoFor(game.roleId).slice(0, 4)) list.push({ label: t.text, meta: t.lot.key, done: false })
+  list.push({ label: 'Lots du projet en production', meta: `${project.delivered} / ${project.lots.length}`, done: project.delivered === project.lots.length })
+  return list
+})
+const doneCount = computed(() => roleTasks.value.filter((t) => t.done).length)
 </script>
 
 <template>
-  <div class="panel card">
-    <div class="title">Open Space Simulator <span class="version">V4</span></div>
-    <div class="role" :style="{ '--rc': game.role.color }">
-      <div class="name"><span class="dot" />{{ game.role.nom }}</div>
-      <div class="mission">{{ game.role.mission }}</div>
-      <div class="hint">Vise un poste libre et appuie sur <b>G</b> pour t'installer. Assis ailleurs, sors ton portable (<b>1</b>) ; ton téléphone (<b>2</b>) a tes mails et ton agenda.</div>
+  <div class="apanel row card">
+    <div class="avatar atitle" :title="me.name">{{ initials(me.name) }}</div>
+    <div class="col info">
+      <div class="alabel">Ton rôle · Niv. {{ lvl.level }}</div>
+      <div class="atitle name">{{ game.role.nom }}</div>
+      <div class="row xp">
+        <div class="abar" style="flex: 1"><div :style="{ width: `${(lvl.xp / lvl.xpMax) * 100}%`, background: 'var(--ath-accent)' }" /></div>
+        <span>{{ lvl.xp }} / {{ lvl.xpMax }} XP</span>
+      </div>
+    </div>
+  </div>
+  <div class="apanel col tasks">
+    <div class="row between"><span class="alabel">Tâches du rôle</span><span class="count">{{ doneCount }} / {{ roleTasks.length }}</span></div>
+    <div class="col list">
+      <div v-for="(t, i) in roleTasks" :key="i" class="row task" :class="{ done: t.done }">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" :stroke="t.done ? '#4ADE80' : '#6B7480'" :stroke-width="t.done ? 2.5 : 2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="1" />
+          <path v-if="t.done" d="M8 12l3 3 5-6" />
+        </svg>
+        <span class="t">{{ t.label }}</span>
+        <span class="meta">{{ t.meta }}</span>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .card {
-  top: 0;
-  left: 0;
-  max-width: 244px;
+  gap: 14px;
+  padding: 14px;
 }
-.title {
-  font-family: var(--font-title);
-  font-size: 0.8rem;
-  letter-spacing: 0.01em;
+.avatar {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  background: var(--ath-accent);
+  color: var(--ath-ink);
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: var(--text);
+  justify-content: center;
+  font-size: 22px;
 }
-.version {
-  font-size: 0.56rem;
-  font-weight: 700;
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-radius: 3px;
-  padding: 1px 7px;
-  letter-spacing: 0.02em;
-}
-.role {
-  margin-top: 7px;
-  border-radius: 3px;
-  padding: 7px 9px;
-  background: var(--panel-2);
-  border-left: 3px solid var(--rc);
+.info {
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
 }
 .name {
-  font-weight: 700;
-  font-size: 0.8rem;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #f2f0eb;
+  font-size: 19px;
 }
-.dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  background: var(--rc);
+.xp {
+  gap: 8px;
 }
-.mission {
-  font-size: 0.69rem;
-  color: #9aa0a6;
-  margin-top: 3px;
-  line-height: 1.4;
+.xp span {
+  font-size: 11px;
+  color: var(--ath-muted);
 }
-.hint {
-  font-size: 0.67rem;
-  color: var(--muted);
-  margin-top: 6px;
-  line-height: 1.35;
+.tasks {
+  padding: 12px 14px;
+  gap: 8px;
 }
-.hint b {
-  color: var(--text);
-  background: #363b42;
-  border-radius: 3px;
-  padding: 0 5px;
+.count {
+  font-size: 12px;
+  color: var(--ath-muted);
+}
+.list {
+  gap: 8px;
+}
+.task {
+  gap: 10px;
+}
+.task svg {
+  flex: none;
+}
+.t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task.done .t {
+  color: var(--ath-dim);
+}
+.meta {
+  font-size: 12px;
+  color: var(--ath-muted);
 }
 </style>

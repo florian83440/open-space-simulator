@@ -6,7 +6,7 @@ import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent' // effet d
 
 export { Engine } from '@babylonjs/core/Engines/engine'
 export { Scene } from '@babylonjs/core/scene'
-export { Vector3 } from '@babylonjs/core/Maths/math.vector'
+export { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector'
 export { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
 export { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight'
 export { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'

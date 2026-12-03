@@ -280,54 +280,6 @@ function entrance(b: Builder) {
   plant(b, W / 2 - 0.5, -0.4, 1.1)
 }
 
-/** Tableau kanban physique (post-it) sur pied. */
-function kanban(b: Builder, x: number, z: number, rot: number) {
-  const p = new TransformNode('kanban', b.scene)
-  p.position.set(x, 0, z)
-  p.rotation.y = rot
-  b.box('kbframe', [2.2, 1.25, 0.04], [0, 1.45, 0], COL.alu, p)
-  for (const s of [-1, 1]) {
-    b.box('kbleg', [0.04, 2.1, 0.04], [s * 1.05, 1.05, 0], COL.alu, p)
-    b.box('kbfoot', [0.06, 0.04, 0.6], [s * 1.05, 0.02, 0], COL.alu, p)
-  }
-  sign(b, 'kanban', [2.12, 1.17], [0, 1.45, -0.025], 0, (ctx, w, h) => {
-    ctx.fillStyle = '#fbfbfa'
-    ctx.fillRect(0, 0, w, h)
-    const cols = ['À faire', 'En cours', 'En test', 'Fait']
-    const cw = w / cols.length
-    ctx.strokeStyle = '#3b4149'
-    ctx.lineWidth = 3
-    const notes = ['#ffe066', '#ffa8a8', '#a5d8ff', '#b2f2bb']
-    const r = seededRng(5)
-    cols.forEach((c, i) => {
-      if (i) {
-        ctx.beginPath()
-        ctx.moveTo(i * cw, h * 0.04)
-        ctx.lineTo(i * cw, h * 0.96)
-        ctx.stroke()
-      }
-      ctx.fillStyle = '#22262b'
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'top'
-      fitText(ctx, c, i * cw + cw / 2, h * 0.04, cw * 0.9, h * 0.08)
-      const count = [5, 3, 2, 4][i]!
-      for (let k = 0; k < count; k++) {
-        const nx = i * cw + cw * (0.1 + (k % 2) * 0.43)
-        const ny = h * (0.18 + Math.floor(k / 2) * 0.26)
-        ctx.save()
-        ctx.translate(nx + cw * 0.19, ny + h * 0.1)
-        ctx.rotate((r() - 0.5) * 0.12)
-        ctx.fillStyle = notes[Math.floor(r() * notes.length)]!
-        ctx.fillRect(-cw * 0.19, -h * 0.1, cw * 0.38, h * 0.2)
-        ctx.fillStyle = 'rgba(0,0,0,0.55)'
-        ctx.font = `600 ${Math.round(h * 0.045)}px Segoe UI, Arial`
-        ctx.fillText(`TS-${30 + i * 5 + k}`, 0, -h * 0.06)
-        ctx.restore()
-      }
-    })
-  }, { parent: p, ppm: 220 })
-}
-
 /** Imprimante multifonction. */
 function printer(b: Builder, x: number, z: number) {
   const p = new TransformNode('printer', b.scene)
@@ -393,7 +345,6 @@ export function buildDecor(b: Builder, reg: SeatRegistry): { clock: Sign } {
   lounge(b, reg)
   booth(b, reg)
   entrance(b)
-  kanban(b, 9.6, -2.2, Math.PI / 2)
   printer(b, 9.8, 2.4)
   b.solid('paperbin', [0.4, 0.5, 0.4], [9.8, 0.25, 3.3], '#3b5bdb')
 

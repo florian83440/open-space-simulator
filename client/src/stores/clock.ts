@@ -6,6 +6,8 @@ import { useCalendarStore } from './calendar'
 export const WEEK_DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'] as const
 /** Début de journée de travail (minutes depuis minuit). */
 export { DAY_START } from '@/logic/clock'
+/** Sprint en cours (cf. « Sprint planning — sprint 12 » du calendrier). */
+export const SPRINT = 12
 
 /**
  * Horloge de journée (locale pour l'instant : la V8 la mettra sur le serveur, commune à toutes

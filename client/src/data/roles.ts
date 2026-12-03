@@ -1,4 +1,4 @@
-export type RoleId = 'ba' | 'po' | 'sm' | 'dev' | 'qa' | 'devops' | 'admin' | 'cyber'
+export type RoleId = 'ba' | 'po' | 'sm' | 'dev' | 'qa' | 'devops' | 'admin' | 'support' | 'cyber'
 
 export interface Role {
   id: RoleId
@@ -19,6 +19,7 @@ export const ROLES: readonly Role[] = [
   { id: 'qa', court: 'QA', nom: 'QA / Testeur', color: '#1a9e6b', poste: [-1.6, -6], mission: 'Teste et valide le travail des devs avant livraison.' },
   { id: 'devops', court: 'DevOps', nom: 'DevOps', color: '#0b7285', poste: [0.5, -2.5], mission: 'Automatise le build, les tests et les déploiements (CI/CD) jusqu’en production.' },
   { id: 'admin', court: 'Admin', nom: 'Admin / SI', color: '#2b8a3e', poste: [11.5, 8.5], mission: "Maintient l'infra, gère les accès et résout les pannes." },
+  { id: 'support', court: 'Support', nom: 'Technicien support', color: '#d6336c', poste: [11.5, 6.5], mission: 'Aide les utilisateurs au quotidien : incidents de niveau 1 et 2, escalade du reste.' },
   { id: 'cyber', court: 'Cyber', nom: 'Cybersécurité', color: '#e03131', poste: [14, -6], mission: 'Détecte et contre les attaques, protège les données.' },
 ]
 

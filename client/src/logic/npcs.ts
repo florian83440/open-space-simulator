@@ -153,10 +153,39 @@ export class NpcSim {
       return
     }
     let r = this.rng() * total
-    const spot = c.find((s) => (r -= s.weight) < 0) ?? c[c.length - 1]!
+    this.send(a, c.find((s) => (r -= s.weight) < 0) ?? c[c.length - 1]!)
+  }
+
+  private send(a: NpcAgent, spot: Spot) {
     a.spot = spot
     a.state = 'aller'
     a.path = [a.seat.stand, ...findPath(this.o.graph, a.seat.stand, spot.pos)]
+  }
+
+  /**
+   * Événement (incident en production) : pour chaque endroit libre de `spots`, le PNJ assis le plus
+   * proche s'y rend, même au-delà de la limite de PNJ debout. Renvoie le nombre de PNJ partis.
+   */
+  /** Renvoie à son poste le PNJ qui occupe l'endroit `spotId` (fin de visite). */
+  release(spotId: string) {
+    const a = this.agents.find((x) => x.spot?.id === spotId)
+    if (!a || a.state === 'assis' || a.state === 'retour') return
+    a.state = 'retour'
+    a.path = [...findPath(this.o.graph, a.pos, a.seat.stand), a.seat.chair]
+  }
+
+  gather(spots: readonly Spot[]): number {
+    const taken = new Set(this.agents.map((b) => b.spot?.id).filter(Boolean))
+    let sent = 0
+    for (const spot of spots) {
+      if (taken.has(spot.id)) continue
+      const d = (a: NpcAgent) => Math.hypot(a.seat.stand[0] - spot.pos[0], a.seat.stand[1] - spot.pos[1])
+      const a = this.agents.filter((x) => x.state === 'assis' && !this.isVisited(x)).sort((x, y) => d(x) - d(y))[0]
+      if (!a) break
+      this.send(a, spot)
+      sent++
+    }
+    return sent
   }
 
   /** Avance vers le prochain point ; renvoie vrai à l'arrivée au dernier. */

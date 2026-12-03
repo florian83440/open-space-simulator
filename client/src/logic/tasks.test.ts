@@ -126,3 +126,21 @@ describe('guide « Que faire ? »', () => {
     expect(guideFor({ ...s, complete: true, validated: true }).action).toContain('suivante')
   })
 })
+
+describe('guide « Que faire ? » : travail du projet', () => {
+  const base: GuideInput = {
+    role: 'dev', pcOpen: true, pcApp: 'work', prompt: { label: '', can: false }, introSeen: true,
+    tutoDone: 0, tutoTotal: 2, task: null, complete: false, validated: false,
+    todo: { text: 'Coder fraisDePort() — TS-61', app: 'code', appName: 'VS Code' },
+  }
+  it('pointe vers l’outil du rôle, puis explique la forme', () => {
+    expect(guideFor(base).objectif).toBe('Coder fraisDePort() — TS-61')
+    expect(guideFor(base).action).toContain('Ouvre VS Code')
+    expect(guideFor({ ...base, pcApp: 'code' }).action).toContain('php -r')
+  })
+  it('sans travail en attente : regarder le projet, aller voir l’équipe', () => {
+    const g = guideFor({ ...base, todo: null })
+    expect(g.objectif).toContain('Rien en attente')
+    expect(g.etapes.at(-1)!.t).toContain('projet')
+  })
+})

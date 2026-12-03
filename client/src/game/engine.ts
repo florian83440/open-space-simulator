@@ -1,14 +1,30 @@
 import { Engine, Scene } from '@/game/babylon'
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { roomStatus } from '@/logic/rooms'
 import { useCalendarStore } from '@/stores/calendar'
 import { useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
 import { useNetworkStore } from '@/stores/network'
 import { linkStatus } from '@/logic/network/switch'
+import { useInventoryStore } from '@/stores/inventory'
+import { useVitalsStore } from '@/stores/vitals'
+import { useAudioStore } from '@/stores/audio'
+import { useColleaguesStore } from '@/stores/colleagues'
+import { sfx } from '@/audio/sfx'
+import { Ambience, mixFor } from '@/audio/ambience'
+import { whenAudio } from '@/audio/context'
+import { seededRng } from '@/logic/random'
+import { between, FIRST_VISIT, VISIT_EVERY, type Situation } from '@/logic/visits'
+import { useJiraStore } from '@/stores/jira'
+import { usePipelinesStore } from '@/stores/pipelines'
+import { useProjectStore } from '@/stores/project'
+import { kanbanColumns, wallScreen } from '@/logic/wallboard'
 import { KeyboardInput } from './input'
 import { Interactions } from './interaction'
 import { NpcCrowd } from './npcs'
+import { ManagerNpc, MANAGER_SPOTS } from './manager'
+import { useWelcomeStore } from '@/stores/welcome'
+import { MANAGER_LINES } from '@/logic/welcome'
 import { FirstPersonCamera } from './player/camera'
 import { PlayerController } from './player/controller'
 import { LaptopProp } from './player/laptop'
@@ -17,6 +33,7 @@ import { buildWorld } from './world'
 import { drawClock } from './world/decor'
 import { SPAWN } from './world/layout'
 import { drawBooking } from './world/meetingRooms'
+import { drawKanban, drawWallScreen, SCREEN_GATHER } from './world/wallboard'
 import { setupShadows } from './world/optimize'
 import type { Seat } from './world/seats'
 import { zoneAt } from './world/zones'
@@ -35,6 +52,8 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   const store = useGameStore()
   const clock = useClockStore()
   const calendar = useCalendarStore()
+  const inventory = useInventoryStore()
+  const vitals = useVitalsStore()
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true })
   const scene = new Scene(engine)
   scene.skipPointerMovePicking = true // pas de picking au survol : on vise via un rayon
@@ -47,6 +66,10 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   // PNJ : assis à leur poste, ils se lèvent de temps en temps (café, imprimante, collègue…)
   const crowd = new NpcCrowd(b, seats)
   const laptop = new LaptopProp(b)
+  // Claire, la directrice des projets, accueille le joueur dans le hall.
+  const manager = new ManagerNpc(b)
+  const welcome = useWelcomeStore()
+  let managerTalks = 0
   setupShadows(scene, world.sun)
 
   const isUiOpen = () => store.uiOpen
@@ -58,7 +81,9 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     player.sitAt(s)
     camera.lookAt(s.faceY, SIT_PITCH)
     store.seat = { kind: s.kind, place: s.place }
+    welcome.seat()
     if (s.kind === 'desk') store.openPC()
+    else if (s.kind === 'stool' && inventory.refill('coffee')) store.toast('Tu remplis ta réserve de cafés (3)', 'coffee')
   }
   const standUp = () => {
     if (!player.seated) return
@@ -68,7 +93,13 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     store.seat = null
   }
   const network = useNetworkStore()
-  const interactions = new Interactions(scene, seats, sit, () => store.hasServerAccess, (d) => network.open(d))
+  const colleagues = useColleaguesStore()
+  const interactions = new Interactions(scene, seats, sit, () => store.hasServerAccess, (d) => network.open(d), (id) => {
+    if (id !== 'claire') return colleagues.talk(id, situation())
+    if (welcome.active) {
+      if (!welcome.waiting) welcome.next()
+    } else colleagues.say('claire', MANAGER_LINES[managerTalks++ % MANAGER_LINES.length]!)
+  })
   // Face avant de la baie réseau : brassage, LED des ports, VPN.
   watch(
     () => [network.sw, network.fw.applied],
@@ -76,13 +107,17 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     { deep: true, immediate: true },
   )
 
-  /** 1 : portable (assis seulement) ; 2 : téléphone (partout). */
-  const useItem = (slot: number) => {
-    if (slot === 2) {
-      if (store.phoneOpen) store.closePhone()
-      else if (!store.pcOpen && !store.chatOpen) store.openPhone()
-      return
-    }
+  /** Téléphone (T ou sa touche de la barre rapide) : partout, sauf devant un écran ou dans le chat. */
+  const togglePhone = () => {
+    if (store.phoneOpen) store.closePhone()
+    else if (!store.pcOpen && !store.chatOpen) store.openPhone()
+  }
+  /** Sac (I) : pas devant un écran ni dans le chat. */
+  const toggleBag = () => {
+    if (!store.pcOpen && !store.chatOpen) store.toggleInventory()
+  }
+  /** Portable : assis seulement (au poste fixe, ouvre le poste). */
+  const toggleLaptop = () => {
     if (store.pcOpen) {
       if (store.device === 'laptop') store.closePC()
       return
@@ -99,16 +134,43 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
       store.openLaptop()
     }
   }
+  /** Touches 1 à 6 : choisir l'emplacement de la barre rapide et utiliser son objet. */
+  const useItem = (slot: number) => {
+    const id = store.pcOpen ? inventory.itemAt(slot - 1) : inventory.select(slot - 1)
+    if (id === 'laptop') toggleLaptop()
+    else if (id === 'phone') togglePhone()
+    else if (store.pcOpen || store.chatOpen) return
+    else if (id === 'badge')
+      store.toast(store.hasServerAccess ? 'Badge : open space, salles de réunion et salle serveurs' : 'Badge : open space et salles de réunion', 'badge')
+    else if (id === 'coffee') {
+      if (inventory.consume('coffee')) {
+        vitals.coffee()
+        store.toast('Un café : +25 énergie', 'coffee')
+      } else store.toast('Plus de café : assieds-toi à la cafétéria pour en reprendre', 'coffee')
+    }
+  }
 
   const input = new KeyboardInput({
     isUiOpen,
     onEscape: () => {
-      if (store.phoneOpen) store.closePhone()
-      else if (store.pcOpen) store.closePC()
+      if (colleagues.visit) return // la question d'un collègue ne se passe pas
+      if (store.phoneOpen || store.inventoryOpen) {
+        store.closePhone()
+        store.toggleInventory(false)
+      } else if (store.pcOpen) store.closePC()
       else if (store.chatOpen) store.closeChat()
+    },
+    onBag: toggleBag,
+    onPhone: togglePhone,
+    onMute: () => {
+      const audio = useAudioStore()
+      audio.toggleMute()
+      store.toast(audio.muted ? 'Son coupé (M pour le remettre)' : 'Son activé (M pour le couper)', 'info')
     },
     onInteract: () => {
       if (player.seated) standUp()
+      // Pendant l'accueil, G fait avancer le dialogue (à l'étape « poste », il sert aussi à s'asseoir).
+      else if (welcome.active && !welcome.waiting && (welcome.state.step !== 'poste' || !interactions.hasTarget)) welcome.next()
       else interactions.trigger()
     },
     onChat: () => store.openChat(),
@@ -123,6 +185,82 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
       p.sign.redraw(drawBooking(label, roomStatus(calendar.events, p.room, clock.day, clock.minutes)))
     }
   }
+
+  // Management visuel : le kanban recopie le sprint Jira, l'écran mural l'état du projet.
+  const jira = useJiraStore()
+  const project = useProjectStore()
+  const pipes = usePipelinesStore()
+  const screenData = computed(() => {
+    const last = pipes.pipelines[0]
+    return wallScreen(
+      project.lots, project.stages,
+      last ? { id: last.id, status: pipes.status(last), hash: last.commit.hash } : null,
+      pipes.current('production')?.hash ?? null, project.revenue, project.income,
+    )
+  })
+  // Ce dont parlent les collègues : incident, pipeline rouge, livraison récente (3 min).
+  let lastDelivery = -Infinity
+  const situation = (): Situation => {
+    const a = screenData.value.alert
+    if (a !== 'none') return a
+    return performance.now() - lastDelivery < 180_000 ? 'livraison' : null
+  }
+
+  // Visites au poste : quand le joueur travaille à son poste fixe, un collègue vient de temps en
+  // temps lui poser une question de son métier (à graine, temps réel passé au poste).
+  const VISIT_SPOT = 'visite-joueur'
+  const visitRng = seededRng(808)
+  let visitIn = between(visitRng, FIRST_VISIT)
+  let visitor: number | null = null
+  const atDesk = () => store.pcOpen && store.device === 'pc' && player.seat?.kind === 'desk' && !store.dailyOpen
+  const updateVisits = (dt: number) => {
+    if (visitor === null) {
+      if (!atDesk() || colleagues.visit) return
+      visitIn -= dt
+      if (visitIn > 0) return
+      const s = player.seat!
+      const sent = crowd.sim.gather([{ id: VISIT_SPOT, activity: 'collegue', pos: [s.ix, s.iz], yaw: s.faceY, dwell: [3600, 3600], weight: 0 }])
+      visitIn = between(visitRng, VISIT_EVERY)
+      if (sent) visitor = crowd.sim.agents.findIndex((a) => a.spot?.id === VISIT_SPOT)
+      return
+    }
+    const a = crowd.sim.agents[visitor]!
+    if (!colleagues.visit) {
+      // Parti du poste avant son arrivée : il fait demi-tour.
+      if (!atDesk()) {
+        crowd.sim.release(VISIT_SPOT)
+        visitor = null
+      } else if (a.state === 'sur-place') {
+        const id = crowd.colleagueOf(visitor)
+        if (id && colleagues.startVisit(id)) sfx('question')
+        else {
+          crowd.sim.release(VISIT_SPOT)
+          visitor = null
+        }
+      }
+    }
+  }
+  // Question répondue et fermée : le collègue repart.
+  const visitEnd = watch(() => colleagues.visit, (v) => {
+    if (!v && visitor !== null) {
+      crowd.sim.release(VISIT_SPOT)
+      visitor = null
+    }
+  })
+
+  // Ambiance sonore : suit la zone, baisse devant un écran ou en réunion virtuelle.
+  let ambience: Ambience | null = null
+  let disposed = false
+  const ambienceMix = () => mixFor(store.zone, store.pcOpen || store.dailyOpen)
+  whenAudio((bus) => {
+    if (disposed) return
+    ambience = new Ambience(bus)
+    ambience.setMix(ambienceMix())
+  })
+
+  let blink = false
+  let blinkAcc = 0
+  const drawScreen = () => world.board.screen.redraw(drawWallScreen(screenData.value, blink))
 
   // Réactions à l'état Vue (synchrones).
   const stops = [
@@ -141,6 +279,22 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
       refreshRooms()
     }, { immediate: true }),
     watch(() => calendar.events, refreshRooms, { deep: true }),
+    watch(() => JSON.stringify(kanbanColumns(jira.issues)), () => world.board.kanban.redraw(drawKanban(kanbanColumns(jira.issues))), { immediate: true }),
+    watch(() => JSON.stringify(screenData.value), drawScreen, { immediate: true }),
+    // Nouvel incident en production : des collègues se lèvent et viennent voir l'écran mural.
+    watch(() => Object.values(project.stages).filter((s) => s === 'incident').length, (n, prev) => {
+      if (n > prev) crowd.sim.gather(SCREEN_GATHER)
+    }),
+    watch(() => project.delivered, (n, prev) => {
+      if (n > prev) lastDelivery = performance.now()
+    }),
+    visitEnd,
+    // Visite d'accueil : Claire emmène le joueur à l'écran mural, puis retourne à l'accueil.
+    watch(() => welcome.state.step, (step) => {
+      if (step === 'suivre') manager.walkTo(MANAGER_SPOTS.ecran)
+      else if (step === 'fini' && manager.dist(...MANAGER_SPOTS.hall) > 0.5) manager.walkTo(MANAGER_SPOTS.hall)
+    }),
+    watch(ambienceMix, (m) => ambience?.setMix(m)),
   ]
   // Le hook UI peut aussi demander au joueur de se lever (bouton du HUD).
   const standRequest = watch(() => store.seat, (s) => {
@@ -158,9 +312,23 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     camera.place(eye)
 
     world.server.animate(time)
+    world.exterior.animate(dt)
     const { x, z } = player.position
     world.server.updateDoor(dt, x, z, store.hasServerAccess)
     crowd.update(dt, time)
+    updateVisits(dt)
+    manager.update(dt, player.position)
+    if (welcome.state.step === 'suivre' && !manager.walking && manager.dist(player.position.x, player.position.z) < 3.5) welcome.arrive()
+    ambience?.update()
+    // Bandeau d'alerte de l'écran mural : clignote tant qu'un incident de production est ouvert.
+    if (screenData.value.alert === 'incident') {
+      blinkAcc += dt
+      if (blinkAcc > 0.7) {
+        blinkAcc = 0
+        blink = !blink
+        drawScreen()
+      }
+    }
 
     const zone = zoneAt(x, z)
     if (store.zone !== zone) store.zone = zone
@@ -186,9 +354,11 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   scene.executeWhenReady(() => setTimeout(() => (store.loaded = true), 200))
 
   // Accès console en dev uniquement (retiré du build de prod).
-  if (import.meta.env.DEV) Object.assign(window, { __oss: { scene, player, camera, desks, seats, store, crowd } })
+  if (import.meta.env.DEV) Object.assign(window, { __oss: { scene, player, camera, desks, seats, store, crowd, manager, forceVisit: () => (visitIn = 0) } })
 
   return () => {
+    disposed = true
+    ambience?.stop()
     stops.forEach((s) => s())
     window.removeEventListener('resize', onResize)
     input.dispose()

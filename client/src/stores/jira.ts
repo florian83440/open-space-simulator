@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { ISSUE_SEED, type Issue, type IssueStatus } from '@/data/apps/jira'
 
-let seq = 51
+let seq = 70
 
 /** Projet Jira de l'équipe (partagé ; passera par le serveur en V4/V5). */
 export const useJiraStore = defineStore('jira', () => {
@@ -45,5 +45,14 @@ export const useJiraStore = defineStore('jira', () => {
     return issue
   }
 
-  return { issues, sprintIssues, backlogIssues, find, setStatus, update, move, create }
+  /** Ajoute un ticket dont la clé est imposée (lots du projet) ; le met à jour s'il existe déjà. */
+  function add(issue: Omit<Issue, 'rank'>) {
+    const existing = find(issue.key)
+    if (existing) return Object.assign(existing, issue)
+    const rank = Math.max(0, ...issues.value.map((i) => i.rank)) + 1
+    issues.value.push({ ...issue, rank })
+    return find(issue.key)!
+  }
+
+  return { issues, sprintIssues, backlogIssues, find, setStatus, update, move, create, add }
 })

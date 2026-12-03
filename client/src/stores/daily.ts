@@ -51,7 +51,9 @@ export const useDailyStore = defineStore('daily', () => {
   const draft = ref('')
   /** Résumé affiché à la fin, jusqu'à ce que le joueur reprenne le travail. */
   const summary = ref(false)
-  const open = computed(() => live.value || summary.value)
+  /** Développement uniquement : le joueur a quitté la séance en cours. */
+  const left = ref(false)
+  const open = computed(() => (live.value && !left.value) || summary.value)
 
   const name = (r: RoleId) => personForRole(r).name.split(' ')[0]!
   function push(role: RoleId, text: string, kind: DailyLine['kind']) {
@@ -73,6 +75,12 @@ export const useDailyStore = defineStore('daily', () => {
   function close() {
     summary.value = false
   }
+  /** Développement uniquement : quitter le daily en cours (pour les tests). */
+  function leave() {
+    if (!import.meta.env.DEV) return
+    left.value = true
+    summary.value = false
+  }
 
   const spoke = new Set<RoleId>()
   const noted = new Set<RoleId>()
@@ -83,16 +91,19 @@ export const useDailyStore = defineStore('daily', () => {
       lines.value = []
       manualFloor.value = null
       summary.value = false
+      left.value = false
       draft.value = ''
-      // Connexion automatique : on range le téléphone et le chat.
+      // Connexion automatique : on range le téléphone, le sac et le chat.
       game.closePhone()
+      game.toggleInventory(false)
       game.closeChat()
       spoke.clear()
       noted.clear()
     } else if (lines.value.length || startReal.value != null) {
       // Fin atteinte d'un bond : le SM automatique complète son compte rendu.
       if (!isSM.value && lines.value.length) members.value.filter((m) => m !== 'sm').forEach(note)
-      summary.value = true
+      summary.value = !left.value
+      left.value = false
     }
   })
 
@@ -128,5 +139,5 @@ export const useDailyStore = defineStore('daily', () => {
 
   watch(open, (o) => (game.dailyOpen = o), { immediate: true })
 
-  return { event, live, remaining, t, members, floor, isSM, lines, draft, summary, open, giveFloor, write, close }
+  return { event, live, remaining, t, members, floor, isSM, lines, draft, summary, open, giveFloor, write, close, leave }
 })

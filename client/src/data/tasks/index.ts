@@ -8,6 +8,7 @@ import { DEVOPS_TASKS } from './devops'
 import { PO_TASKS } from './po'
 import { QA_TASKS } from './qa'
 import { SM_TASKS } from './sm'
+import { SUPPORT_TASKS } from './support'
 
 /** Projet du lobby (fixe pour l'instant ; tiré à la graine en V4). */
 export const PROJECT = {
@@ -23,6 +24,7 @@ export const TASKS: Record<RoleId, readonly Task[]> = {
   qa: QA_TASKS,
   devops: DEVOPS_TASKS,
   admin: ADMIN_TASKS,
+  support: SUPPORT_TASKS,
   cyber: CYBER_TASKS,
 }
 
@@ -89,6 +91,12 @@ export const ROLE_INTRO: Record<RoleId, RoleIntro> = {
     recoit: 'Incidents, pannes et demandes des autres rôles',
     produit: 'Un SI opérationnel (serveurs, réseau, comptes)',
   },
+  support: {
+    presentation: 'Tu es le premier contact des utilisateurs. Tu écoutes, tu enregistres le ticket, tu diagnostiques et tu résous les problèmes courants (niveaux 1 et 2). Ce qui te dépasse, tu l’escalades proprement à l’Admin, avec tout ce que tu as trouvé.',
+    place: 'Au service de toute l’entreprise, en première ligne avant l’Admin.',
+    recoit: 'Appels et tickets GLPI des utilisateurs',
+    produit: 'Incidents résolus ou escaladés ; fiches de la base de connaissances',
+  },
   cyber: {
     presentation: 'Tu protèges le SI. Tu surveilles, tu détectes et tu réponds aux attaques. Beaucoup de tes tâches arrivent sans prévenir, déclenchées par des attaquants.',
     place: 'En protection de toute la chaîne, avec l’Admin.',
@@ -100,4 +108,4 @@ export const ROLE_INTRO: Record<RoleId, RoleIntro> = {
 /** Chaîne de l'équipe affichée dans la présentation. */
 export const CHAIN: readonly (RoleId | 'client')[] = ['client', 'ba', 'po', 'dev', 'qa', 'devops']
 /** Rôles en appui de toute la chaîne (organisation, infrastructure, sécurité). */
-export const SUPPORT_ROLES: readonly RoleId[] = ['sm', 'admin', 'cyber']
+export const SUPPORT_ROLES: readonly RoleId[] = ['sm', 'admin', 'support', 'cyber']

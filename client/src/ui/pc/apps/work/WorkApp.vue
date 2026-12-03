@@ -3,18 +3,40 @@ import { computed, ref, watch } from 'vue'
 import { DEVICE_LABEL } from '@/logic/network/interventions'
 import { useGameStore } from '@/stores/game'
 import { useNetworkStore } from '@/stores/network'
+import { useProjectStore } from '@/stores/project'
 import { useTasksStore } from '@/stores/tasks'
 import Intro from './Intro.vue'
+import MyWork from './MyWork.vue'
+import ProjectBoard from './ProjectBoard.vue'
 import TaskView from './TaskView.vue'
 
 const game = useGameStore()
 const tasks = useTasksStore()
 const net = useNetworkStore()
+const project = useProjectStore()
 const p = computed(() => tasks.current)
 /** Revoir la présentation sans perdre la tâche en cours. */
 const reviewIntro = ref(false)
-watch(() => game.roleId, () => (reviewIntro.value = false))
+type Tab = 'travail' | 'projet' | 'entrainement'
+const tab = ref<Tab>('travail')
+watch(
+  () => game.roleId,
+  () => {
+    reviewIntro.value = false
+    tab.value = 'travail'
+  },
+)
 const showIntro = computed(() => !p.value.introSeen || reviewIntro.value)
+const todo = computed(() => project.todoFor(game.roleId))
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'travail', label: 'Mon travail' },
+  { id: 'projet', label: 'Projet de l’équipe' },
+  { id: 'entrainement', label: 'Entraînement' },
+]
+function startTraining() {
+  tab.value = 'entrainement'
+  tasks.start()
+}
 </script>
 
 <template>
@@ -24,10 +46,16 @@ const showIntro = computed(() => !p.value.introSeen || reviewIntro.value)
         <span class="sq">{{ game.role.court }}</span>
         <div><b>Mon poste</b><small>{{ game.role.nom }}</small></div>
       </div>
-      <div class="stat"><span>Points ({{ game.role.court }})</span><b>{{ p.points }}</b></div>
-      <div class="stat"><span>Total de la partie</span><b>{{ game.points }}</b></div>
-      <div class="group">Tuto</div>
-      <div v-for="(t, i) in tasks.tutos" :key="t.id" class="step" :class="{ done: p.done.includes(t.id), cur: p.currentId === t.id && !p.result }">
+      <div class="stat"><span>Score de l’équipe</span><b>{{ project.score }}</b></div>
+      <div class="stat"><span>Apport du rôle {{ game.role.court }}</span><b>{{ project.contrib[game.roleId] }}</b></div>
+      <div class="stat"><span>Revenus (prod)</span><b>+{{ project.income }}/min</b></div>
+      <div class="group">À faire sur le projet</div>
+      <div v-if="!todo.length" class="none">Rien en attente pour ton rôle.</div>
+      <div v-for="t in todo.slice(0, 8)" :key="t.lot.id" class="step cur">
+        <span class="mark">›</span>{{ t.text }}
+      </div>
+      <div class="group">Entraînement · {{ p.points }} pts</div>
+      <div v-for="(t, i) in tasks.tutos" :key="t.id" class="step" :class="{ done: p.done.includes(t.id) }">
         <span class="mark">{{ p.done.includes(t.id) ? '✓' : i + 1 }}</span>{{ t.titre }}
       </div>
       <template v-if="net.hasInterventions && net.current">
@@ -38,20 +66,24 @@ const showIntro = computed(() => !p.value.introSeen || reviewIntro.value)
           <small>Où : salle serveurs, baie réseau R01 — {{ DEVICE_LABEL[net.current.device] }}</small>
         </div>
       </template>
-      <div class="group">Tâches réalisées</div>
-      <div v-if="!p.history.filter((h) => !h.tuto).length" class="none">Aucune pour l’instant.</div>
-      <div v-for="(h, k) in p.history.filter((h) => !h.tuto).slice(0, 12)" :key="k" class="hist">
-        <span>{{ h.titre }}</span><b>+{{ h.pts }}</b>
-      </div>
       <span class="spacer" />
       <button v-if="p.introSeen" class="link" @click="reviewIntro = !reviewIntro">
-        {{ reviewIntro ? '← Retour à ma tâche' : 'Revoir la présentation du rôle' }}
+        {{ reviewIntro ? '← Retour' : 'Revoir la présentation du rôle' }}
       </button>
     </aside>
     <main class="main">
-      <Intro v-if="showIntro" @start="reviewIntro = false" />
-      <TaskView v-else-if="tasks.task && p.answer" />
-      <div v-else class="empty">Aucune tâche disponible pour ce rôle.</div>
+      <Intro v-if="showIntro" @start="reviewIntro = false; tab = 'travail'" />
+      <template v-else>
+        <nav class="tabs">
+          <button v-for="t in TABS" :key="t.id" :class="{ on: tab === t.id }" @click="t.id === 'entrainement' ? startTraining() : (tab = t.id)">
+            {{ t.label }}<span v-if="t.id === 'travail' && todo.length" class="n">{{ todo.length }}</span>
+          </button>
+        </nav>
+        <MyWork v-if="tab === 'travail'" />
+        <ProjectBoard v-else-if="tab === 'projet'" />
+        <TaskView v-else-if="tasks.task && p.answer" />
+        <div v-else class="empty">Aucune tâche d’entraînement disponible pour ce rôle.</div>
+      </template>
     </main>
   </div>
 </template>
@@ -204,6 +236,38 @@ const showIntro = computed(() => !p.value.introSeen || reviewIntro.value)
 .empty {
   padding: 30px;
   color: #64748b;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid #e3e8ef;
+  padding: 0 14px;
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 1;
+}
+.tabs button {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 10px 12px;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+.tabs button.on {
+  color: #1b2430;
+  font-weight: 700;
+  border-bottom-color: #12b5a6;
+}
+.tabs .n {
+  background: #e8590c;
+  color: #fff;
+  font-size: 0.66rem;
+  padding: 0 5px;
+  margin-left: 6px;
 }
 </style>
 

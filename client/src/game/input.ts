@@ -19,8 +19,14 @@ export interface InputHandlers {
   onEscape(): void
   onInteract(): void
   onChat(): void
-  /** Touche d'inventaire (1 : portable, 2 : téléphone), active aussi quand le téléphone est ouvert. */
+  /** Touche de la barre rapide (1 à 6), active aussi quand le téléphone ou le sac est ouvert. */
   onItem(slot: number): void
+  /** I : ouvrir / fermer le sac. */
+  onBag(): void
+  /** T : sortir / ranger le téléphone. */
+  onPhone(): void
+  /** M : couper / remettre le son. */
+  onMute(): void
   /** Touche de déplacement enfoncée (se lever si on est assis). */
   onMove(): void
 }
@@ -66,9 +72,11 @@ export class KeyboardInput {
       this.h.onEscape()
       return
     }
-    if ((k === '1' || k === '2') && !isTyping()) {
-      this.h.onItem(Number(k))
-      return
+    if (!isTyping()) {
+      if (k >= '1' && k <= '6' && k.length === 1) return this.h.onItem(Number(k))
+      if (k === 'i') return this.h.onBag()
+      if (k === 't') return this.h.onPhone()
+      if (k === 'm') return this.h.onMute()
     }
     if (isTyping() || this.h.isUiOpen()) return
     const m = MOVE_MAP[k]

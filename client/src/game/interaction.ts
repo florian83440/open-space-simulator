@@ -1,4 +1,5 @@
 import type { Camera, Scene } from '@/game/babylon'
+import { speaker } from '@/data/colleagues'
 import type { Seat } from './world/seats'
 
 export interface PromptState {
@@ -31,6 +32,7 @@ const SIT_LABEL: Record<Seat['kind'], string> = {
 export class Interactions {
   private current: Seat | null = null
   private equipment: Equipment | null = null
+  private colleague: string | null = null
 
   constructor(
     private readonly scene: Scene,
@@ -40,14 +42,25 @@ export class Interactions {
     private readonly hasServerAccess: () => boolean,
     /** Ouvre un équipement de la baie réseau (switch, pare-feu). */
     private readonly onEquipment: (d: Equipment) => void = () => {},
+    /** Parler à un collègue PNJ. */
+    private readonly onTalk: (colleagueId: string) => void = () => {},
   ) {}
 
   update(camera: Camera, blocked: boolean): PromptState {
     this.current = null
     this.equipment = null
+    this.colleague = null
     if (blocked) return { label: '', can: false }
+    const ray = camera.getForwardRay(REACH)
+    // Un collègue passe avant la place où il est assis (dont le volume l'englobe).
+    const who = this.scene.pickWithRay(ray, (m) => m.metadata?.colleague !== undefined)?.pickedMesh?.metadata?.colleague as string | undefined
+    const c = who ? speaker(who) : undefined
+    if (c) {
+      this.colleague = who!
+      return { label: `Parler à ${c.name} (${c.job.toLowerCase()}, ${c.team})`, can: true }
+    }
     const hit = this.scene.pickWithRay(
-      camera.getForwardRay(REACH),
+      ray,
       (m) => m.metadata?.seatIndex !== undefined || m.metadata?.badge !== undefined || m.metadata?.equipment !== undefined,
     )
     const meta = hit?.pickedMesh?.metadata as { seatIndex?: number; badge?: string; equipment?: Equipment } | undefined
@@ -67,8 +80,14 @@ export class Interactions {
     return { label: SIT_LABEL[seat.kind], can: true }
   }
 
+  /** Le réticule vise quelque chose avec quoi interagir. */
+  get hasTarget() {
+    return !!(this.current || this.equipment || this.colleague)
+  }
+
   trigger() {
     if (this.equipment) return this.onEquipment(this.equipment)
+    if (this.colleague) return this.onTalk(this.colleague)
     const s = this.current
     if (s && !s.occupied) this.onSit(s)
   }
