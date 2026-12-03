@@ -1,4 +1,4 @@
-export type RoleId = 'ba' | 'po' | 'sm' | 'dev' | 'qa' | 'admin' | 'cyber'
+export type RoleId = 'ba' | 'po' | 'sm' | 'dev' | 'qa' | 'devops' | 'admin' | 'cyber'
 
 export interface Role {
   id: RoleId
@@ -17,7 +17,8 @@ export const ROLES: readonly Role[] = [
   { id: 'sm', court: 'SM', nom: 'Scrum Master', color: '#f0a500', poste: [-8.5, 6.5], mission: "Organise l'équipe, planifie les réunions, lève les obstacles." },
   { id: 'dev', court: 'Dev', nom: 'Développeur', color: '#3b5bdb', poste: [-12, -6], mission: 'Réalise les tickets et corrige les bugs.' },
   { id: 'qa', court: 'QA', nom: 'QA / Testeur', color: '#1a9e6b', poste: [-1.6, -6], mission: 'Teste et valide le travail des devs avant livraison.' },
-  { id: 'admin', court: 'Admin', nom: 'Admin / SI', color: '#2b8a3e', poste: [11.5, 8.5], mission: "Maintient l'infra, déploie et résout les pannes." },
+  { id: 'devops', court: 'DevOps', nom: 'DevOps', color: '#0b7285', poste: [0.5, -2.5], mission: 'Automatise le build, les tests et les déploiements (CI/CD) jusqu’en production.' },
+  { id: 'admin', court: 'Admin', nom: 'Admin / SI', color: '#2b8a3e', poste: [11.5, 8.5], mission: "Maintient l'infra, gère les accès et résout les pannes." },
   { id: 'cyber', court: 'Cyber', nom: 'Cybersécurité', color: '#e03131', poste: [14, -6], mission: 'Détecte et contre les attaques, protège les données.' },
 ]
 

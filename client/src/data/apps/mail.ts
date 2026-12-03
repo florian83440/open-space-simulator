@@ -83,7 +83,7 @@ Une mise à jour du serveur de fichiers aura lieu mardi de 12 h 30 à 13 h 30. L
 Le centre de services`,
   },
   {
-    id: 'm6', from: 'monitoring', to: ['admin', 'cyber'], at: 8 * 60 + 52, important: true,
+    id: 'm6', from: 'monitoring', to: ['admin', 'cyber', 'devops'], at: 8 * 60 + 52, important: true,
     subject: '[ALERTE] SRV-DB-01 — espace disque > 85 %',
     body: `Hôte : SRV-DB-01 (base de données production)
 Déclencheur : espace disque /var/lib/mysql > 85 %
@@ -126,5 +126,27 @@ http://techc0rp-support.local/renouveler
 Sans action de votre part, votre messagerie sera supprimée.
 
 Le Service Informatique`,
+  },
+  {
+    id: 'm10', from: 'dev', to: ['devops'], at: 8 * 60 + 34,
+    subject: 'Pipeline #409 rouge sur main',
+    body: `Salut Nathan,
+
+Mon commit de vendredi soir (code promo PROMO10) a cassé le pipeline : le job « tests-unitaires » est rouge, donc rien n’est parti en recette.
+
+Je regarde le bug TS-44 ce matin. Dès que mon correctif est commité, le pipeline repart tout seul : tu pourras vérifier qu’il est vert ?
+
+Karim`,
+  },
+  {
+    id: 'm11', from: 'po', to: ['devops', 'qa'], at: 8 * 60 + 48, important: true,
+    subject: 'Mise en production du sprint 12 — jeudi',
+    body: `Bonjour,
+
+Le client attend le code promo en production jeudi. Go / no-go jeudi 14 h en salle de réunion 2, mise en production juste après si tout est vert.
+
+Rappel : on ne met en production qu’une version validée en recette par la QA, et on garde un retour arrière prêt.
+
+Hugo`,
   },
 ]

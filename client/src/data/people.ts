@@ -35,6 +35,7 @@ export const PEOPLE: Record<string, Person> = {
   sm: staff('sm', 'Inès Moreau', 'Scrum Master', '#f0a500', 'sm'),
   dev: staff('dev', 'Karim Benali', 'Développeur', '#3b5bdb', 'dev'),
   qa: staff('qa', 'Julie Roux', 'QA / Testeuse', '#1a9e6b', 'qa'),
+  devops: staff('devops', 'Nathan Lopez', 'Ingénieur DevOps', '#0b7285', 'devops'),
   admin: staff('admin', 'Thomas Girard', 'Administrateur SI', '#2b8a3e', 'admin'),
   cyber: staff('cyber', "Sarah N'Diaye", 'Analyste cybersécurité', '#e03131', 'cyber'),
   manager: staff('manager', 'Claire Martin', 'Directrice des projets', '#495057'),

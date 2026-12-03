@@ -4,6 +4,7 @@ import { ADMIN_TASKS } from './admin'
 import { BA_TASKS } from './ba'
 import { CYBER_TASKS } from './cyber'
 import { DEV_TASKS } from './dev'
+import { DEVOPS_TASKS } from './devops'
 import { PO_TASKS } from './po'
 import { QA_TASKS } from './qa'
 import { SM_TASKS } from './sm'
@@ -20,6 +21,7 @@ export const TASKS: Record<RoleId, readonly Task[]> = {
   sm: SM_TASKS,
   dev: DEV_TASKS,
   qa: QA_TASKS,
+  devops: DEVOPS_TASKS,
   admin: ADMIN_TASKS,
   cyber: CYBER_TASKS,
 }
@@ -75,11 +77,17 @@ export const ROLE_INTRO: Record<RoleId, RoleIntro> = {
     recoit: 'Fonctionnalités du Dev, critères du BA et du PO',
     produit: 'Anomalies → Dev ; feu vert → livraison',
   },
+  devops: {
+    presentation: 'Tu fais le pont entre le code et la production. Tu automatises le build, les tests et les déploiements (pipeline CI/CD), tu fournis les environnements de recette et tu mets en production en toute sécurité — avec un retour arrière prêt si ça casse.',
+    place: 'Entre la validation (QA) et les utilisateurs : rien n’arrive en production sans passer par ton pipeline.',
+    recoit: 'Commits du Dev, feu vert de la QA et du PO',
+    produit: 'Versions en recette et en production ; un pipeline fiable',
+  },
   admin: {
-    presentation: 'Tu tiens l’infrastructure debout. Tu traites les incidents et les demandes (GLPI), tu gères les accès et tu fournis les environnements. Les pannes tombent sur toi.',
+    presentation: 'Tu tiens l’infrastructure debout. Tu traites les incidents et les demandes (GLPI), tu gères les accès, les serveurs et le réseau. Les pannes tombent sur toi.',
     place: 'Socle de toute l’équipe : sans SI, personne ne travaille.',
     recoit: 'Incidents, pannes et demandes des autres rôles',
-    produit: 'Un SI opérationnel ; déploiements',
+    produit: 'Un SI opérationnel (serveurs, réseau, comptes)',
   },
   cyber: {
     presentation: 'Tu protèges le SI. Tu surveilles, tu détectes et tu réponds aux attaques. Beaucoup de tes tâches arrivent sans prévenir, déclenchées par des attaquants.',
@@ -90,4 +98,6 @@ export const ROLE_INTRO: Record<RoleId, RoleIntro> = {
 }
 
 /** Chaîne de l'équipe affichée dans la présentation. */
-export const CHAIN: readonly (RoleId | 'client')[] = ['client', 'ba', 'po', 'dev', 'qa', 'admin']
+export const CHAIN: readonly (RoleId | 'client')[] = ['client', 'ba', 'po', 'dev', 'qa', 'devops']
+/** Rôles en appui de toute la chaîne (organisation, infrastructure, sécurité). */
+export const SUPPORT_ROLES: readonly RoleId[] = ['sm', 'admin', 'cyber']

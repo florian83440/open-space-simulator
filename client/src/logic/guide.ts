@@ -54,6 +54,7 @@ export const ROLE_TIP: Record<RoleId, string> = {
   sm: 'L’emploi du temps de l’équipe est dans Outlook (Calendrier, vue Équipe) ; l’avancement est dans le tableau Jira.',
   dev: 'Le code est dans VS Code (lance « npm test » dans le terminal) ; les tickets sont dans Jira.',
   qa: 'Les campagnes de test sont dans l’appli Tests ; les anomalies se déclarent dans Jira.',
+  devops: 'Les pipelines CI/CD et les environnements (recette, production) sont dans Pipelines ; le code et sa config sont dans VS Code ; l’état des serveurs est dans Supervision.',
   admin: 'Les incidents et demandes sont dans GLPI ; l’état des serveurs est dans Supervision.',
   cyber: 'Les alertes de sécurité arrivent dans le SIEM ; les incidents se suivent dans GLPI.',
 }

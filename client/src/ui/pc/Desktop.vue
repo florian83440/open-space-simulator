@@ -14,6 +14,7 @@ import Outlook from './apps/outlook/Outlook.vue'
 import Siem from './apps/siem/Siem.vue'
 import Supervision from './apps/supervision/Supervision.vue'
 import Tests from './apps/tests/Tests.vue'
+import Pipelines from './apps/pipelines/Pipelines.vue'
 
 const APP_COMPONENTS: Record<PcAppId, Component> = {
   work: WorkApp,
@@ -22,6 +23,7 @@ const APP_COMPONENTS: Record<PcAppId, Component> = {
   confluence: Confluence,
   code: VsCode,
   tests: Tests,
+  pipelines: Pipelines,
   glpi: Glpi,
   supervision: Supervision,
   siem: Siem,

@@ -80,8 +80,9 @@ par `game.openApp`) — un PO n'a pas le code :
 | Rôle | Outils |
 |------|--------|
 | BA, PO, SM | Mon poste, Outlook, Jira, Confluence |
-| Dev | + VS Code |
+| Dev | + VS Code, Pipelines |
 | QA | + Tests |
+| DevOps | Mon poste, Outlook, Pipelines, VS Code, Supervision, Jira, Confluence |
 | Admin | Mon poste, Outlook, GLPI, Supervision, Confluence |
 | Cyber | Mon poste, Outlook, SIEM, GLPI, Supervision |
 
@@ -182,3 +183,14 @@ circulation (BA→PO→Dev→QA→Admin), **V6** IA & events (appels d'offres, r
 3. Porter le **HUD** et l'**OS du poste** en composants Vue + stores Pinia.
 4. Porter le **mini-jeu PO** (data/quests + stores/quests + ui/.../po), garder le tirage sans remise.
 5. Puis attaquer la **feuille de route** (serveur à partir de V4).
+
+## Rôle DevOps (décision du 03/12/2026)
+
+- 8ᵉ rôle `devops` (Nathan Lopez), entre la QA et la production dans la chaîne ; Admin passe « en appui »
+  (`SUPPORT_ROLES`) avec SM et Cyber. Banque `data/tasks/devops.ts` (2 tuto + 11 tâches).
+- Outil **Pipelines** (`ui/pc/apps/pipelines/`, logique pure `logic/pipelines.ts`, store `pipelines`) :
+  build → tests → qualité → déploiement recette → production (**manuelle, DevOps seulement**),
+  environnements avec historique et retour arrière. Chaque commit VS Code sur `main` lance un pipeline
+  dont le job de tests **exécute vraiment** `tests/cart.test.js` sur le code commité (le bug TS-44 rend
+  le pipeline #409 rouge tant que le Dev ne l'a pas corrigé). Les Devs voient les pipelines mais ne
+  déploient pas en production.

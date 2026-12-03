@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { personForRole } from '@/data/people'
 import { getRole } from '@/data/roles'
-import { CHAIN, PROJECT, ROLE_INTRO } from '@/data/tasks'
+import { CHAIN, PROJECT, ROLE_INTRO, SUPPORT_ROLES } from '@/data/tasks'
 import { appsForRole } from '@/data/workstation'
 import { useGameStore } from '@/stores/game'
 import { useTasksStore } from '@/stores/tasks'
@@ -14,7 +14,7 @@ const tasks = useTasksStore()
 const intro = computed(() => ROLE_INTRO[game.roleId])
 const me = computed(() => personForRole(game.roleId))
 const tools = computed(() => appsForRole(game.roleId).filter((a) => a.id !== 'work'))
-const aside = computed(() => (['sm', 'cyber'] as const).map((id) => getRole(id)))
+const aside = computed(() => SUPPORT_ROLES.map((id) => getRole(id)))
 </script>
 
 <template>
@@ -41,7 +41,7 @@ const aside = computed(() => (['sm', 'cyber'] as const).map((id) => getRole(id))
       </div>
       <div class="aside">
         <span v-for="r in aside" :key="r.id" class="node small" :class="{ me: r.id === game.roleId }" :style="{ '--c': r.color }">{{ r.court }}</span>
-        <span class="muted">en appui de toute la chaîne (organisation, sécurité)</span>
+        <span class="muted">en appui de toute la chaîne (organisation, infrastructure, sécurité)</span>
       </div>
       <div class="io">
         <div><b>Tu reçois</b>{{ intro.recoit }}</div>

@@ -74,4 +74,17 @@ export const ISSUE_SEED: Issue[] = [
   i('TS-49', 'story', 'Recevoir un e-mail à chaque changement d’état', 'todo', 'low', null, 3, 'TS-3', false, 10),
   i('TS-50', 'task', 'Mettre à jour les dépendances du front', 'todo', 'low', null, 1, null, false, 11, '', 'dev', ['technique']),
   i('TS-51', 'bug', 'Le logo est flou sur écran haute résolution', 'todo', 'low', null, 1, null, false, 12, '', 'qa'),
+  i('TS-52', 'task', 'Pipeline rouge sur main : débloquer la livraison du code promo', 'todo', 'highest', 'devops', 2, null, true, 13,
+    `Le pipeline #409 (commit a91c3e2) échoue au job « tests-unitaires ». Rien ne part en recette tant qu’il est rouge.
+
+- identifier le test en échec dans le journal du job ;
+- voir avec le Dev (bug TS-44) ;
+- relancer le pipeline une fois le correctif commité.`, 'devops', ['ci']),
+  i('TS-53', 'task', 'Préparer la mise en production du sprint 12', 'todo', 'high', 'devops', 3, null, true, 14,
+    `Fenêtre de mise en production jeudi 14 h 30 après le go / no-go.
+
+- pipeline main vert jusqu’en recette ;
+- feu vert QA et PO ;
+- prévoir le retour arrière vers la version f04b7d9.`, 'po', ['ci', 'mep']),
+  i('TS-54', 'task', 'Masquer le mot de passe de la base dans les variables de la CI', 'todo', 'medium', 'devops', 1, null, false, 15, '', 'cyber', ['sécurité']),
 ]

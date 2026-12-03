@@ -66,5 +66,5 @@ export const useCodeStore = defineStore('code', () => {
     return true
   }
 
-  return { files, openTabs, active, dirty, modified, log, open, close, content, edit, save, commit }
+  return { files, committed, openTabs, active, dirty, modified, log, open, close, content, edit, save, commit }
 })

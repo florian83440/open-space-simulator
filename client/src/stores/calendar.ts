@@ -29,8 +29,8 @@ export interface CalendarEvent {
   organizer: RoleId
 }
 
-const ALL: RoleId[] = ['ba', 'po', 'sm', 'dev', 'qa', 'admin', 'cyber']
-const DEV_TEAM: RoleId[] = ['po', 'sm', 'dev', 'qa']
+const ALL: RoleId[] = ['ba', 'po', 'sm', 'dev', 'qa', 'devops', 'admin', 'cyber']
+const DEV_TEAM: RoleId[] = ['po', 'sm', 'dev', 'qa', 'devops']
 let seq = 100
 
 const seed = (): CalendarEvent[] => [
@@ -40,6 +40,7 @@ const seed = (): CalendarEvent[] => [
   })),
   { id: 'e1', title: 'Sprint planning — sprint 12', type: 'planning', day: 0, start: 10 * 60, duration: 120, room: ROOMS[0], attendees: DEV_TEAM, organizer: 'sm' },
   { id: 'e2', title: 'Atelier de cadrage TechShop', type: 'cadrage', day: 1, start: 14 * 60, duration: 90, room: ROOMS[1], attendees: ['ba', 'po'], organizer: 'ba' },
+  { id: 'e6', title: 'Go / no-go mise en production', type: 'autre', day: 3, start: 14 * 60, duration: 30, room: ROOMS[1], attendees: ['po', 'qa', 'devops', 'admin'], organizer: 'devops' },
   { id: 'e3', title: 'Comité sécurité', type: 'securite', day: 3, start: 11 * 60, duration: 60, room: ROOMS[1], attendees: ['cyber', 'admin'], organizer: 'cyber' },
   { id: 'e4', title: 'Revue de sprint avec le client', type: 'revue', day: 4, start: 15 * 60, duration: 60, room: ROOMS[0], attendees: ['ba', 'po', 'sm', 'dev', 'qa'], organizer: 'po' },
   { id: 'e5', title: 'Rétrospective', type: 'retro', day: 4, start: 16 * 60 + 15, duration: 45, room: ROOMS[0], attendees: DEV_TEAM, organizer: 'sm' },
