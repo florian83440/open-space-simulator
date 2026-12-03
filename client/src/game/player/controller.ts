@@ -1,5 +1,5 @@
 import { CreateBox, Vector3, type Mesh, type Scene } from '@/game/babylon'
-import type { Desk } from '../world/desks'
+import type { Seat } from '../world/seats'
 import type { MoveKeys } from '../input'
 
 const WALK_SPEED = 3.4
@@ -7,7 +7,8 @@ const RUN_SPEED = 5.6
 /** Réactivité de l'accélération / du freinage (1/s). */
 const ACCEL = 12
 const EYE_HEIGHT = 1.65
-const SEATED_EYE_HEIGHT = 1.18
+/** Hauteur de l'œil au-dessus de l'assise. */
+const SEATED_EYE_ABOVE_SEAT = 0.74
 const COLLIDER_Y = 0.85
 const BOB_AMPLITUDE = 0.035
 const BOB_FREQ = 2.1
@@ -21,7 +22,7 @@ export class PlayerController {
   private readonly velocity = Vector3.Zero()
   private bobPhase = 0
   private bobAmount = 0
-  private desk: Desk | null = null
+  private seatRef: Seat | null = null
 
   constructor(scene: Scene, spawnX: number, spawnZ: number) {
     const col = CreateBox('player', { width: 0.6, height: 1.7, depth: 0.6 }, scene)
@@ -39,7 +40,12 @@ export class PlayerController {
   }
 
   get seated(): boolean {
-    return this.desk !== null
+    return this.seatRef !== null
+  }
+
+  /** Place occupée (null debout). */
+  get seat(): Seat | null {
+    return this.seatRef
   }
 
   /** Place le joueur debout à (x, z) — debug, puis position imposée par le serveur (V4). */
@@ -49,25 +55,26 @@ export class PlayerController {
     this.velocity.setAll(0)
   }
 
-  sitAt(d: Desk) {
-    this.desk = d
+  sitAt(d: Seat) {
+    this.standUp()
+    this.seatRef = d
     d.occupied = true
     this.collider.position.set(d.chairX, COLLIDER_Y, d.chairZ)
     this.velocity.setAll(0)
   }
 
-  /** Se lève et libère le poste ; le joueur se retrouve debout devant le poste. */
+  /** Se lève et libère la place ; le joueur se retrouve debout à côté. */
   standUp() {
-    const d = this.desk
+    const d = this.seatRef
     if (!d) return
     d.occupied = false
     this.collider.position.set(d.ix, COLLIDER_Y, d.iz)
-    this.desk = null
+    this.seatRef = null
   }
 
   /** Une frame de déplacement selon le regard (forward/right à plat). Renvoie la position de l'œil. */
   update(dt: number, keys: MoveKeys, forward: Vector3, right: Vector3, inputEnabled: boolean): Vector3 {
-    if (this.desk) return this.seatedEye(this.desk)
+    if (this.seatRef) return this.seatedEye(this.seatRef)
 
     const wish = Vector3.Zero()
     if (inputEnabled) {
@@ -91,9 +98,9 @@ export class PlayerController {
     return new Vector3(p.x, EYE_HEIGHT - BOB_AMPLITUDE * 0.5 * this.bobAmount + bob, p.z)
   }
 
-  /** Assis : œil au-dessus du fauteuil, légèrement avancé vers l'écran. */
-  private seatedEye(d: Desk): Vector3 {
+  /** Assis : œil au-dessus de l'assise, légèrement penché vers l'avant. */
+  private seatedEye(d: Seat): Vector3 {
     const lean = 0.12
-    return new Vector3(d.chairX + Math.sin(d.faceY) * lean, SEATED_EYE_HEIGHT, d.chairZ + Math.cos(d.faceY) * lean)
+    return new Vector3(d.chairX + Math.sin(d.faceY) * lean, d.seatTop + SEATED_EYE_ABOVE_SEAT, d.chairZ + Math.cos(d.faceY) * lean)
   }
 }

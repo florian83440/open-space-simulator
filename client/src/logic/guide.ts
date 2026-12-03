@@ -13,6 +13,8 @@ export interface GuideInput {
   pcAppName?: string
   /** Invite de visée en cours (« Poste occupé », « S'installer… »). */
   prompt: { label: string; can: boolean }
+  /** Assis hors poste fixe (réunion, canapé…) : lieu, sinon null. */
+  seatedAt?: string | null
   introSeen: boolean
   tutoDone: number
   tutoTotal: number
@@ -60,7 +62,7 @@ export function guideFor(s: GuideInput): Guide {
   const inWork = s.pcOpen && s.pcApp === 'work'
   const tutoFinished = s.tutoTotal > 0 && s.tutoDone >= s.tutoTotal
   const etapesDef = [
-    { t: 'S’installer à un poste libre', done: s.pcOpen },
+    { t: 'S’installer à un poste libre (ou s’asseoir et ouvrir son portable)', done: s.pcOpen },
     { t: 'Ouvrir « Mon poste »', done: s.introSeen || inWork },
     { t: 'Lire la présentation de ton rôle', done: s.introSeen },
     { t: `Faire les tâches tuto (${Math.min(s.tutoDone, s.tutoTotal)}/${s.tutoTotal})`, done: tutoFinished },
@@ -72,13 +74,14 @@ export function guideFor(s: GuideInput): Guide {
   let objectif: string
   let action: string
   if (!s.pcOpen) {
-    objectif = 'Installe-toi à un poste'
-    action =
-      s.prompt.label === 'Poste occupé'
+    objectif = s.seatedAt ? 'Ouvre ton portable' : 'Installe-toi à un poste'
+    action = s.seatedAt
+      ? `Tu es assis (${s.seatedAt}) : appuie sur 1 pour ouvrir ton portable, 2 pour ton téléphone, G pour te lever.`
+      : s.prompt.label === 'Poste occupé'
         ? 'Ce poste est déjà occupé : cherches-en un autre dont l’écran est libre.'
         : s.prompt.can
           ? 'Tu vises un poste libre : appuie sur G pour t’asseoir.'
-          : 'Approche-toi d’un bureau, vise son écran avec le réticule (ZQSD pour marcher, souris pour regarder) puis appuie sur G.'
+          : 'Approche-toi d’un bureau, vise son écran avec le réticule (ZQSD pour marcher, souris pour regarder) puis appuie sur G. Tu peux aussi t’asseoir ailleurs et sortir ton portable (touche 1).'
   } else if (!inWork && (!s.introSeen || !s.task || !s.validated)) {
     objectif = 'Ouvre « Mon poste »'
     action = s.pcApp

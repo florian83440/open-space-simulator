@@ -103,6 +103,21 @@ dépôt du Dev). Les fenêtres du poste sont **carrées façon Windows** (rédui
   l'écran (touche **T** ou **F1**, ou clic) avec l'objectif du moment, les étapes et où trouver l'info.
   Il dit quoi faire et où cliquer, **jamais la réponse**. Le sélecteur de rôle (test) est en haut à droite.
 
+## Étage, places assises et inventaire (décision du 03/12/2026)
+
+- **Plan** dans `game/world/layout.ts` (source unique : construction, zones, apparition dans le hall
+  d'entrée) : 6 îlots de 2 × 3 postes (`desks.ts`), 2 salles de réunion vitrées au nord avec écran de
+  réservation piloté par le calendrier (`logic/rooms.ts`), cabine téléphonique, espace détente,
+  cafétéria, hall (casiers, logo TechCorp), **salle serveurs fermée à badge** (Admin et Cyber seulement,
+  `SERVER_ACCESS` dans `stores/game.ts`), façades vitrées sur une vue de ville procédurale, horloge
+  murale à l'heure du jeu. Panneaux texte : `world/signs.ts` (canvas).
+- **Places assises génériques** (`world/seats.ts`, `SeatRegistry`) : `desk` ouvre le poste fixe ;
+  `meeting` / `sofa` / `stool` / `booth` assoient sans UI. G ou un déplacement pour se lever.
+- **Inventaire** (`ui/Hotbar.vue`) : **1** portable (même bureau Windows, cadre portable, seulement
+  assis, posé en 3D devant soi ; le refermer ne lève pas), **2** téléphone (`ui/Phone.vue` : Mail,
+  Agenda du jour avec salles, Messages), badge passif. Notifications (`ui/Toasts.vue`) : nouveau mail,
+  rappel 5 min avant une réunion.
+
 ## Inventaire du prototype → où regarder dans `oss-v1.html`
 
 Tout est dans un seul fichier. Les repères (constantes/fonctions) :

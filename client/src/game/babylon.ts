@@ -17,6 +17,7 @@ export { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imagePro
 export { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 export { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 export { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder'
+export { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder'
 export { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 export { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder'
 export { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder'

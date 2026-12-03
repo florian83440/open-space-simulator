@@ -5,6 +5,8 @@ const SHORTCUTS = [
   ['Souris', 'regarder'],
   ['G', 'interagir'],
   ['H', 'chat'],
+  ['1', 'portable'],
+  ['2', 'téléphone'],
   ['T', 'que faire ?'],
 ] as const
 </script>

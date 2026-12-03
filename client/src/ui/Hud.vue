@@ -8,6 +8,9 @@ import RoleCard from './RoleCard.vue'
 import RoleSelector from './RoleSelector.vue'
 import Shortcuts from './Shortcuts.vue'
 import Desktop from './pc/Desktop.vue'
+import Hotbar from './Hotbar.vue'
+import Phone from './Phone.vue'
+import Toasts from './Toasts.vue'
 
 const game = useGameStore()
 </script>
@@ -22,6 +25,9 @@ const game = useGameStore()
     <Prompt />
     <Chat v-if="game.chatOpen" />
     <Desktop v-if="game.pcOpen" />
+    <Hotbar />
+    <Phone v-if="game.phoneOpen" />
+    <Toasts />
     <GuideTip />
   </div>
 </template>

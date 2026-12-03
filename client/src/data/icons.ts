@@ -35,6 +35,13 @@ export const ICONS = {
   users: svg('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c2.9.3 5.5 2.3 5.5 5.8"/>'),
   home: svg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
   list: svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+  laptop: svg('<rect x="4" y="5" width="16" height="10" rx="1"/><path d="M2 19h20l-2-4H4z"/>'),
+  phone: svg('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'),
+  badge: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 17c.6-2 1.9-3 3.5-3s2.9 1 3.5 3M10 3v2h4V3"/>'),
+  chat: svg('<path d="M4 5h16v11H9l-5 4z"/>'),
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
+  lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  back: svg('<polyline points="15 6 9 12 15 18"/>'),
 } as const
 
 export type IconName = keyof typeof ICONS

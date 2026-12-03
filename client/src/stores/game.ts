@@ -1,7 +1,22 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import type { IconName } from '@/data/icons'
 import { getRole, type RoleId } from '@/data/roles'
 import { canUseApp, type PcAppId } from '@/data/workstation'
+
+/** Appareil qui affiche le bureau Windows : le poste fixe ou le portable du joueur. */
+export type Device = 'pc' | 'laptop'
+export type SeatKindName = 'desk' | 'meeting' | 'sofa' | 'stool' | 'booth'
+
+export interface Toast {
+  id: number
+  text: string
+  icon: IconName
+}
+
+/** Rôles dont le badge ouvre la salle serveurs. */
+export const SERVER_ACCESS: readonly RoleId[] = ['admin', 'cyber']
+let toastSeq = 0
 
 /**
  * État partagé entre la scène 3D (Babylon) et l'overlay (Vue).
@@ -18,13 +33,20 @@ export const useGameStore = defineStore('game', () => {
   const fps = ref(0)
   const prompt = ref({ label: '', can: false })
 
+  /** Place où le joueur est assis (null debout). */
+  const seat = ref<{ kind: SeatKindName; place: string } | null>(null)
+  const device = ref<Device>('pc')
+  const phoneOpen = ref(false)
+  const toasts = ref<Toast[]>([])
+  const hasServerAccess = computed(() => SERVER_ACCESS.includes(roleId.value))
+
   const pcOpen = ref(false)
   const pcApp = ref<PcAppId | null>(null)
   const chatOpen = ref(false)
   /** La souris est capturée par la vue 3D (pointer lock). */
   const pointerLocked = ref(false)
   /** Une UI capte les entrées : pas de déplacement, pas de raccourcis, pas de pointer lock. */
-  const uiOpen = computed(() => pcOpen.value || chatOpen.value)
+  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value)
 
   function selectRole(id: RoleId) {
     roleId.value = id
@@ -38,7 +60,26 @@ export const useGameStore = defineStore('game', () => {
     if (prompt.value.label !== label || prompt.value.can !== can) prompt.value = { label, can }
   }
   function openPC() {
+    device.value = 'pc'
     pcOpen.value = true
+  }
+  /** Ouvre le portable (seulement assis : réunion, canapé, cafétéria…). */
+  function openLaptop() {
+    device.value = 'laptop'
+    pcOpen.value = true
+  }
+  function openPhone() {
+    phoneOpen.value = true
+  }
+  function closePhone() {
+    phoneOpen.value = false
+  }
+  /** Notification éphémère en haut à droite. */
+  function toast(text: string, icon: IconName = 'info') {
+    const id = ++toastSeq
+    toasts.value.push({ id, text, icon })
+    if (toasts.value.length > 4) toasts.value.shift()
+    setTimeout(() => (toasts.value = toasts.value.filter((t) => t.id !== id)), 4500)
   }
   function closePC() {
     pcOpen.value = false
@@ -56,6 +97,7 @@ export const useGameStore = defineStore('game', () => {
 
   return {
     loaded, roleId, role, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen,
-    selectRole, addPoints, setPrompt, openPC, closePC, openApp, openChat, closeChat,
+    seat, device, phoneOpen, toasts, hasServerAccess,
+    selectRole, addPoints, setPrompt, openPC, openLaptop, closePC, openApp, openChat, closeChat, openPhone, closePhone, toast,
   }
 })

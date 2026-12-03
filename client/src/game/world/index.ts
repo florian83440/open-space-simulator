@@ -4,18 +4,20 @@ import { buildDesks } from './desks'
 import { buildMeetingRooms } from './meetingRooms'
 import { buildOffice } from './office'
 import { mergeStaticMeshes } from './optimize'
+import { SeatRegistry } from './seats'
 import { buildServerRoom } from './serverRoom'
 
 /**
- * Construit l'open space statique (puis fusionne ses meshes) et renvoie les postes, le soleil
- * (pour les ombres) et l'animation du décor.
+ * Construit l'étage statique (puis fusionne ses meshes) et renvoie les places assises, les
+ * éléments dynamiques (porte à badge, écrans de réservation, horloge) et le soleil (ombres).
  */
 export function buildWorld(b: Builder) {
   const { sun } = buildOffice(b)
-  const desks = buildDesks(b)
-  buildMeetingRooms(b)
-  const animateServers = buildServerRoom(b)
-  buildDecor(b)
+  const reg = new SeatRegistry(b)
+  buildDesks(b, reg)
+  const roomPanels = buildMeetingRooms(b, reg)
+  const server = buildServerRoom(b)
+  const { clock } = buildDecor(b, reg)
   mergeStaticMeshes(b.scene)
-  return { desks, sun, animate: (t: number) => animateServers(t) }
+  return { seats: reg.seats, sun, server, roomPanels, clock }
 }

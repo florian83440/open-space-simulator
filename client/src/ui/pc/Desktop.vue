@@ -31,14 +31,19 @@ const game = useGameStore()
 const app = computed(() => getPcApp(game.pcApp))
 /** Seuls les outils du métier du joueur sont installés sur son poste. */
 const apps = computed(() => appsForRole(game.roleId))
+/** Même bureau sur le portable, présenté dans un cadre d'ordinateur portable. */
+const laptop = computed(() => game.device === 'laptop')
 </script>
 
 <template>
   <div class="backdrop">
-    <div class="pc">
+    <div class="pc" :class="{ laptop }">
       <div class="bar">
-        <span class="title"><Icon name="monitor" :size="16" />Poste informatique — {{ game.role.nom }}</span>
-        <span class="quit" @click="game.closePC()">Quitter</span>
+        <span class="title">
+          <Icon :name="laptop ? 'laptop' : 'monitor'" :size="16" />
+          {{ laptop ? `Ordinateur portable — ${game.seat?.place ?? ''}` : 'Poste informatique' }} — {{ game.role.nom }}
+        </span>
+        <span class="quit" @click="game.closePC()">{{ laptop ? 'Fermer le portable' : 'Quitter le poste' }}</span>
       </div>
       <div class="os">
         <div class="desktop">
@@ -80,6 +85,15 @@ const apps = computed(() => appsForRole(game.roleId))
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+.pc.laptop {
+  width: 86vw;
+  height: 82vh;
+  border: 14px solid #1b1d21;
+  border-bottom-width: 24px;
+  border-radius: 12px 12px 3px 3px;
+  /* Socle alu du portable */
+  box-shadow: 0 16px 0 -2px #a3abb4, 0 30px 70px rgba(0, 0, 0, 0.55);
 }
 @media (max-width: 820px) {
   .pc {

@@ -19,6 +19,10 @@ export interface InputHandlers {
   onEscape(): void
   onInteract(): void
   onChat(): void
+  /** Touche d'inventaire (1 : portable, 2 : téléphone), active aussi quand le téléphone est ouvert. */
+  onItem(slot: number): void
+  /** Touche de déplacement enfoncée (se lever si on est assis). */
+  onMove(): void
 }
 
 const MOVE_MAP: Record<string, keyof MoveKeys> = {
@@ -62,10 +66,15 @@ export class KeyboardInput {
       this.h.onEscape()
       return
     }
+    if ((k === '1' || k === '2') && !isTyping()) {
+      this.h.onItem(Number(k))
+      return
+    }
     if (isTyping() || this.h.isUiOpen()) return
     const m = MOVE_MAP[k]
     if (m) {
       this.move[m] = true
+      if (m !== 'run') this.h.onMove()
       if (k.startsWith('arrow')) ev.preventDefault()
       return
     }

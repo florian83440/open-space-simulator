@@ -20,6 +20,7 @@ const guide = computed(() => {
     pcApp: game.pcApp,
     pcAppName: getPcApp(game.pcApp)?.nom,
     prompt: game.prompt,
+    seatedAt: game.seat && game.seat.kind !== 'desk' ? game.seat.place : null,
     introSeen: p.introSeen,
     tutoDone: tasks.tutoDone,
     tutoTotal: tasks.tutos.length,

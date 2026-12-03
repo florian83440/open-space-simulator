@@ -119,10 +119,10 @@ export function setShirtColor(b: Builder, c: Character, color: string) {
 }
 
 /** Assis sur un fauteuil en (x, z), tourné vers `rotY`, mains sur le clavier. */
-export function sitCharacter(c: Character, x: number, z: number, rotY: number) {
+export function sitCharacter(c: Character, x: number, z: number, rotY: number, seatTop = SEAT_TOP) {
   // Bassin un peu en arrière du centre de l'assise, cuisses à l'horizontale.
   const back = -0.05
-  c.root.position.set(x + Math.sin(rotY) * back, SEAT_TOP + 0.075 - HIP_Y, z + Math.cos(rotY) * back)
+  c.root.position.set(x + Math.sin(rotY) * back, seatTop + 0.075 - HIP_Y, z + Math.cos(rotY) * back)
   c.root.rotation.y = rotY
   const j = c.joints
   j.hipL.rotation.x = j.hipR.rotation.x = -Math.PI / 2

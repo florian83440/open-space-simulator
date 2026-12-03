@@ -5,7 +5,13 @@ const game = useGameStore()
 </script>
 
 <template>
-  <div v-if="game.prompt.label && !game.uiOpen" class="prompt" :class="{ off: !game.prompt.can }">
+  <div v-if="game.seat && !game.uiOpen" class="prompt">
+    Assis — {{ game.seat.place }}
+    <span class="sep" /><span class="key">1</span>{{ game.seat.kind === 'desk' ? 'poste' : 'portable' }}
+    <span class="sep" /><span class="key">2</span>téléphone
+    <span class="sep" /><span class="key">G</span>se lever
+  </div>
+  <div v-else-if="game.prompt.label && !game.uiOpen" class="prompt" :class="{ off: !game.prompt.can }">
     <span v-if="game.prompt.can" class="key">G</span>{{ game.prompt.label }}
   </div>
 </template>
@@ -35,5 +41,9 @@ const game = useGameStore()
   border-radius: 3px;
   padding: 1px 9px;
   margin-right: 8px;
+}
+.sep {
+  display: inline-block;
+  width: 14px;
 }
 </style>

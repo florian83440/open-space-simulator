@@ -1,100 +1,130 @@
 import { TransformNode } from '@/game/babylon'
-import { COL, type Builder } from './builder'
-import { officeChair } from './furniture'
+import { seededRng, type Rng } from '@/logic/random'
+import { COL, noShadow, type Builder } from './builder'
+import { SEAT_TOP, officeChair } from './furniture'
+import { ISLANDS } from './layout'
+import { OFFICE } from './office'
+import { toWorld, type Seat, type SeatRegistry } from './seats'
 import { texturedMat } from './textures'
-
-/** Un poste de travail en libre accès. */
-export interface Desk {
-  index: number
-  /** Centre du bureau. */
-  cx: number
-  cz: number
-  rot: number
-  /** Position du fauteuil. */
-  chairX: number
-  chairZ: number
-  /** Où le joueur se tient debout devant le poste (en se levant). */
-  ix: number
-  iz: number
-  /** Orientation assise (tourné vers l'écran). */
-  faceY: number
-  occupied: boolean
-  /** Couleur de haut du PNJ assis à ce poste, s'il y en a un. */
-  npc: string | null
-}
 
 const CHAIR_COLORS = ['#2f3742', '#3b4a5e', '#2f4a44', '#4a3b52']
 const MUG_COLORS = ['#e8590c', '#ffffff', '#1a9e6b', '#3b5bdb', '#f0a500']
-const ROWS = 2
-const COLS = 4
-const CHAIR_DIST = 0.95
-const STAND_DIST = 1.6
+const DESK_W = 1.6
+const DESK_D = 0.8
+const CHAIR_DIST = 0.9
+const STAND_DIST = 0.75
+const DESK_Y = 0.76
 
-/** Postes déjà occupés par des PNJ, repérés par [rangée, colonne]. */
+/** Postes occupés par des PNJ : [îlot, place] → couleur du haut. */
 const NPC_SEATS: Record<string, string> = {
-  '0,0': '#1a9e6b',
-  '0,2': '#e8590c',
-  '1,1': '#9333ea',
+  '0,1': '#1a9e6b', '0,4': '#e8590c', '1,0': '#9333ea', '1,5': '#0f6cbd',
+  '2,2': '#c92a2a', '3,3': '#f0a500', '4,1': '#2f9e44', '5,4': '#6741d9',
 }
 
-/** Bureau équipé. Repère local : écran vers -z, fauteuil vers +z. */
-function deskMesh(b: Builder, d: Desk) {
+/**
+ * Poste équipé (bureau 160 × 80, caisson, écran(s), clavier…). Repère local : écran vers -z,
+ * fauteuil vers +z.
+ */
+function deskMesh(b: Builder, rng: Rng, x: number, z: number, rot: number, n: number) {
   const root = new TransformNode('desk', b.scene)
-  root.position.set(d.cx, 0, d.cz)
-  root.rotation.y = d.rot
-  const metal = b.mat(COL.metal, { specular: 0.5, gloss: 64 })
+  root.position.set(x, 0, z)
+  root.rotation.y = rot
+  const metal = b.mat('#d9dcdf', { specular: 0.35, gloss: 48 })
+  const dark = b.mat(COL.metal, { specular: 0.5, gloss: 64 })
 
-  // Plateau (bloque le joueur) + piètement métal + voile de fond
-  b.solid('dtop', [1.8, 0.04, 0.85], [0, 0.74, 0], texturedMat(b, 'wood', { specular: 0.18, gloss: 48 }), root)
-  for (const sx of [-0.85, 0.85]) for (const sz of [-0.36, 0.36]) b.box('dleg', [0.05, 0.72, 0.05], [sx, 0.36, sz], metal, root)
-  for (const sx of [-0.85, 0.85]) b.box('dfoot', [0.06, 0.03, 0.8], [sx, 0.015, 0], metal, root)
-  b.box('modesty', [1.68, 0.36, 0.02], [0, 0.5, -0.38], '#4b5157', root)
+  b.solid('dtop', [DESK_W - 0.02, 0.03, DESK_D], [0, DESK_Y - 0.015, 0], texturedMat(b, 'wood', { specular: 0.18, gloss: 48 }), root)
+  for (const sx of [-0.76, 0.76]) {
+    b.box('dleg', [0.05, DESK_Y - 0.03, 0.05], [sx, (DESK_Y - 0.03) / 2, 0.3], metal, root)
+    b.box('dleg', [0.05, DESK_Y - 0.03, 0.05], [sx, (DESK_Y - 0.03) / 2, -0.3], metal, root)
+    b.box('dfoot', [0.06, 0.03, DESK_D - 0.05], [sx, 0.015, 0], metal, root)
+  }
+  b.box('cabletray', [DESK_W - 0.2, 0.08, 0.12], [0, DESK_Y - 0.1, -0.3], dark, root)
+  // Caisson mobile 3 tiroirs
+  const ped = b.mat('#e3e5e7', { specular: 0.2 })
+  b.solid('pedestal', [0.42, 0.56, 0.55], [0.5, 0.3, -0.05], ped, root)
+  for (let k = 0; k < 3; k++) b.box('drawer', [0.36, 0.004, 0.01], [0.5, 0.18 + k * 0.17, 0.226], '#b7bcc2', root)
+  for (let k = 0; k < 3; k++) b.box('pull', [0.12, 0.015, 0.015], [0.5, 0.24 + k * 0.17, 0.232], dark, root)
 
-  // Écran sur pied
-  b.box('mbase', [0.24, 0.015, 0.17], [0, 0.768, -0.24], metal, root)
-  b.box('mneck', [0.05, 0.3, 0.03], [0, 0.92, -0.27], metal, root)
-  b.box('bezel', [0.64, 0.38, 0.03], [0, 1.1, -0.25], COL.screenBezel, root)
-  b.box('screen', [0.6, 0.34, 0.004], [0, 1.1, -0.234], b.mat(COL.screenOn, { emissive: 0.85, specular: 0.4, gloss: 128 }), root)
+  // Écran(s) sur bras
+  const screen = texturedMat(b, 'screen', { emissive: 0.85, specular: 0.4, gloss: 128 })
+  const dual = n % 3 === 0
+  const monitors = dual ? [-0.3, 0.3] : [0]
+  for (const mx of monitors) {
+    const turn = dual ? (mx < 0 ? 0.18 : -0.18) : 0
+    const m = new TransformNode('monitor', b.scene)
+    m.parent = root
+    m.position.set(mx, 0, -0.22)
+    m.rotation.y = turn
+    b.box('mbase', [0.24, 0.012, 0.17], [0, DESK_Y + 0.006, -0.02], dark, m)
+    b.box('mneck', [0.05, 0.3, 0.03], [0, DESK_Y + 0.16, -0.05], dark, m)
+    b.box('bezel', [0.6, 0.36, 0.025], [0, DESK_Y + 0.35, -0.03], COL.screenBezel, m)
+    b.box('screen', [0.57, 0.32, 0.004], [0, DESK_Y + 0.35, -0.016], screen, m)
+  }
 
-  // Clavier, souris, mug, papiers
-  b.box('kb', [0.44, 0.02, 0.14], [0, 0.77, 0.2], '#25292e', root)
-  b.box('mouse', [0.06, 0.03, 0.1], [0.34, 0.775, 0.2], '#25292e', root)
-  b.cyl('mug', { h: 0.1, d: 0.08, t: 12 }, [-0.62, 0.81, -0.1], MUG_COLORS[d.index % MUG_COLORS.length], root)
-  const paper = b.box('paper', [0.21, 0.004, 0.297], [0.6, 0.762, -0.05], '#f4f4f0', root)
-  paper.rotation.y = 0.25 * (d.index % 2 ? 1 : -1)
-
-  officeChair(b, root, 0, CHAIR_DIST, 0, CHAIR_COLORS[d.index % CHAIR_COLORS.length]!)
-
-  // Volume invisible que le réticule vise pour interagir (bureau + fauteuil).
-  const pick = b.box('deskpick', [1.9, 1.4, 2.0], [0, 0.7, 0.4], undefined, root)
-  pick.isVisible = false
-  pick.isPickable = true
-  pick.metadata = { deskIndex: d.index, keep: true, noShadow: true }
+  // Clavier, souris, tapis, téléphone de bureau, mug, papiers, petite plante
+  b.box('kb', [0.44, 0.02, 0.14], [0, DESK_Y + 0.01, 0.16], '#25292e', root)
+  b.box('pad', [0.24, 0.003, 0.2], [0.36, DESK_Y + 0.002, 0.16], '#1d2024', root)
+  b.box('mouse', [0.06, 0.03, 0.1], [0.36, DESK_Y + 0.015, 0.16], '#25292e', root)
+  if (n % 2 === 0) {
+    b.box('deskphone', [0.2, 0.05, 0.18], [-0.6, DESK_Y + 0.025, -0.15], '#2a2e33', root).rotation.x = -0.15
+  }
+  if (rng() < 0.7) b.cyl('mug', { h: 0.1, d: 0.08, t: 12 }, [-0.55, DESK_Y + 0.05, 0.12], MUG_COLORS[n % MUG_COLORS.length], root)
+  if (rng() < 0.6) {
+    const paper = b.box('paper', [0.21, 0.004, 0.297], [0.6, DESK_Y + 0.003, 0.05], '#f4f4f0', root)
+    paper.rotation.y = (rng() - 0.5) * 0.6
+  }
+  if (rng() < 0.3) {
+    b.cyl('minipot', { h: 0.1, dTop: 0.1, dBottom: 0.08, t: 10 }, [-0.68, DESK_Y + 0.05, -0.3], '#f2efe8', root)
+    b.sphere('succulent', 0.13, [-0.68, DESK_Y + 0.14, -0.3], b.mat(COL.plant2, { specular: 0.1 }), root, 5)
+  }
   return root
 }
 
-/** Deux rangées de 4 postes, la 2ᵉ rangée retournée. */
-export function buildDesks(b: Builder): Desk[] {
-  const desks: Desk[] = []
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const x = -12 + c * 5.2
-      const z = -6 + r * 7
-      const rot = r === 0 ? 0 : Math.PI
-      const cc = Math.cos(rot)
-      const npc = NPC_SEATS[`${r},${c}`] ?? null
-      const d: Desk = {
-        index: desks.length,
-        cx: x, cz: z, rot,
-        chairX: x, chairZ: z + CHAIR_DIST * cc,
-        ix: x, iz: z + STAND_DIST * cc,
-        faceY: rot + Math.PI,
-        occupied: npc !== null,
-        npc,
+/**
+ * Îlots de 2 × 3 postes face à face séparés par une cloisonnette acoustique, suspension linéaire
+ * au-dessus. Chaque poste est une place `desk` du registre.
+ */
+export function buildDesks(b: Builder, reg: SeatRegistry): Seat[] {
+  const rng = seededRng(311)
+  const desks: Seat[] = []
+  const feltTint = texturedMat(b, 'felt', { uScale: 2, tint: '#9fd1cb' })
+  const light = b.mat('#ffffff', { emissive: 1, specular: 0 })
+  const lampBody = b.mat('#2b2f34', { specular: 0.4 })
+
+  ISLANDS.forEach((isl, k) => {
+    // Cloisonnette centrale et retours latéraux
+    b.solid('screen', [DESK_W * 3, 0.48, 0.04], [isl.x, DESK_Y + 0.24, isl.z], feltTint)
+    b.box('screencap', [DESK_W * 3, 0.015, 0.05], [isl.x, DESK_Y + 0.485, isl.z], '#b9bec4')
+    // Suspension linéaire au-dessus de l'îlot
+    const H = OFFICE.height
+    b.box('pendant', [DESK_W * 3 - 0.4, 0.06, 0.16], [isl.x, H - 0.55, isl.z], lampBody)
+    noShadow(b.box('pendantled', [DESK_W * 3 - 0.44, 0.01, 0.12], [isl.x, H - 0.585, isl.z], light))
+    for (const s of [-1, 1]) noShadow(b.box('cable', [0.006, 0.5, 0.006], [isl.x + s * 2, H - 0.27, isl.z], '#555'))
+
+    for (let side = 0; side < 2; side++) {
+      // side 0 : rangée sud, on regarde vers +z (bureau tourné de PI) ; side 1 : rangée nord.
+      const rot = side === 0 ? Math.PI : 0
+      const dz = side === 0 ? -DESK_D / 2 : DESK_D / 2
+      for (let c = 0; c < 3; c++) {
+        const slot = side * 3 + c
+        const cx = isl.x + (c - 1) * DESK_W
+        const cz = isl.z + dz
+        deskMesh(b, rng, cx, cz, rot, k * 6 + slot)
+        const [chairX, chairZ] = toWorld(cx, cz, rot, 0, CHAIR_DIST)
+        officeChair(b, null, chairX, chairZ, rot, CHAIR_COLORS[(k + slot) % CHAIR_COLORS.length]!)
+        const [ix, iz] = toWorld(cx, cz, rot, 0, CHAIR_DIST + STAND_DIST)
+        const [px, pz] = toWorld(cx, cz, rot, 0, 0.4)
+        desks.push(
+          reg.add(
+            {
+              kind: 'desk', place: 'Open space', chairX, chairZ, faceY: rot + Math.PI, seatTop: SEAT_TOP,
+              ix, iz, table: { y: DESK_Y, dist: 0.5 }, npc: NPC_SEATS[`${k},${slot}`] ?? null,
+            },
+            { x: px, z: pz, w: DESK_W - 0.1, d: 1.6, h: 1.4, rotY: rot },
+          ),
+        )
       }
-      deskMesh(b, d)
-      desks.push(d)
     }
-  }
+  })
   return desks
 }

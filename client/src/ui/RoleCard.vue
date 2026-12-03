@@ -10,7 +10,7 @@ const game = useGameStore()
     <div class="role" :style="{ '--rc': game.role.color }">
       <div class="name"><span class="dot" />{{ game.role.nom }}</div>
       <div class="mission">{{ game.role.mission }}</div>
-      <div class="hint">Vise un poste libre et appuie sur <b>G</b> pour t'installer.</div>
+      <div class="hint">Vise un poste libre et appuie sur <b>G</b> pour t'installer. Assis ailleurs, sors ton portable (<b>1</b>) ; ton téléphone (<b>2</b>) a tes mails et ton agenda.</div>
     </div>
   </div>
 </template>
