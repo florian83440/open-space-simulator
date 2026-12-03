@@ -39,7 +39,7 @@ function partitions(b: Builder) {
 const SUBTITLE: Record<ZoneId, string> = {
   a: 'Projet TechShop',
   b: 'Projet TechShop',
-  transverse: 'DevOps · Admin · Support · Cyber',
+  transverse: 'Production & Support · DevOps · Admin · Cyber',
 }
 
 /** Panneau suspendu double face au nom de la zone. */
@@ -135,8 +135,8 @@ function managerOffice(b: Builder, reg: SeatRegistry) {
     ctx.textBaseline = 'middle'
     fitText(ctx, 'Portefeuille projets', w * 0.05, h * 0.1, w * 0.9, h * 0.09, 800, f)
     const rows: [string, string, string][] = [
-      ['TechShop — API', 'Atlas + Boréal', ZONES.a.color],
-      ['Exploitation & support', 'Pôle Prod & Support', ZONES.transverse.color],
+      ['TechShop — API', 'Courrier Sud + Vol de Nuit', ZONES.a.color],
+      ['Exploitation & support', 'Pôle Aéropostale', ZONES.transverse.color],
       ['Appli Mobile', 'autre plateau', '#868e96'],
       ['Paiement en ligne', 'autre plateau', '#868e96'],
     ]
