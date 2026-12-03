@@ -68,3 +68,23 @@ describe('NpcSim.gather (incident)', () => {
     expect(s.agents.every((a) => a.state === 'assis')).toBe(true)
   })
 })
+
+describe('routine d’un manager', () => {
+  it('va bien plus souvent à ses lieux préférés (kanban de son équipe)', () => {
+    const spots: Spot[] = [
+      { id: 'cafe', activity: 'cafe', pos: [11, 9], yaw: 0, dwell: [2, 2], weight: 1 },
+      { id: 'kanban-a', activity: 'kanban', pos: [9, 1], yaw: 0, dwell: [2, 2], weight: 1 },
+    ]
+    const manager = { ...seat(1), prefer: { 'kanban-a': 8 } }
+    const s = new NpcSim({ graph: G, spots, seats: [manager], seed: 5, seated: [1, 2], chatWeight: 0 })
+    const visits: Record<string, number> = { cafe: 0, 'kanban-a': 0 }
+    let last: string | null = null
+    for (let i = 0; i < 20000; i++) {
+      s.step(0.1)
+      const id = s.agents[0]!.spot?.id ?? null
+      if (id && id !== last) visits[id]!++
+      last = id
+    }
+    expect(visits['kanban-a']!).toBeGreaterThan(visits.cafe! * 3)
+  })
+})

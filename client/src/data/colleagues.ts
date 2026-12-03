@@ -1,21 +1,28 @@
 import type { RoleId } from './roles'
+import type { ZoneId } from './teams'
 
 // Collègues PNJ de l'open space : ils travaillent pour d'autres équipes de TechCorp (pas sur
 // TechShop). Leurs répliques montrent les bons réflexes du métier, sans jamais donner de réponse.
+// S'y ajoutent les managers PNJ (non jouables) du bureau de la direction des projets : un chef de
+// projet par équipe et la responsable du Pôle Aéropostale. Ils ont une routine (kanban et écran de
+// leur équipe, tour des postes) et parlent de pilotage de projet, jamais des réponses.
 
 export interface Colleague {
   id: string
   name: string
-  role: RoleId
+  /** Métier tenu (absent pour les managers, qui ne jouent pas de rôle de l'équipe). */
+  role?: RoleId
   /** Métier affiché. */
   job: string
   team: string
   /** Couleur du haut (rappel du métier). */
   shirt: string
-  /** Poste attitré : « îlot,place » (voir desks.ts). */
+  /** Poste attitré : « îlot,place » (voir desks.ts), ou « direction,n » au bureau de la direction. */
   seat: string
   /** Répliques ordinaires, dites tour à tour. */
   lines: string[]
+  /** Routine d'un manager : lieux préférés (id → multiplicateur) et espace dont il va voir les membres. */
+  routine?: { prefer: Record<string, number>; visits: ZoneId }
 }
 
 export const COLLEAGUES: readonly Colleague[] = [
@@ -91,7 +98,47 @@ export const COLLEAGUES: readonly Colleague[] = [
       'Tout ce qui se fait deux fois à la main mérite d’être automatisé.',
     ],
   },
+  ...MANAGERS_DEF(),
 ]
+
+/** Managers PNJ assis au bureau de la direction (dans l'ordre des postes de MANAGER_DESKS). */
+function MANAGERS_DEF(): Colleague[] {
+  return [
+    {
+      id: 'isabelle', name: 'Isabelle Roussel', job: 'Cheffe de projet', team: 'équipe Courrier Sud', shirt: '#343a40', seat: 'direction,0',
+      routine: { prefer: { 'kanban-a': 6, 'ecran-a': 6, collegue: 4 }, visits: 'a' },
+      lines: [
+        'Mon métier, c’est le planning, les risques et la relation avec le client. Le « comment », c’est l’équipe qui le décide.',
+        'Un risque annoncé tôt, c’est un problème qu’on peut encore éviter. Annoncé la veille, c’est une crise.',
+        'Chaque matin je regarde l’écran de l’équipe : un lot bloqué depuis hier, c’est là que je peux aider.',
+        'Quand deux équipes partagent du code, on se met d’accord tôt sur ce qu’on échange. Après, ça coûte cher.',
+      ],
+    },
+    {
+      id: 'antoine', name: 'Antoine Lebrun', job: 'Chef de projet', team: 'équipe Vol de Nuit', shirt: '#7c5a3a', seat: 'direction,1',
+      routine: { prefer: { 'kanban-b': 6, 'ecran-b': 6, collegue: 4 }, visits: 'b' },
+      lines: [
+        'Le client ne voit qu’une chose : ce qui tourne en production. Le reste, c’est notre cuisine.',
+        'Une estimation n’est pas une promesse. Mais si elle dérape, je veux le savoir tout de suite.',
+        'Le Scrum Master protège l’équipe, moi je négocie avec le client. Chacun son métier.',
+        'Si vous dépendez de l’autre équipe, allez la voir. Un message vaut mieux qu’une semaine d’attente.',
+      ],
+    },
+    {
+      id: 'nadia', name: 'Nadia Benhamou', job: 'Responsable de la production', team: 'Pôle Aéropostale', shirt: '#1864ab', seat: 'direction,2',
+      routine: { prefer: { 'ecran-a': 3, 'ecran-b': 3, imprimante: 2, collegue: 4 }, visits: 'transverse' },
+      lines: [
+        'Mon pôle sert les deux équipes : production, réseau, support, sécurité. On priorise par impact sur le client.',
+        'Une mise en production, ça se prépare : pipeline vert, recette validée, retour arrière prévu.',
+        'Un ticket bien rempli, c’est une panne réglée deux fois plus vite. Qui, quoi, depuis quand.',
+        'La sécurité, ce n’est pas une étape à la fin du projet : ça se joue à chaque commit.',
+      ],
+    },
+  ]
+}
+
+/** Managers PNJ (bureau de la direction), dans l'ordre des postes. */
+export const MANAGERS = (): readonly Colleague[] => COLLEAGUES.filter((c) => c.seat.startsWith('direction,'))
 
 /** Claire Martin, directrice des projets : elle accueille le joueur dans le hall. */
 export const MANAGER = { id: 'claire', name: 'Claire Martin', job: 'Directrice des projets', team: 'TechCorp', shirt: '#495057' } as const

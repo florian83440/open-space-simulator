@@ -24,6 +24,14 @@ export interface NpcSeat {
   /** Où l'on se tient debout en se levant (derrière le fauteuil). */
   stand: P2
   faceY: number
+  /** Espace du poste (pour qu'un manager aille voir les membres de son équipe). */
+  zone?: string
+  /**
+   * Routine : multiplicateur du poids de certains lieux (par id), et de « aller voir un collègue »
+   * de l'espace `visits` (clé 'collegue'). Un manager passe ainsi plus souvent au kanban de son équipe.
+   */
+  prefer?: Readonly<Record<string, number>>
+  visits?: string
 }
 
 export type NpcState = 'assis' | 'aller' | 'sur-place' | 'retour'
@@ -135,12 +143,13 @@ export class NpcSim {
   /** Buts possibles maintenant : endroits libres + collègues assis à aller voir. */
   private candidates(a: NpcAgent): Spot[] {
     const taken = new Set(this.agents.map((b) => b.spot?.id).filter(Boolean))
-    const fixed = this.o.spots.filter((s) => !taken.has(s.id))
+    const pref = a.seat.prefer ?? {}
+    const fixed = this.o.spots.filter((s) => !taken.has(s.id)).map((s) => (pref[s.id] ? { ...s, weight: s.weight * pref[s.id]! } : s))
     const mates = this.agents
       .filter((b) => b !== a && b.state === 'assis' && !taken.has(`collegue:${b.id}`))
       .map<Spot>((b) => ({
         id: `collegue:${b.id}`, activity: 'collegue', pos: b.seat.stand, yaw: b.seat.faceY, dwell: [15, 35],
-        weight: this.o.chatWeight / Math.max(1, this.agents.length - 1),
+        weight: (this.o.chatWeight / Math.max(1, this.agents.length - 1)) * (a.seat.visits && b.seat.zone === a.seat.visits ? (pref.collegue ?? 1) : 1),
       }))
     return [...fixed, ...mates]
   }

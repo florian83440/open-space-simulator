@@ -1,3 +1,4 @@
+import { MANAGERS } from '@/data/colleagues'
 import { ZONES, type ZoneId } from '@/data/teams'
 import { TransformNode } from '@/game/babylon'
 import { seededRng } from '@/logic/random'
@@ -17,8 +18,6 @@ import { texturedMat } from './textures'
 const H = OFFICE.height
 const PART_H = 1.5
 
-/** Couleur de haut des managers PNJ assis au bureau de la direction. */
-export const OFFICE_NPC_SHIRTS = ['#343a40', '#7c5a3a', '#1864ab'] as const
 
 /** Cloison acoustique sur pieds alu (bloque le joueur). */
 function partitions(b: Builder) {
@@ -113,7 +112,7 @@ function managerOffice(b: Builder, reg: SeatRegistry) {
     reg.add(
       {
         kind: 'desk', place: 'Direction des projets', chairX, chairZ, faceY: Math.PI, seatTop: SEAT_TOP,
-        ix, iz, table: { y: DESK_Y, dist: 0.5 }, npc: OFFICE_NPC_SHIRTS[i]!,
+        ix, iz, table: { y: DESK_Y, dist: 0.5 }, npc: MANAGERS()[i]?.shirt ?? null,
       },
       { x: px, z: pz, w: DESK_W - 0.1, d: 1.6, h: 1.4, rotY: 0 },
     )

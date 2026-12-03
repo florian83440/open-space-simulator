@@ -34,7 +34,11 @@ export class NpcCrowd {
     this.sim = new NpcSim({
       graph: NAV,
       spots: NPC_SPOTS,
-      seats: mobile.map((s) => ({ chair: [s.chairX, s.chairZ], stand: [s.ix, s.iz], faceY: s.faceY })),
+      seats: mobile.map((s) => {
+        // Routine des managers : kanban et écran de leur équipe, tour des postes de leur espace.
+        const r = colleagueByShirt(s.npc)?.routine
+        return { chair: [s.chairX, s.chairZ], stand: [s.ix, s.iz], faceY: s.faceY, zone: s.zone, prefer: r?.prefer, visits: r?.visits }
+      }),
       seed: 2026,
     })
     seats.forEach((s, i) => {
