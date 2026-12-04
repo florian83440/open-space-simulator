@@ -55,7 +55,7 @@ export const SUPPORT_TASKS = [
   ),
   choisir(
     'Imprimante',
-    'L’imprimante du 2ᵉ étage affiche « Bourrage papier ». Que fais-tu ?',
+    'L’imprimante du coin impression affiche « Bourrage papier ». Que fais-tu ?',
     ['Je suis la procédure : ouvrir le capot, retirer la feuille, relancer, puis vérifier avec l’utilisateur', 'J’escalade tout de suite à l’administrateur réseau', 'Je commande une nouvelle imprimante', 'Je ferme le ticket sans rien faire'],
     [0],
   ),

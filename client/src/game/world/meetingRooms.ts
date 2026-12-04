@@ -1,4 +1,4 @@
-import { TransformNode } from '@/game/babylon'
+import { CreatePlane, TransformNode } from '@/game/babylon'
 import { COL, noShadow, type Builder } from './builder'
 import { SEAT_TOP, officeChair } from './furniture'
 import { MEETING_ROOMS } from './layout'
@@ -11,6 +11,8 @@ const GLASS_H = 2.6
 const BASE = 0.12
 const DOOR_W = 1.1
 const TABLE_Y = 0.74
+/** Pas des pastilles dépolies sur les vitres (m). */
+const DOT_STEP = 0.05
 
 /** Ce qu'affiche l'écran de réservation à l'entrée d'une salle. */
 export interface RoomBooking {
@@ -49,17 +51,35 @@ function meetingRoom(b: Builder, reg: SeatRegistry, room: (typeof MEETING_ROOMS)
   const { x, z, w, d } = room
   const root = new TransformNode('room', b.scene)
   root.position.set(x, 0, z)
-  const glass = b.mat(COL.glass, { alpha: 0.16, specular: 0.7, gloss: 160 })
-  const frosted = b.mat('#f4f6f8', { alpha: 0.72, specular: 0.2 })
+  // Verre légèrement dépoli : un voile laiteux brouille l'intérieur sans le cacher (un vrai flou
+  // demanderait un second rendu de la scène à chaque image, trop lourd pour les PC de salle).
+  const glass = b.mat('#e4edf3', { alpha: 0.38, emissive: 0.18, specular: 0.45, gloss: 90 })
   const alu = b.mat('#8d959e', { specular: 0.4, gloss: 64 })
   const yMid = BASE + GLASS_H / 2
   const H = OFFICE.height
+
+  /**
+   * Deux rangées de pastilles dépolies (signalétique des parois vitrées, à hauteur des yeux
+   * d'un enfant et d'un adulte) : la vitre reste transparente sur toute sa hauteur.
+   */
+  const manifestation = (len: number, px: number, pz: number, alongX: boolean) => {
+    const dots = texturedMat(b, 'dots', { uScale: Math.round(len / DOT_STEP), tint: '#eef2f5', specular: 0.2 })
+    for (const y of [0.95, 1.6]) {
+      // Plan au cœur de la vitre, visible des deux côtés (matériau découpé)
+      const p = noShadow(CreatePlane('dots', { width: len, height: DOT_STEP }, b.scene))
+      p.material = dots
+      p.parent = root
+      p.position.set(px, y, pz)
+      p.rotation.y = alongX ? 0 : Math.PI / 2
+      p.isPickable = false
+    }
+  }
 
   /** Pan vitré de longueur `len` centré en (px, pz) du repère de la salle. */
   const pane = (len: number, px: number, pz: number, alongX: boolean) => {
     const size = (t: number, h: number) => (alongX ? ([len, h, t] as const) : ([t, h, len] as const))
     noShadow(b.solid('glass', size(0.03, GLASS_H), [px, yMid, pz], glass, root))
-    noShadow(b.box('frost', size(0.035, 0.4), [px, 1.25, pz], frosted, root))
+    manifestation(len - 0.1, px, pz, alongX)
     b.box('rail', size(0.08, BASE), [px, BASE / 2, pz], alu, root)
     b.box('rail', size(0.08, 0.06), [px, BASE + GLASS_H, pz], alu, root)
     b.box('bulkhead', size(0.1, H - BASE - GLASS_H), [px, (H + BASE + GLASS_H) / 2, pz], COL.wall, root)
@@ -78,9 +98,16 @@ function meetingRoom(b: Builder, reg: SeatRegistry, room: (typeof MEETING_ROOMS)
   if (x - w / 2 > -OFFICE.width / 2 + 0.5) pane(d, -w / 2, 0, false)
   pane(d, w / 2, 0, false)
   // Porte vitrée ouverte vers l'intérieur, le long de la façade
-  const leaf = b.box('doorleaf', [0.03, GLASS_H - 0.02, DOOR_W - 0.05], [doorX + DOOR_W / 2 - 0.02, yMid, front + DOOR_W / 2], glass, root)
-  noShadow(leaf)
-  b.box('doorhandle', [0.03, 0.4, 0.03], [doorX + DOOR_W / 2 - 0.06, 1.05, front + DOOR_W - 0.12], alu, root)
+  const leafX = doorX + DOOR_W / 2 - 0.02
+  const leafZ = front + DOOR_W / 2
+  const leafD = DOOR_W - 0.05
+  noShadow(b.box('doorleaf', [0.03, GLASS_H - 0.02, leafD], [leafX, yMid, leafZ], glass, root))
+  manifestation(leafD - 0.1, leafX, leafZ, false)
+  // Profilés haut et bas de la porte, poignée bâton
+  b.box('doorrail', [0.05, 0.08, leafD], [leafX, BASE + 0.05, leafZ], alu, root)
+  b.box('doorrail', [0.05, 0.05, leafD], [leafX, BASE + GLASS_H - 0.04, leafZ], alu, root)
+  b.box('doorhandle', [0.025, 0.6, 0.025], [leafX - 0.06, 1.05, front + DOOR_W - 0.12], alu, root)
+  for (const dy of [-0.22, 0.22]) b.box('doorhandlefix', [0.05, 0.02, 0.02], [leafX - 0.035, 1.05 + dy, front + DOOR_W - 0.12], alu, root)
 
   // Moquette de la salle
   const carpet = noShadow(b.ground('roomcarpet', w - 0.1, d - 0.1, texturedMat(b, 'carpet', { uScale: w, vScale: d, tint: '#7d8fb0' })))

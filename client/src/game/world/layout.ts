@@ -93,8 +93,20 @@ export const COLUMNS = [
 /** Zone de moquette de l'open space. */
 export const OPEN_SPACE: Rect = { x0: -21, x1: 12, z0: -15, z1: 8.6 }
 
-/** Apparition : dans le hall, face à l'open space. */
+/** Dans le hall, face à l'open space (si l'on ne trouve pas de place libre en sortant de l'intégration). */
 export const SPAWN = { x: 18.5, z: 1.5, yaw: -Math.PI / 2 } as const
+
+/**
+ * Salle d'intégration du premier jour, hors de l'étage (loin au nord, sans fenêtre) : chaque joueur
+ * y est seul avec Claire et un poste, puis il rejoint l'open space. Les autres joueurs qui s'y
+ * trouvent ne sont pas affichés (chacun a « sa » salle). Construite par game/world/onboarding.ts.
+ */
+export const ONBOARDING: Rect = { x0: -4, x1: 4, z0: 296, z1: 302 }
+export const ONBOARDING_PLACE = 'Salle d’intégration'
+/** Apparition du joueur dans la salle, face au tableau et à Claire. */
+export const ONBOARDING_SPAWN = { x: -0.6, z: 297.4, yaw: 0 } as const
+/** Où se tient Claire dans la salle : à gauche du tableau, tournée vers la salle. */
+export const ONBOARDING_MANAGER = { x: -2.5, z: 300.6, yaw: Math.PI } as const
 
 // ── Déplacements des PNJ ────────────────────────────────────────────────────────────────────
 // Allées dégagées : sud le long des vitres (z = -13), entre les deux rangées d'îlots (z = -5),

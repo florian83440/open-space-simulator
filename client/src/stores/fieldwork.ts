@@ -58,12 +58,12 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
     state.value = startField(iv, c.name, parc.records, prev?.place)
     if (prev) state.value.broken.push(...prev.broken)
     const t = glpi.create(
-      { type: iv.type, title: iv.titre, description: `${iv.ticket}\n\n— ${c.name}, ${c.team} (à son poste)`, urgency: iv.urgency, category: iv.category, requester: c.name, group: 'support' },
+      { type: iv.type, title: iv.titre, description: `${iv.ticket}\n\n— ${c.name}, ${c.team} (${iv.printer ? `imprimante ${iv.printer}, coin impression` : 'à son poste'})`, urgency: iv.urgency, category: iv.category, requester: c.name, group: 'support' },
       now(),
     )
     ticketId.value = t.id
     lastDay.value = clock.day
-    game.toast(`GLPI n° ${t.id} : ${iv.titre} — ${c.name} t’attend à son poste`, 'ticket')
+    game.toast(`GLPI n° ${t.id} : ${iv.titre} — ${iv.printer ? `imprimante ${iv.printer} (coin impression)` : `${c.name} t’attend à son poste`}`, 'ticket')
   }
 
   /** Prochaine intervention : tutos d'abord, puis difficulté croissante, sans répétition. */
@@ -78,7 +78,15 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
 
   /** G sur le collègue concerné : on intervient à son poste. */
   function openDesk(colleagueId: string): boolean {
-    if (game.roleId !== 'support' || !active.value || current.value?.colleague !== colleagueId) return false
+    if (game.roleId !== 'support' || !active.value || current.value?.printer || current.value?.colleague !== colleagueId) return false
+    panel.value = 'desk'
+    return true
+  }
+  /** L'imprimante visée est-elle celle de l'intervention en cours ? */
+  const printerTarget = (printerId: string) => game.roleId === 'support' && active.value && current.value?.printer === printerId
+  /** G sur l'imprimante concernée : on intervient au coin impression. */
+  function openPrinter(printerId: string): boolean {
+    if (!printerTarget(printerId)) return false
     panel.value = 'desk'
     return true
   }
@@ -153,6 +161,6 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
 
   return {
     currentId, ticketId, state, result, done, journal, panel, current, active, ticket, hands, inStock, canStock,
-    deliver, openDesk, openStock, close, doAction, take, deposit, solve,
+    deliver, openDesk, printerTarget, openPrinter, openStock, close, doAction, take, deposit, solve,
   }
 })

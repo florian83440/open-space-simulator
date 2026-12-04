@@ -1,23 +1,31 @@
 <script setup lang="ts">
 import { MANAGER } from '@/data/colleagues'
 import { initials } from '@/data/people'
+import { useGameStore } from '@/stores/game'
 import { useWelcomeStore } from '@/stores/welcome'
 
-// Dialogue d'accueil avec Claire (premier jour). G ou « Suivant » pour avancer ; on peut passer.
+// Intégration avec Claire dans la salle d'intégration. G ou « Suivant » pour avancer ; on peut
+// passer. Devant le poste, Claire reste en bandeau au-dessus du bureau.
 const welcome = useWelcomeStore()
+const game = useGameStore()
 </script>
 
 <template>
-  <div v-if="welcome.active" class="ath welcome">
+  <div v-if="welcome.active && game.pcOpen" class="ath welcome-banner">
+    <span class="avatar small" :style="{ background: MANAGER.shirt }">{{ initials(MANAGER.name) }}</span>
+    <p>« {{ welcome.text }} »</p>
+  </div>
+  <div v-else-if="welcome.active" class="ath welcome">
     <div class="box">
       <span class="avatar" :style="{ background: MANAGER.shirt }">{{ initials(MANAGER.name) }}</span>
       <div class="body">
         <div class="who">{{ MANAGER.name }} <span>· {{ MANAGER.job }}</span></div>
         <p>« {{ welcome.text }} »</p>
         <div class="actions">
-          <span v-if="welcome.waiting" class="wait">Suis Claire jusqu’à l’écran mural</span>
-          <button v-else class="next" @click="welcome.next()">{{ welcome.last ? 'Terminer' : 'Suivant' }} <kbd>G</kbd></button>
-          <button class="skip" @click="welcome.skip()">Passer l’accueil</button>
+          <span v-if="welcome.state.step === 'poste'" class="wait">Vise la chaise du poste et appuie sur G</span>
+          <span v-else-if="welcome.waiting" class="wait">Découvre ton poste</span>
+          <button v-else class="next" @click="welcome.next()">{{ welcome.last ? 'Rejoindre l’open space' : 'Suivant' }} <kbd>G</kbd></button>
+          <button class="skip" @click="welcome.skip()">Passer l’intégration</button>
         </div>
       </div>
     </div>
@@ -25,6 +33,32 @@ const welcome = useWelcomeStore()
 </template>
 
 <style scoped>
+.welcome-banner {
+  position: fixed;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  z-index: 31;
+  width: min(760px, 80vw);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--ath-panel-strong);
+  border: 2px solid var(--ath-accent);
+  box-shadow: var(--ath-shadow);
+  pointer-events: none;
+}
+.welcome-banner p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.avatar.small {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
 .welcome {
   position: fixed;
   left: 50%;

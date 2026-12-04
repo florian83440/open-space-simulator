@@ -45,7 +45,7 @@ export function setupShadows(scene: Scene, sun: DirectionalLight) {
   sun.autoCalcShadowZBounds = true
   for (const m of scene.meshes) {
     if (!m.isVisible) continue
-    m.receiveShadows = true
+    m.receiveShadows = !m.metadata?.outside
     if (m.metadata?.noShadow || m.metadata?.keep || (m.material?.alpha ?? 1) < 1) continue
     sg.addShadowCaster(m, false)
   }

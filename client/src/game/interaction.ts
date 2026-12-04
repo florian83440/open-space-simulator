@@ -5,6 +5,8 @@ import { useFieldworkStore } from '@/stores/fieldwork'
 import { useGameStore } from '@/stores/game'
 import { ZONES } from '@/data/teams'
 import { useIncidentStore } from '@/stores/incident'
+import { useWelcomeStore } from '@/stores/welcome'
+import { ONBOARDING_PLACE } from './world/layout'
 
 export interface PromptState {
   label: string
@@ -38,6 +40,8 @@ export class Interactions {
   private equipment: Equipment | null = null
   private colleague: string | null = null
   private stock = false
+  /** Imprimante partagée visée (n° du parc). */
+  private printer: string | null = null
   /** Îlot du poste visé que le support peut dépanner (incident réseau). */
   private diag: number | null = null
 
@@ -58,6 +62,7 @@ export class Interactions {
     this.equipment = null
     this.colleague = null
     this.stock = false
+    this.printer = null
     this.diag = null
     if (blocked) return { label: '', can: false }
     const ray = camera.getForwardRay(REACH)
@@ -67,14 +72,19 @@ export class Interactions {
     if (c) {
       this.colleague = who!
       const fw = useFieldworkStore()
-      if (fw.active && fw.current?.colleague === who && fw.canStock) return { label: `Intervenir sur le poste de ${c.name}`, can: true }
+      if (fw.active && fw.current?.colleague === who && !fw.current?.printer && fw.canStock) return { label: `Intervenir sur le poste de ${c.name}`, can: true }
       return { label: `Parler à ${c.name} (${c.job.toLowerCase()}, ${c.team})`, can: true }
     }
     const hit = this.scene.pickWithRay(
       ray,
-      (m) => m.metadata?.seatIndex !== undefined || m.metadata?.badge !== undefined || m.metadata?.equipment !== undefined || m.metadata?.stock !== undefined,
+      (m) => m.metadata?.seatIndex !== undefined || m.metadata?.badge !== undefined || m.metadata?.equipment !== undefined || m.metadata?.stock !== undefined || m.metadata?.printer !== undefined,
     )
-    const meta = hit?.pickedMesh?.metadata as { seatIndex?: number; badge?: string; equipment?: Equipment; stock?: boolean } | undefined
+    const meta = hit?.pickedMesh?.metadata as { seatIndex?: number; badge?: string; equipment?: Equipment; stock?: boolean; printer?: string } | undefined
+    if (meta?.printer) {
+      if (!useFieldworkStore().printerTarget(meta.printer)) return { label: `Imprimante ${meta.printer}`, can: false }
+      this.printer = meta.printer
+      return { label: `Intervenir sur l’imprimante ${meta.printer}`, can: true }
+    }
     if (meta?.stock) {
       if (!useFieldworkStore().canStock) return { label: 'Stock informatique — réservé au support et à l’administrateur', can: false }
       this.stock = true
@@ -83,6 +93,11 @@ export class Interactions {
     if (meta?.equipment) {
       this.equipment = meta.equipment
       return { label: EQUIPMENT_LABEL[meta.equipment], can: true }
+    }
+    if (meta?.badge === 'stock') {
+      return useFieldworkStore().canStock
+        ? { label: '', can: false }
+        : { label: 'Accès refusé — stock informatique réservé aux badges Support et Admin', can: false }
     }
     if (meta?.badge) {
       return this.hasServerAccess()
@@ -97,6 +112,7 @@ export class Interactions {
       this.diag = seat.island
       return { label: 'Dépanner le réseau de ce poste', can: true }
     }
+    if (seat.place === ONBOARDING_PLACE && !useWelcomeStore().deskOpen) return { label: 'Écoute d’abord Claire (G pour la suite)', can: false }
     if (seat.occupied) return { label: seat.kind === 'desk' ? 'Poste occupé' : 'Place occupée', can: false }
     if (!this.mayUse(seat)) return { label: `Poste de l’espace ${ZONES[seat.zone!].nom} — installe-toi dans ton espace`, can: false }
     return { label: SIT_LABEL[seat.kind], can: true }
@@ -109,15 +125,16 @@ export class Interactions {
 
   /** Le réticule vise quelque chose avec quoi interagir. */
   get hasTarget() {
-    return !!(this.current || this.equipment || this.colleague || this.stock || this.diag !== null)
+    return !!(this.current || this.equipment || this.colleague || this.stock || this.printer || this.diag !== null)
   }
 
   trigger() {
     if (this.stock) return useFieldworkStore().openStock()
+    if (this.printer) return void useFieldworkStore().openPrinter(this.printer)
     if (this.equipment) return this.onEquipment(this.equipment)
     if (this.colleague) return this.onTalk(this.colleague)
     if (this.diag !== null) return void (useGameStore().deskDiag = this.diag)
     const s = this.current
-    if (s && !s.occupied && this.mayUse(s)) this.onSit(s)
+    if (s && !s.occupied && this.mayUse(s) && (s.place !== ONBOARDING_PLACE || useWelcomeStore().deskOpen)) this.onSit(s)
   }
 }

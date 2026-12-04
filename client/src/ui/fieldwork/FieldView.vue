@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
-import { ACTIONS, atDesk, typeLabel, type ActionId } from '@/logic/fieldwork'
+import { actionsFor, atDesk, statusLabel, typeLabel, type ActionId } from '@/logic/fieldwork'
 import { useFieldworkStore } from '@/stores/fieldwork'
 import { useParcStore } from '@/stores/parc'
 import Icon from '@/ui/Icon.vue'
@@ -14,17 +14,20 @@ const parc = useParcStore()
 const iv = computed(() => fw.current)
 const s = computed(() => fw.state)
 
-const GROUPS: { kind: (typeof ACTIONS)[number]['kind']; label: string }[] = [
+type Kind = ReturnType<typeof actionsFor>[number]['kind']
+const GROUPS = computed<{ kind: Kind; label: string }[]>(() => [
   { kind: 'diag', label: 'Diagnostic' },
-  { kind: 'logiciel', label: 'Intervention sur le poste' },
+  { kind: 'logiciel', label: iv.value?.printer ? 'Intervention sur l’imprimante' : 'Intervention sur le poste' },
   { kind: 'materiel', label: 'Matériel' },
   { kind: 'fin', label: 'Vérification' },
-]
-const actions = (k: string) => ACTIONS.filter((a) => a.kind === k)
+])
+const actions = (k: Kind) => (iv.value ? actionsFor(iv.value).filter((a) => a.kind === k) : [])
 const onDesk = computed(() => {
   const st = s.value
   return st ? parc.records.filter((r) => atDesk(st.place[r.id], st.user)) : []
 })
+/** Fiche GLPI de l'imprimante concernée (ce que dit la doc, pas forcément la réalité). */
+const printerRec = computed(() => (iv.value?.printer ? parc.find(iv.value.printer) : undefined))
 const stockByType = computed(() => {
   const m = new Map<string, typeof parc.records>()
   for (const r of fw.inStock) m.set(typeLabel(r.type), [...(m.get(typeLabel(r.type)) ?? []), r])
@@ -47,7 +50,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
     <div class="box">
       <header class="bar">
         <Icon :name="fw.panel === 'desk' ? 'monitor' : 'blocks'" />
-        <strong v-if="fw.panel === 'desk' && s">Poste de {{ s.user }}</strong>
+        <strong v-if="fw.panel === 'desk' && iv?.printer">Imprimante {{ iv.printer }} — coin impression</strong>
+        <strong v-else-if="fw.panel === 'desk' && s">Poste de {{ s.user }}</strong>
         <strong v-else>Stock informatique</strong>
         <span class="grow" />
         <span class="hands" :class="{ empty: !fw.hands }">
@@ -62,8 +66,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
           <h3><Icon name="ticket" :size="14" /> Ticket GLPI n° {{ fw.ticketId }}</h3>
           <p class="title">{{ iv.titre }}</p>
           <p class="ticket">{{ iv.ticket }}</p>
-          <h3><Icon name="monitor" :size="14" /> Sur le bureau</h3>
-          <ul class="assets">
+          <template v-if="iv.printer">
+            <h3><Icon name="monitor" :size="14" /> Fiche du parc</h3>
+            <ul class="assets">
+              <li v-if="printerRec"><b>{{ printerRec.id }}</b> {{ printerRec.model }} — {{ statusLabel(printerRec.status) }}</li>
+            </ul>
+            <p class="hint">Demande de {{ s.user }}, qui travaille à son poste.</p>
+          </template>
+          <h3 v-else><Icon name="monitor" :size="14" /> Sur le bureau</h3>
+          <ul v-if="!iv.printer" class="assets">
             <li v-for="r in onDesk" :key="r.id"><b>{{ r.id }}</b> {{ typeLabel(r.type) }}</li>
           </ul>
           <p class="hint">
@@ -72,7 +83,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
           </p>
         </aside>
         <main class="center">
-          <section v-for="g in GROUPS" :key="g.kind">
+          <section v-for="g in GROUPS.filter((x) => actions(x.kind).length)" :key="g.kind">
             <h4>{{ g.label }}</h4>
             <div class="acts">
               <button v-for="a in actions(g.kind)" :key="a.id" :disabled="disabled(a.id)" @click="fw.doAction(a.id)">{{ a.label }}</button>

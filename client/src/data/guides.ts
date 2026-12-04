@@ -88,6 +88,15 @@ export const TOOL_BASICS: Record<PcAppId, ToolHowTo> = {
     usage: 'Le centre de services : incidents et demandes des utilisateurs.',
     steps: ['Ouvre un ticket, lis la demande, ajoute un suivi.', 'Change son statut (en cours, en attente, résolu) au fil du traitement.'],
   },
+  ad: {
+    usage: 'L’annuaire du domaine techcorp.local : comptes des salariés, groupes et droits sur les dossiers partagés.',
+    steps: [
+      'À gauche, les unités d’organisation (UO) : clique sur l’une d’elles pour voir ses comptes et ses groupes, ou utilise la recherche.',
+      'Sélectionne un objet : ses propriétés s’affichent à droite (onglets Général, Compte, Membre de) ; « Appliquer » enregistre.',
+      'La barre d’outils crée un utilisateur, un groupe ou une UO ; « Partages (SRV-FICHIERS) » montre qui a quel droit sur chaque dossier, et l’accès effectif d’un compte.',
+      'Le bandeau du haut rappelle la demande du ticket. Quand tout est fait, « Clôturer la mission » : une seule fois, le score ne dit pas ce qui manque.',
+    ],
+  },
   supervision: {
     usage: 'L’état des serveurs en temps réel : disponibilité, charge, disque, alertes.',
     steps: ['Repère les voyants orange et rouges.', 'Ouvre un serveur pour lire ses mesures et ses alertes.'],
@@ -361,6 +370,14 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
     ],
     outils: {
       glpi: { usage: 'Ton outil principal : incidents, demandes, bons d’intervention.', steps: [] },
+      ad: {
+        usage: 'Tu administres tout l’annuaire : création des comptes, départs, mutations, groupes et droits sur les partages.',
+        steps: [
+          'Relis la procédure de l’entreprise dans le ticket (convention de nommage, départ, AGDLP) avant de toucher à quoi que ce soit.',
+          'AGDLP : les comptes vont dans des groupes globaux (GG-), les groupes globaux dans des groupes de domaine local (DL-), et seuls les DL- reçoivent des droits sur un partage.',
+          'Vérifie le résultat avec l’accès effectif du partage avant de clôturer.',
+        ],
+      },
       supervision: { usage: 'L’état de l’infrastructure en temps réel.', steps: [] },
     },
     pieges: ['Donner plus de droits que nécessaire.', 'Clôturer un ticket sans avoir vérifié que le problème est réglé.'],
@@ -368,6 +385,8 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
       ['Incident', 'Interruption ou dégradation d’un service.'],
       ['VLAN', 'Réseau virtuel qui sépare des groupes de machines.'],
       ['Moindre privilège', 'Ne donner que les droits strictement nécessaires.'],
+      ['Unité d’organisation (UO)', 'Dossier de l’annuaire qui range les comptes et les groupes (et reçoit les stratégies).'],
+      ['AGDLP', 'Comptes → groupes Globaux → groupes de Domaine Local → Permissions : on ne donne jamais un droit à une personne directement.'],
     ],
   },
   support: {
@@ -388,6 +407,14 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
     ],
     outils: {
       glpi: { usage: 'Ton outil principal : tickets, suivis, escalades.', steps: ['Ouvre un ticket qui t’est assigné et utilise « Traiter le ticket ».'] },
+      ad: {
+        usage: 'Tu as une délégation sur les comptes : déverrouiller, réinitialiser un mot de passe, activer ou désactiver, gérer l’appartenance aux groupes de l’UO Groupes. Le reste (créer, déplacer, administrateurs, partages) est pour l’Admin.',
+        steps: [
+          'Retrouve le compte avec la recherche, puis l’onglet Compte de ses propriétés.',
+          'Un mot de passe provisoire se donne avec l’obligation de le changer à la connexion.',
+          'Ne fais que ce que demande le ticket : chaque droit en plus est un risque.',
+        ],
+      },
       confluence: { usage: 'La base de connaissances : procédures et fiches de résolution.', steps: [] },
     },
     pieges: ['Fermer un ticket sans vérifier avec l’utilisateur.', 'Escalader sans rien noter : le niveau 3 refait tout le diagnostic.', 'Donner un mot de passe sans vérifier l’identité.'],
@@ -395,6 +422,8 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
       ['Niveau 1 / 2 / 3', 'Du plus courant (support) au plus expert (administrateur, éditeur).'],
       ['Escalade', 'Transmettre un ticket au niveau supérieur, avec le diagnostic déjà fait.'],
       ['Base de connaissances', 'Recueil de fiches pour résoudre plus vite les problèmes connus.'],
+      ['Compte verrouillé', 'Bloqué après trop d’erreurs de mot de passe ; se déverrouille sans changer le mot de passe.'],
+      ['Délégation', 'Droits limités donnés au support sur une partie de l’annuaire.'],
     ],
   },
   cyber: {

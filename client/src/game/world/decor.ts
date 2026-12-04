@@ -1,33 +1,19 @@
 import { TransformNode } from '@/game/babylon'
 import { seededRng } from '@/logic/random'
-import { COL, noShadow, type Builder } from './builder'
+import { COL, keepSeparate, noShadow, type Builder } from './builder'
 import { BOOTH, ENTRANCE, KITCHEN, LOUNGE, SERVER_ROOM, STOCK_ROOM } from './layout'
 import { OFFICE } from './office'
 import { toWorld, type SeatRegistry } from './seats'
 import { fitText, sign, type Sign } from './signs'
 import { texturedMat } from './textures'
+import { plant } from './plants'
+
+export { plant }
 
 const rng = seededRng(77)
 const W = OFFICE.width
 const D = OFFICE.depth
 const H = OFFICE.height
-
-/** Plante en pot : pot tronconique, terre, feuillage en boules facettées. */
-export function plant(b: Builder, x: number, z: number, s = 1) {
-  const p = new TransformNode('plant', b.scene)
-  p.position.set(x, 0, z)
-  p.scaling.set(s, s, s)
-  b.cyl('pot', { h: 0.5, dTop: 0.5, dBottom: 0.38 }, [0, 0.25, 0], b.mat(COL.pot, { specular: 0.2 }), p).checkCollisions = true
-  b.cyl('soil', { h: 0.02, d: 0.46 }, [0, 0.49, 0], COL.soil, p)
-  b.cyl('trunk', { h: 0.6, d: 0.05, t: 6 }, [0, 0.8, 0], '#5c4330', p)
-  const leaves = [b.mat(COL.plant, { specular: 0.15 }), b.mat(COL.plant2, { specular: 0.15 }), b.mat('#2f7347', { specular: 0.15 })]
-  for (let i = 0; i < 7; i++) {
-    const a = rng() * Math.PI * 2
-    const r = 0.08 + rng() * 0.2
-    const leaf = b.sphere('leaf', 0.32 + rng() * 0.22, [Math.cos(a) * r, 0.85 + rng() * 0.7, Math.sin(a) * r], leaves[i % 3]!, p, 4)
-    leaf.rotation.set(rng() * 3, rng() * 3, 0)
-  }
-}
 
 /** Canapé trois places (repère local : assise tournée vers +z). Renvoie la hauteur d'assise. */
 function sofa(b: Builder, x: number, z: number, rot: number, color = '#4a5a63') {
@@ -278,8 +264,8 @@ function entrance(b: Builder) {
   plant(b, W / 2 - 0.5, -0.4, 1.1)
 }
 
-/** Imprimante multifonction. */
-function printer(b: Builder, x: number, z: number) {
+/** Imprimante multifonction (face à l'ouest), étiquetée de son n° du parc ; visée + G pour le support en intervention. */
+function printer(b: Builder, x: number, z: number, id: string) {
   const p = new TransformNode('printer', b.scene)
   p.position.set(x, 0, z)
   const body = b.mat('#e9ebee', { specular: 0.2 })
@@ -288,6 +274,22 @@ function printer(b: Builder, x: number, z: number) {
   b.box('mfppanel', [0.25, 0.04, 0.12], [-0.2, 1.06, -0.3], '#22262b', p)
   for (let i = 0; i < 3; i++) b.box('mfptray', [0.005, 0.01, 0.5], [-0.326, 0.2 + i * 0.22, 0], '#9aa1a8', p)
   b.box('mfppaper', [0.3, 0.02, 0.4], [0, 0.94, -0.05], '#ffffff', p)
+  sign(b, `printer-${id}`, [0.26, 0.08], [x - 0.33, 0.88, z], Math.PI / 2, (ctx, cw, ch) => {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, cw, ch)
+    ctx.strokeStyle = '#22262b'
+    ctx.lineWidth = 4
+    ctx.strokeRect(2, 2, cw - 4, ch - 4)
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#22262b'
+    fitText(ctx, id, cw / 2, ch / 2, cw - 16, ch * 0.7)
+  }, { ppm: 400 })
+  // Volume de visée (invisible), comme les étagères du stock.
+  const pick = noShadow(keepSeparate(b.box('printerpick', [0.75, 1.2, 0.75], [x, 0.6, z])))
+  pick.visibility = 0
+  pick.isPickable = true
+  pick.metadata = { printer: id, keep: true, noShadow: true }
 }
 
 /** Dessin d'une horloge murale à aiguilles. */
@@ -343,8 +345,10 @@ export function buildDecor(b: Builder, reg: SeatRegistry): { clock: Sign } {
   lounge(b, reg)
   booth(b, reg)
   entrance(b)
-  printer(b, 9.8, 2.4)
-  b.solid('paperbin', [0.4, 0.5, 0.4], [9.8, 0.25, 3.3], '#3b5bdb')
+  // Coin impression : IMP-01 et IMP-02 côte à côte (fiches du parc « Open space — coin impression »).
+  printer(b, 9.8, 2.4, 'IMP-01')
+  printer(b, 9.8, 3.25, 'IMP-02')
+  b.solid('paperbin', [0.4, 0.5, 0.4], [9.8, 0.25, 4.05], '#3b5bdb')
 
   // Horloge sur la cloison de la salle serveurs, visible depuis l'open space
   b.cyl('clockrim', { h: 0.04, d: 0.5 }, [SERVER_ROOM.x0 - 0.12, 2.3, 9.5], COL.metal).rotation.z = Math.PI / 2
