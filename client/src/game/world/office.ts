@@ -54,7 +54,7 @@ export function buildOffice(b: Builder) {
   carpet.position.set((os.x0 + os.x1) / 2, 0.006, (os.z0 + os.z1) / 2)
 
   const paint = texturedMat(b, 'paint', { uScale: 8, vScale: 1 })
-  const paint2 = b.mat(COL.wall2, { specular: 0.04 })
+  const paint2 = texturedMat(b, 'paint', { uScale: 8, vScale: 1, tint: COL.wall2 })
   const baseboard = b.mat(COL.baseboard)
   /** Mur plein (bloque le joueur) avec plinthe. */
   const wall = (len: number, x: number, z: number, alongX: boolean, p = paint) => {
@@ -91,7 +91,7 @@ export function buildOffice(b: Builder) {
   curtain(24, -W / 2, -3, false)
 
   // Poteaux porteurs habillés, avec plinthe.
-  const concrete = b.mat('#e9e6e0', { specular: 0.05 })
+  const concrete = texturedMat(b, 'paint', { tint: '#e9e6e0' })
   for (const [x, z] of COLUMNS) {
     b.solid('column', [0.55, H, 0.55], [x, H / 2, z], concrete)
     b.box('colbase', [0.59, 0.1, 0.59], [x, 0.05, z], baseboard)

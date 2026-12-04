@@ -34,8 +34,8 @@ function sofa(b: Builder, x: number, z: number, rot: number, color = '#4a5a63') 
   const p = new TransformNode('sofa', b.scene)
   p.position.set(x, 0, z)
   p.rotation.y = rot
-  const fabric = b.mat(color, { specular: 0.02 })
-  const dark = b.mat('#3c4a52', { specular: 0.02 })
+  const fabric = texturedMat(b, 'fabric', { tint: color, uScale: 3, vScale: 3, specular: 0.02 })
+  const dark = texturedMat(b, 'fabric', { tint: '#3c4a52', uScale: 3, vScale: 3, specular: 0.02 })
   b.solid('sbase', [2.5, 0.3, 0.95], [0, 0.25, 0], dark, p)
   b.box('sback', [2.5, 0.6, 0.22], [0, 0.7, -0.37], fabric, p)
   for (const sx of [-1.2, 1.2]) b.box('sarm', [0.22, 0.55, 0.95], [sx, 0.47, 0], dark, p)
@@ -161,7 +161,7 @@ function kitchen(b: Builder, reg: SeatRegistry) {
 /** Espace détente : tapis, deux canapés face à face, table basse, babyfoot, étagère, lampadaire. */
 function lounge(b: Builder, reg: SeatRegistry) {
   const cx = (LOUNGE.x0 + 9) / 2
-  b.ground('rug', 6, 4.4, b.mat('#5f8f88', { specular: 0 })).position.set(cx, 0.012, 12.1)
+  b.ground('rug', 6, 4.4, texturedMat(b, 'fabric', { tint: '#5f8f88', uScale: 12, vScale: 9, specular: 0 })).position.set(cx, 0.012, 12.1)
   const sofas = [
     { z: 13.8, rot: Math.PI, color: '#4a5a63' },
     { z: 10.3, rot: 0, color: '#6a4f63' },

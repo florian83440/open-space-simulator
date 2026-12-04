@@ -1,5 +1,6 @@
 import { TransformNode } from '@/game/babylon'
 import { COL, type Builder } from './builder'
+import { texturedMat } from './textures'
 
 /** Hauteur du dessus d'assise des fauteuils. */
 export const SEAT_TOP = 0.44
@@ -14,7 +15,7 @@ export function officeChair(b: Builder, parent: TransformNode | null, x: number,
   root.position.set(x, 0, z)
   root.rotation.y = rotY
   const metal = b.mat(COL.metal, { specular: 0.5, gloss: 64 })
-  const cloth = b.mat(fabric, { specular: 0.02 })
+  const cloth = texturedMat(b, 'fabric', { tint: fabric, uScale: 2, vScale: 2, specular: 0.02 })
 
   for (let i = 0; i < 5; i++) {
     const a = (i * 2 * Math.PI) / 5

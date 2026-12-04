@@ -25,7 +25,7 @@ export interface ServerRoom {
 export function buildServerRoom(b: Builder): ServerRoom {
   const { x0, x1, z0, z1, doorX } = SERVER_ROOM
   const H = OFFICE.height
-  const wallMat = b.mat('#dfe3e7', { specular: 0.05 })
+  const wallMat = texturedMat(b, 'paint', { uScale: 4, vScale: 1, tint: '#dfe3e7' })
   const base = b.mat(COL.baseboard)
 
   // Cloisons : ouest (x = x0) et sud (z = z0) percée de la porte
