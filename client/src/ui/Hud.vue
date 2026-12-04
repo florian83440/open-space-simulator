@@ -7,7 +7,6 @@ import GuideTip from './GuideTip.vue'
 import Hotbar from './Hotbar.vue'
 import Inventory from './Inventory.vue'
 import Phone from './Phone.vue'
-import PhoneButton from './PhoneButton.vue'
 import Prompt from './Prompt.vue'
 import RoleCard from './RoleCard.vue'
 import RoleSelector from './RoleSelector.vue'
@@ -41,11 +40,11 @@ const layer = computed(() => {
     <div class="ath layer" :style="layer">
       <template v-if="!game.pcOpen">
         <div class="col top-left">
+          <RoleSelector />
           <RoleCard />
         </div>
         <div class="col top-right">
           <TeamPanel />
-          <RoleSelector />
         </div>
         <Chat v-if="game.chatOpen" />
         <TaskTracker v-else />
@@ -54,7 +53,6 @@ const layer = computed(() => {
         <Inventory v-if="game.inventoryOpen" />
         <Hotbar />
         <Phone v-if="game.phoneOpen" />
-        <PhoneButton />
         <GuideTip />
       </template>
       <Toasts />
