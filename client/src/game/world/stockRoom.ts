@@ -40,7 +40,15 @@ function rack(b: Builder, x: number, z: number, rot: number, fill: 'pc' | 'ecran
   pick.metadata = { stock: true, keep: true, noShadow: true }
 }
 
-export function buildStockRoom(b: Builder) {
+/** Distance à laquelle la porte s'ouvre pour un badge autorisé. */
+const OPEN_DIST = 2
+
+export interface StockRoom {
+  /** Porte à badge : s'ouvre (vers l'intérieur) si un joueur autorisé approche. */
+  updateDoor(dt: number, px: number, pz: number, access: boolean): void
+}
+
+export function buildStockRoom(b: Builder): StockRoom {
   const r = STOCK_ROOM
   const wallMat = b.mat(COL.wall2, { specular: 0.04 })
   const frame = b.mat('#5d646c', { specular: 0.4, gloss: 64 })
@@ -59,6 +67,28 @@ export function buildStockRoom(b: Builder) {
   b.solid('stocklintel', [T, H - 2.15, r.doorW], [r.x0 + T / 2, (H + 2.15) / 2, r.doorZ], wallMat)
   for (const z of [d0, d1]) b.box('stockjamb', [T + 0.04, 2.15, 0.05], [r.x0 + T / 2, 1.075, z], frame)
   b.box('stockhead', [T + 0.04, 0.05, r.doorW + 0.1], [r.x0 + T / 2, 2.15, r.doorZ], frame)
+
+  // Porte battante pleine, gonds côté nord, qui s'ouvre vers l'intérieur du local.
+  const hinge = new TransformNode('stockhinge', b.scene)
+  hinge.position.set(r.x0 + T / 2, 0, d1 - 0.03)
+  const leafMat = b.mat('#6b737c', { specular: 0.35, gloss: 64 })
+  const leafW = r.doorW - 0.06
+  const leaf = keepSeparate(b.solid('stockdoor', [0.045, 2.1, leafW], [0, 1.05, -leafW / 2], leafMat, hinge))
+  keepSeparate(b.box('stockhandle', [0.12, 0.025, 0.025], [-0.07, 1.05, -leafW + 0.1], COL.alu, hinge))
+  keepSeparate(b.box('stockplate', [0.012, 0.2, 0.05], [-0.025, 1.05, -leafW + 0.1], COL.alu, hinge))
+  // Lecteur de badge côté allée (visable : « accès refusé » pour les autres rôles)
+  const readerZ = d0 - 0.3
+  b.box('stockreader', [0.03, 0.14, 0.09], [r.x0 - 0.015, 1.25, readerZ], '#1b1f24')
+  const readerLed = keepSeparate(noShadow(b.box('stockreaderled', [0.005, 0.012, 0.05], [r.x0 - 0.032, 1.3, readerZ], b.mat('#e03131', { emissive: 1 }))))
+  for (const [name, size, pos] of [
+    ['stockreaderpick', [0.3, 0.9, 0.6], [r.x0 - 0.15, 1.2, readerZ]],
+    ['stockdoorpick', [0.3, 2.1, r.doorW], [r.x0 - 0.12, 1.05, r.doorZ]],
+  ] as const) {
+    const pick = b.box(name, size, pos)
+    pick.isVisible = false
+    pick.isPickable = true
+    pick.metadata = { badge: 'stock', keep: true, noShadow: true }
+  }
   // Plafonnier
   noShadow(b.box('stocklight', [1.2, 0.02, 0.3], [cx, H - 0.012, cz], b.mat('#ffffff', { emissive: 0.9 })))
   // Étagères : le long du mur est et des murs nord et sud.
@@ -78,4 +108,19 @@ export function buildStockRoom(b: Builder) {
     ctx.fillStyle = '#adb5bd'
     fitText(ctx, 'Support et administrateur', cw / 2 + 5, ch * 0.75, cw - 40, ch * 0.2, 500)
   }, { ppm: 300 })
+
+  let openness = 0
+  return {
+    updateDoor(dt, px, pz, access) {
+      const near = Math.hypot(px - r.x0, pz - r.doorZ) < OPEN_DIST
+      const target = near && access ? 1 : 0
+      if (openness === target) return
+      openness = target > openness ? Math.min(1, openness + dt * 1.8) : Math.max(0, openness - dt * 1.4)
+      // Ease : démarre et s'arrête en douceur.
+      const e = openness * openness * (3 - 2 * openness)
+      hinge.rotation.y = -e * (Math.PI / 2) * 0.95
+      leaf.checkCollisions = openness < 0.05
+      readerLed.material = b.mat(openness > 0 ? COL.led : '#e03131', { emissive: 1 })
+    },
+  }
 }

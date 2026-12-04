@@ -1,4 +1,4 @@
-import { Color3, DynamicTexture, StandardMaterial, Texture } from '@/game/babylon'
+import { Color3, DynamicTexture, Material, RawTexture, StandardMaterial, Texture } from '@/game/babylon'
 import { seededRng, type Rng } from '@/logic/random'
 import type { Builder } from './builder'
 
@@ -329,8 +329,183 @@ const screen: Draw = (ctx, s, rng) => {
   ctx.fillRect(0, s * 0.92, s, s * 0.08)
 }
 
+/**
+ * Contour d'une feuille, base en bas au centre, pointe en haut. `round` : largeur relative du
+ * limbe vers la base (ovale) ou constante (lame).
+ */
+function leafPath(ctx: CanvasRenderingContext2D, s: number, round: number) {
+  const m = s * 0.03
+  ctx.beginPath()
+  ctx.moveTo(s / 2, s - m)
+  ctx.bezierCurveTo(s * (0.5 - 0.5 * round), s * 0.85, -s * 0.02, s * 0.45, s / 2, m)
+  ctx.bezierCurveTo(s * 1.02, s * 0.45, s * (0.5 + 0.5 * round), s * 0.85, s / 2, s - m)
+  ctx.closePath()
+}
+
+/** Feuille ovale (ficus, caoutchouc) : dégradé, nervure centrale et nervures secondaires, fond transparent. */
+const leaf: Draw = (ctx, s, rng) => {
+  ctx.clearRect(0, 0, s, s)
+  ctx.save()
+  leafPath(ctx, s, 0.9)
+  ctx.clip()
+  const g = ctx.createLinearGradient(0, 0, s, 0)
+  g.addColorStop(0, '#2e6a3a')
+  g.addColorStop(0.5, '#4f9a55')
+  g.addColorStop(1, '#2b6436')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, s, s)
+  const shine = ctx.createLinearGradient(0, s, 0, 0)
+  shine.addColorStop(0, 'rgba(20,50,25,0.35)')
+  shine.addColorStop(0.6, 'rgba(255,255,255,0)')
+  shine.addColorStop(1, 'rgba(190,230,150,0.18)')
+  ctx.fillStyle = shine
+  ctx.fillRect(0, 0, s, s)
+  ctx.strokeStyle = 'rgba(205,235,170,0.55)'
+  ctx.lineWidth = s * 0.018
+  ctx.beginPath()
+  ctx.moveTo(s / 2, s)
+  ctx.lineTo(s / 2, s * 0.06)
+  ctx.stroke()
+  ctx.lineWidth = s * 0.007
+  ctx.strokeStyle = 'rgba(190,225,160,0.35)'
+  for (let y = s * 0.85; y > s * 0.15; y -= s * 0.09) {
+    for (const d of [-1, 1]) {
+      ctx.beginPath()
+      ctx.moveTo(s / 2, y)
+      ctx.quadraticCurveTo(s / 2 + d * s * 0.18, y - s * 0.05, s / 2 + d * s * 0.42, y - s * 0.14)
+      ctx.stroke()
+    }
+  }
+  speckle(ctx, s, rng, s * 4, '#6fb46a', '#1f4a28', 0.15)
+  ctx.restore()
+  // Liseré plus clair sur le bord du limbe
+  leafPath(ctx, s, 0.9)
+  ctx.strokeStyle = 'rgba(120,170,90,0.5)'
+  ctx.lineWidth = s * 0.012
+  ctx.stroke()
+}
+
+/** Feuille en lame (dracaena, sansevieria) : longues nervures parallèles et bandes panachées. */
+const blade: Draw = (ctx, s, rng) => {
+  ctx.clearRect(0, 0, s, s)
+  ctx.save()
+  leafPath(ctx, s, 1.6)
+  ctx.clip()
+  ctx.fillStyle = '#3d7d43'
+  ctx.fillRect(0, 0, s, s)
+  // Bandes transversales irrégulières (panachure)
+  for (let y = 0; y < s; y += 6 + rng() * 10) {
+    ctx.fillStyle = rng() < 0.5 ? 'rgba(25,60,30,0.35)' : 'rgba(150,200,120,0.22)'
+    ctx.beginPath()
+    ctx.ellipse(s / 2, y, s * 0.5, 2 + rng() * 4, (rng() - 0.5) * 0.3, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  for (let x = s * 0.1; x < s * 0.9; x += s * 0.05) {
+    ctx.strokeStyle = `rgba(20,50,25,${0.12 + rng() * 0.12})`
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(x, s)
+    ctx.quadraticCurveTo(x, s * 0.3, s / 2, 0)
+    ctx.stroke()
+  }
+  // Bords jaunes (sansevieria « laurentii ») légers
+  ctx.restore()
+  leafPath(ctx, s, 1.6)
+  ctx.strokeStyle = 'rgba(214,200,110,0.75)'
+  ctx.lineWidth = s * 0.05
+  ctx.stroke()
+}
+
+/** Terreau : grains et petits cailloux. */
+const soil: Draw = (ctx, s, rng) => {
+  ctx.fillStyle = '#3e2c1f'
+  ctx.fillRect(0, 0, s, s)
+  mottle(ctx, 0, 0, s, s, rng, 14, '#2a1c12', 0.6)
+  speckle(ctx, s, rng, s * 30, '#6a5241', '#1d130c', 0.6)
+  for (let i = 0; i < 40; i++) {
+    const v = 140 + Math.floor(rng() * 60)
+    ctx.fillStyle = `rgb(${v},${v - 8},${v - 20})`
+    ctx.beginPath()
+    ctx.ellipse(rng() * s, rng() * s, 2 + rng() * 3, 1.5 + rng() * 2, rng() * 3, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
+/** Clavier vu de dessus (azerty sans marque) : touches en rangées, pavé numérique. */
+const keyboard: Draw = (ctx, s) => {
+  ctx.fillStyle = '#1c1f23'
+  ctx.fillRect(0, 0, s, s)
+  // Texture étirée sur 44 × 14 cm : on dessine dans une grille de 22 × 7 unités.
+  const ux = s / 22.5
+  const uy = s / 6.6
+  const key = (x: number, y: number, w: number, h = 1) => {
+    ctx.fillStyle = '#3a3f46'
+    ctx.fillRect(x * ux + 1.5, y * uy + 2, w * ux - 3, h * uy - 4)
+    ctx.fillStyle = '#454b53'
+    ctx.fillRect(x * ux + 2.5, y * uy + 3, w * ux - 5, h * uy * 0.55)
+  }
+  const y0 = 0.3
+  for (let i = 0; i < 13; i++) key(0.3 + i * (i === 0 ? 1 : 1.12) + (i > 0 ? 0.6 : 0), y0, 1, 0.8)
+  const rows: [number, number[]][] = [
+    [0.3, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]],
+    [0.3, [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5]],
+    [0.3, [1.8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.2]],
+    [0.3, [1.3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.7]],
+    [0.3, [1.4, 1.2, 1.2, 6.2, 1.2, 1.2, 1.4, 1.2]],
+  ]
+  rows.forEach(([x0, ws], r) => {
+    let x = x0
+    for (const w of ws) {
+      key(x, 1.3 + r, w)
+      x += w
+    }
+  })
+  // Flèches et pavé numérique
+  key(16.2, 5.3, 1)
+  key(17.2, 5.3, 1)
+  key(18.2, 5.3, 1)
+  key(17.2, 4.3, 1)
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) if (!(r === 4 && c === 0)) key(18.6 + c, 1.3 + r, 1)
+}
+
+/** Façade d'unité centrale : grille d'aération, baie, bouton et ports en façade. */
+const tower: Draw = (ctx, s) => {
+  ctx.fillStyle = '#25292e'
+  ctx.fillRect(0, 0, s, s)
+  ctx.fillStyle = '#1a1d21'
+  for (let y = s * 0.42; y < s * 0.95; y += 7) for (let x = s * 0.12 + ((y / 7) % 2) * 3.5; x < s * 0.88; x += 7) ctx.fillRect(x, y, 4, 4)
+  ctx.fillStyle = '#30353b'
+  ctx.fillRect(s * 0.1, s * 0.08, s * 0.8, s * 0.12)
+  ctx.fillStyle = '#15181b'
+  ctx.fillRect(s * 0.14, s * 0.12, s * 0.72, s * 0.02)
+  // Bouton d'alimentation (anneau lumineux)
+  ctx.strokeStyle = '#5fb4ff'
+  ctx.lineWidth = 4
+  ctx.beginPath()
+  ctx.arc(s * 0.5, s * 0.3, s * 0.05, 0, Math.PI * 2)
+  ctx.stroke()
+  // Ports USB et prise casque
+  ctx.fillStyle = '#0d0f11'
+  ctx.fillRect(s * 0.3, s * 0.36, s * 0.1, s * 0.025)
+  ctx.fillRect(s * 0.45, s * 0.36, s * 0.1, s * 0.025)
+  ctx.beginPath()
+  ctx.arc(s * 0.65, s * 0.372, s * 0.015, 0, Math.PI * 2)
+  ctx.fill()
+}
+
+/** Pastilles dépolies collées sur les vitres (signalétique obligatoire), fond transparent. */
+const dots: Draw = (ctx, s) => {
+  ctx.clearRect(0, 0, s, s)
+  ctx.fillStyle = '#ffffff'
+  ctx.beginPath()
+  ctx.arc(s / 2, s / 2, s * 0.3, 0, Math.PI * 2)
+  ctx.fill()
+}
+
 interface Kind {
   draw: Draw
+  /** Découpe : les pixels transparents du dessin ne sont pas rendus (feuilles), faces visibles des deux côtés. */
+  cutout?: boolean
   /** Taille du canvas (px). */
   size: number
   /** Motifs (dalles, mètres…) couverts par une répétition de la texture : divise uScale/vScale. */
@@ -353,6 +528,12 @@ const KINDS = {
   fabric: { draw: fabric, size: 256, bump: 3, gain: 1.2 },
   skyline: { draw: skyline, size: 1024 },
   screen: { draw: screen, size: 256 },
+  leaf: { draw: leaf, size: 256, bump: 1.2, cutout: true },
+  blade: { draw: blade, size: 256, bump: 1, cutout: true },
+  soil: { draw: soil, size: 128, bump: 3 },
+  keyboard: { draw: keyboard, size: 512, bump: 2 },
+  tower: { draw: tower, size: 256, bump: 2 },
+  dots: { draw: dots, size: 64, cutout: true },
 } satisfies Record<string, Kind>
 export type TextureKind = keyof typeof KINDS
 
@@ -393,8 +574,68 @@ function normalCanvas(src: HTMLCanvasElement, strength: number): HTMLCanvasEleme
   return out
 }
 
+/**
+ * Texture découpée sans liseré : la couleur des pixels opaques est étendue de proche en proche aux
+ * pixels transparents (alpha conservé), puis envoyée brute au GPU (pas de prémultiplication).
+ */
+function cutoutTexture(b: Builder, kind: string, img: ImageData): Texture {
+  const { width: w, height: h, data } = img
+  let filled = new Uint8Array(w * h)
+  let sum = [0, 0, 0]
+  let count = 0
+  for (let i = 0; i < w * h; i++)
+    if (data[i * 4 + 3]! > 0) {
+      filled[i] = 1
+      for (let c = 0; c < 3; c++) sum[c]! += data[i * 4 + c]!
+      count++
+    }
+  const N = [-1, 1, -w, w]
+  for (let pass = 0; pass < 32; pass++) {
+    const next = filled.slice()
+    let changed = false
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x
+        if (filled[i]) continue
+        let r = 0
+        let g = 0
+        let bl = 0
+        let n = 0
+        for (const d of N) {
+          const j = i + d
+          if (j < 0 || j >= w * h || (d === -1 && x === 0) || (d === 1 && x === w - 1) || !filled[j]) continue
+          r += data[j * 4]!
+          g += data[j * 4 + 1]!
+          bl += data[j * 4 + 2]!
+          n++
+        }
+        if (!n) continue
+        data[i * 4] = r / n
+        data[i * 4 + 1] = g / n
+        data[i * 4 + 2] = bl / n
+        next[i] = 1
+        changed = true
+      }
+    filled = next
+    if (!changed) break
+  }
+  if (count) sum = sum.map((v) => v / count)
+  const out = new Uint8Array(w * h * 4)
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x
+      // Ligne 0 du canvas = haut de l'image = v 1 (comme les DynamicTexture).
+      const o = ((h - 1 - y) * w + x) * 4
+      for (let c = 0; c < 3; c++) out[o + c] = filled[i] ? data[i * 4 + c]! : sum[c]!
+      out[o + 3] = data[i * 4 + 3]!
+    }
+  const t = RawTexture.CreateRGBATexture(out, w, h, b.scene, true, false, Texture.TRILINEAR_SAMPLINGMODE)
+  t.name = `tex-${kind}`
+  return t
+}
+
 /** Textures GPU de base, une par type et par scène (dessin + carte de normales). */
-const bases = new WeakMap<object, Map<TextureKind, { color: DynamicTexture; normal: DynamicTexture | null }>>()
+const bases = new WeakMap<object, Map<TextureKind, { color: Texture; normal: DynamicTexture | null }>>()
 
 function baseTextures(b: Builder, kind: TextureKind) {
   let perScene = bases.get(b.scene)
@@ -402,10 +643,16 @@ function baseTextures(b: Builder, kind: TextureKind) {
   let base = perScene.get(kind)
   if (!base) {
     const k: Kind = KINDS[kind]
-    const color = new DynamicTexture(`tex-${kind}`, { width: k.size, height: k.size }, b.scene, true)
-    const ctx = color.getContext() as unknown as CanvasRenderingContext2D
+    const dyn = new DynamicTexture(`tex-${kind}`, { width: k.size, height: k.size }, b.scene, true)
+    const ctx = dyn.getContext() as unknown as CanvasRenderingContext2D
     k.draw(ctx, k.size, seededRng(kind.length * 7919))
-    color.update()
+    let color: Texture = dyn
+    if (k.cutout) {
+      // Le canvas met du noir sous les pixels transparents : au filtrage, ce noir bave en liseré sombre
+      // autour des feuilles. On prolonge la couleur des bords sous la zone transparente.
+      color = cutoutTexture(b, kind, ctx.getImageData(0, 0, k.size, k.size))
+      dyn.dispose()
+    } else dyn.update()
     let normal: DynamicTexture | null = null
     if (k.bump) {
       normal = new DynamicTexture(`nrm-${kind}`, normalCanvas(ctx.canvas, k.bump), b.scene, true)
@@ -417,7 +664,7 @@ function baseTextures(b: Builder, kind: TextureKind) {
 }
 
 /** Vue sur une texture de base avec sa propre répétition (même texture GPU, pas de copie). */
-function view(b: Builder, base: DynamicTexture, u: number, v: number) {
+function view(b: Builder, base: Texture, u: number, v: number) {
   const internal = base.getInternalTexture()!
   internal.incrementReferences()
   const t = new Texture(null, b.scene, { internalTexture: internal })
@@ -439,6 +686,15 @@ export function texturedMat(b: Builder, kind: TextureKind, o: TexturedOptions = 
     const dt = view(b, base.color, u, v)
     const m = new StandardMaterial(`mat-${kind}-${u}-${v}`, b.scene)
     m.diffuseTexture = dt
+    if (k.cutout) {
+      dt.hasAlpha = true
+      // Le test porte sur l'alpha final : il faut le lire dans la texture (sans mélange).
+      m.useAlphaFromDiffuseTexture = true
+      m.transparencyMode = Material.MATERIAL_ALPHATEST
+      m.alphaCutOff = 0.5
+      m.backFaceCulling = false
+      m.twoSidedLighting = true
+    }
     if (o.tint) m.diffuseColor = Color3.FromHexString(o.tint).scale(k.gain ?? 1)
     m.specularColor = new Color3(sp, sp, sp)
     m.specularPower = o.gloss ?? 24

@@ -148,8 +148,12 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     if (id === 'laptop') toggleLaptop()
     else if (id === 'phone') togglePhone()
     else if (store.pcOpen || store.chatOpen) return
-    else if (id === 'badge')
-      store.toast(store.hasServerAccess ? 'Badge : open space, salles de réunion et salle serveurs' : 'Badge : open space et salles de réunion', 'badge')
+    else if (id === 'badge') {
+      const zones = ['open space', 'salles de réunion']
+      if (store.hasServerAccess) zones.push('salle serveurs')
+      if (fieldwork.canStock) zones.push('stock informatique')
+      store.toast(`Badge : ${zones.slice(0, -1).join(', ')} et ${zones.at(-1)}`, 'badge')
+    }
     else if (id === 'coffee') {
       if (inventory.consume('coffee')) {
         vitals.coffee()
@@ -358,6 +362,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     world.exterior.animate(dt)
     const { x, z } = player.position
     world.server.updateDoor(dt, x, z, store.hasServerAccess)
+    world.stock.updateDoor(dt, x, z, fieldwork.canStock)
     crowd.update(dt, time)
     if (net.online) {
       syncPose(dt)

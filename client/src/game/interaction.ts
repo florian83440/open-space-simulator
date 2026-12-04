@@ -84,6 +84,11 @@ export class Interactions {
       this.equipment = meta.equipment
       return { label: EQUIPMENT_LABEL[meta.equipment], can: true }
     }
+    if (meta?.badge === 'stock') {
+      return useFieldworkStore().canStock
+        ? { label: '', can: false }
+        : { label: 'Accès refusé — stock informatique réservé aux badges Support et Admin', can: false }
+    }
     if (meta?.badge) {
       return this.hasServerAccess()
         ? { label: '', can: false }
