@@ -46,6 +46,21 @@ export interface MyLobby {
   count: number
 }
 
+/** Position d'un avatar dans l'open space (siège = index dans le registre des places, identique chez tous). */
+export interface Pose {
+  x: number
+  z: number
+  yaw: number
+  seat: number | null
+}
+
+/** Un autre joueur tel qu'on le voit en 3D. */
+export interface AvatarView extends Pose {
+  id: string
+  name: string
+  role: RoleId
+}
+
 export type ClientMsg =
   | { t: 'prof:login'; password: string }
   | { t: 'prof:resume'; token: string }
@@ -61,6 +76,7 @@ export type ClientMsg =
   | { t: 'leave' }
   | { t: 'rpc'; id: number; store: string; action: string; args: unknown[] }
   | { t: 'draft'; store: string; key: string; entry: string; value: unknown }
+  | { t: 'pose'; pose: Pose }
 
 export type ServerMsg =
   | { t: 'error'; message: string; fatal?: boolean }
@@ -74,6 +90,7 @@ export type ServerMsg =
   | { t: 'effect'; kind: 'rolePoints'; role: RoleId; pts: number; text: string }
   | { t: 'effect'; kind: 'notify'; team: TeamId | null; roles: RoleId[] | null; text: string; icon: IconName }
   | { t: 'rpc:res'; id: number; ok: boolean; result?: unknown; error?: string }
+  | { t: 'avatars'; list: AvatarView[] }
   | { t: 'ended' }
 
 /** Code de partie : 6 caractères sans ambiguïté (pas de O/0, I/1). */

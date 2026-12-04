@@ -9,7 +9,7 @@ import type { RoleId } from '@/data/roles'
 import type { TeamId } from '@/data/teams'
 import { localEffects } from './effects'
 import { setReplica } from './mode'
-import type { ClientMsg, LobbyView, MyLobby, ServerMsg } from './protocol'
+import type { AvatarView, ClientMsg, LobbyView, MyLobby, Pose, ServerMsg } from './protocol'
 import { byEntry, DRAFT_ROLE, isDict, SHARED, sharedSpec, sharedStores, snap, type AnyStore } from './shared'
 
 const PLAYER_KEY = 'oss-player-token'
@@ -40,6 +40,14 @@ const known = new Map<string, string>()
 let draftTimer: ReturnType<typeof setInterval> | null = null
 
 const url = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`
+
+/** Autres joueurs de la partie (positions), lus par la scène 3D à chaque image : pas réactif. */
+export const peers: { list: AvatarView[] } = { list: [] }
+
+/** Position du joueur : perdue si la connexion est coupée (la suivante la remplace). */
+export function sendPose(pose: Pose) {
+  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'pose', pose } satisfies ClientMsg))
+}
 
 function send(m: ClientMsg) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m))
@@ -156,6 +164,9 @@ function onMessage(m: ServerMsg) {
       else p.reject(new Error(m.error ?? 'Action refusée'))
       break
     }
+    case 'avatars':
+      peers.list = m.list
+      break
     case 'ended':
       localStorage.removeItem(PLAYER_KEY)
       // La partie est finie : on recharge pour repartir d'un jeu propre.

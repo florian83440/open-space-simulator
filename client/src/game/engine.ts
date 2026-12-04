@@ -23,6 +23,9 @@ import { kanbanColumns, wallScreen, type WallScreen } from '@/logic/wallboard'
 import { KeyboardInput } from './input'
 import { Interactions } from './interaction'
 import { NpcCrowd } from './npcs'
+import { RemotePlayers } from './remotePlayers'
+import { net, peers, sendPose } from '@/net/client'
+import type { Pose } from '@/net/protocol'
 import { ManagerNpc, MANAGER_SPOTS, screenSpot } from './manager'
 import { useWelcomeStore } from '@/stores/welcome'
 import { MANAGER_LINES } from '@/logic/welcome'
@@ -322,6 +325,26 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   }, { flush: 'sync' })
   stops.push(standRequest)
 
+  // Partie en ligne : on envoie sa position (10 fois par seconde au plus, quand on bouge) et on
+  // affiche les autres joueurs.
+  const remotes = new RemotePlayers(b, seats)
+  let lastPose: Pose | null = null
+  let poseAcc = 0
+  let poseSentAt = 0
+  const syncPose = (dt: number) => {
+    poseAcc += dt
+    if (poseAcc < 0.1) return
+    poseAcc = 0
+    const p = player.position
+    const pose: Pose = { x: p.x, z: p.z, yaw: camera.yaw, seat: player.seat ? seats.indexOf(player.seat) : null }
+    const moved =
+      !lastPose || lastPose.seat !== pose.seat || Math.hypot(pose.x - lastPose.x, pose.z - lastPose.z) > 0.03 || Math.abs(pose.yaw - lastPose.yaw) > 0.05
+    if (!moved && time - poseSentAt < 2) return
+    lastPose = pose
+    poseSentAt = time
+    sendPose(pose)
+  }
+
   let time = 0
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, MAX_DT)
@@ -336,6 +359,10 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     const { x, z } = player.position
     world.server.updateDoor(dt, x, z, store.hasServerAccess)
     crowd.update(dt, time)
+    if (net.online) {
+      syncPose(dt)
+      remotes.update(dt, time, peers.list)
+    }
     updateVisits(dt)
     manager.update(dt, player.position)
     if (welcome.state.step === 'suivre' && !manager.walking && manager.dist(player.position.x, player.position.z) < 3.5) welcome.arrive()
@@ -380,6 +407,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     disposed = true
     ambience?.stop()
     stops.forEach((s) => s())
+    remotes.dispose()
     window.removeEventListener('resize', onResize)
     input.dispose()
     camera.dispose()

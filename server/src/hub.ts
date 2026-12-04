@@ -7,7 +7,7 @@ import type { WebSocket } from 'ws'
 import { normalizeSlot, shuffleSlots } from '@/logic/lobby'
 import { ROLES, type RoleId } from '@/data/roles'
 import { TEAM_IDS, type TeamId } from '@/data/teams'
-import { CODE_ALPHABET, normalizeCode, type ClientMsg, type LobbyView, type MyLobby, type ServerMsg } from '@/net/protocol'
+import { CODE_ALPHABET, normalizeCode, type AvatarView, type ClientMsg, type LobbyView, type MyLobby, type Pose, type ServerMsg } from '@/net/protocol'
 import type { Seat } from '@/net/shared'
 import { World } from '@/net/world'
 import { nodePhp } from '@/php/nodeRunner'
@@ -20,6 +20,8 @@ interface Player {
   role: RoleId | null
   /** Le joueur a reçu l'état de départ de la partie en cours. */
   started: boolean
+  /** Dernière position connue dans l'open space. */
+  pose: Pose | null
 }
 
 interface Conn {
@@ -49,9 +51,13 @@ export class Hub {
   private profTokens = new Set<string>()
   private conns = new Set<Conn>()
   private lastStats = 0
+  /** Une position a changé depuis le dernier envoi des avatars. */
+  private posesDirty = false
+  private lastAvatars = 0
 
   constructor(private password: string) {
     setInterval(() => this.tick(), 200)
+    setInterval(() => this.sendAvatars(), 100)
   }
 
   attach(sock: WebSocket) {
@@ -68,6 +74,7 @@ export class Hub {
     })
     sock.on('close', () => {
       this.conns.delete(conn)
+      this.posesDirty = true // son avatar disparaît chez les autres
       this.pushLobby()
     })
   }
@@ -104,6 +111,14 @@ export class Hub {
       }
       case 'rpc':
         return this.rpc(c, m.id, m.store, m.action, m.args)
+      case 'pose': {
+        const p = this.player(c)
+        const pose = cleanPose(m.pose)
+        if (!p?.started || !pose) return
+        p.pose = pose
+        this.posesDirty = true
+        return
+      }
       case 'draft': {
         const p = this.player(c)
         const seat = p && seatOf(p)
@@ -174,7 +189,7 @@ export class Hub {
     if (g.players.size >= MAX_PLAYERS) return this.send(c, { t: 'error', message: 'La partie est complète.' })
     if ([...g.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase()))
       return this.send(c, { t: 'error', message: 'Ce prénom est déjà pris : ajoute l’initiale de ton nom.' })
-    const p: Player = { id: token().slice(0, 8), name, token: token(), team: null, role: null, started: false }
+    const p: Player = { id: token().slice(0, 8), name, token: token(), team: null, role: null, started: false, pose: null }
     g.players.set(p.id, p)
     c.playerId = p.id
     this.send(c, { t: 'joined', token: p.token, me: this.myLobby(p) })
@@ -276,6 +291,22 @@ export class Hub {
     if (Date.now() - this.lastStats > 2000) this.pushLobby()
   }
 
+  /** Positions des autres joueurs (10 fois par seconde quand ça bouge, sinon toutes les 2 s). */
+  private sendAvatars() {
+    const g = this.game
+    if (!g || g.status !== 'en-cours') return
+    if (!this.posesDirty && Date.now() - this.lastAvatars < 2000) return
+    this.posesDirty = false
+    this.lastAvatars = Date.now()
+    const all: AvatarView[] = []
+    for (const p of g.players.values())
+      if (p.started && p.role && p.pose && this.connsOf(p).length) all.push({ id: p.id, name: p.name, role: p.role, ...p.pose })
+    for (const c of this.conns) {
+      const me = this.player(c)
+      if (me?.started) this.send(c, { t: 'avatars', list: all.filter((a) => a.id !== me.id) })
+    }
+  }
+
   // ── Vues ────────────────────────────────────────────────────────────────────────────────
 
   private myLobby(p: Player): MyLobby {
@@ -321,6 +352,19 @@ export class Hub {
   private broadcastPlayers(m: ServerMsg) {
     for (const c of this.conns) if (this.player(c)?.started) this.send(c, m)
   }
+}
+
+const num = (v: unknown, lim: number) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= lim ? v : null)
+
+/** Position envoyée par un client : nombres finis et bornés, sinon ignorée. */
+function cleanPose(p: Pose | undefined): Pose | null {
+  if (!p || typeof p !== 'object') return null
+  const x = num(p.x, 500)
+  const z = num(p.z, 500)
+  const yaw = num(p.yaw, 1e6)
+  const seat = p.seat === null ? null : num(p.seat, 10_000)
+  if (x === null || z === null || yaw === null || (p.seat !== null && (seat === null || !Number.isInteger(seat)))) return null
+  return { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, yaw: Math.round(yaw * 100) / 100, seat }
 }
 
 function seatOf(p: Player): Seat | null {

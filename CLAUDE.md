@@ -374,8 +374,11 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   serveur doit faire (revenus, CI, fermeture des anomalies). Pages Confluence nettoyées par DOMPurify.
 - **À ajouter un store partagé** : l'ajouter à `SHARED`, faire passer ses points et notifications par
   `effects`, garder ses automatismes sous `!isReplica()`, et `await` ses actions dans l'interface.
-- **Pas encore partagé** : GLPI et parc, daily (la salle virtuelle reste scriptée chez chacun), positions des
-  avatars en 3D, interventions physiques. Répartition pure `logic/lobby.ts`.
+- **Avatars** : chaque client envoie sa position (`pose` : x, z, cap, index de la place assise) au plus 10 fois/s
+  quand il bouge ; le serveur relaie la liste des autres (`avatars`, 10 Hz si ça bouge, sinon toutes les 2 s).
+  `game/remotePlayers.ts` les affiche (couleur du rôle, prénom au-dessus de la tête, marche lissée, assis) et
+  marque leur place occupée.
+- **Pas encore partagé** : GLPI et parc, daily (la salle virtuelle reste scriptée chez chacun), interventions physiques. Répartition pure `logic/lobby.ts`.
 
 ## Incidents réseau en production (décision du 04/12/2026)
 
