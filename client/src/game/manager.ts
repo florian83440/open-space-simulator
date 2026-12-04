@@ -3,19 +3,15 @@ import { findPath, type P2 } from '@/logic/nav'
 import { WALK_SPEED } from '@/logic/npcs'
 import { createCharacter, poseWalk, type Character } from './player/avatar'
 import type { Builder } from './world/builder'
-import { NAV, TEAM_BOARDS } from './world/layout'
-import type { TeamId } from '@/data/teams'
+import { NAV, ONBOARDING_MANAGER } from './world/layout'
 
 const STRIDE = 1.3
 const TURN = 6
 
-/** Où se tient Claire : à l'accueil. */
+/** Où se tient Claire une fois l'intégration finie : à l'accueil. */
 export const MANAGER_SPOTS = {
   hall: [16.3, 1.5] as P2,
 } as const
-
-/** Pendant la visite : à côté de l'écran mural de l'équipe du joueur. */
-export const screenSpot = (team: TeamId): P2 => [TEAM_BOARDS[team].screen.x - 1.3, 4.6]
 
 function turnToward(a: number, target: number, k: number) {
   let d = target - a
@@ -25,19 +21,20 @@ function turnToward(a: number, target: number, k: number) {
 }
 
 /**
- * Claire Martin (directrice des projets), PNJ scripté de l'accueil : debout, elle se tourne vers
- * le joueur quand il est proche et marche le long des allées vers les endroits de la visite.
+ * Claire Martin (directrice des projets), PNJ scripté : elle reçoit le joueur dans la salle
+ * d'intégration, puis se tient à l'accueil. Debout, elle se tourne vers le joueur quand il est
+ * proche et sait marcher le long des allées.
  */
 export class ManagerNpc {
   readonly c: Character
-  pos: [number, number] = [MANAGER_SPOTS.hall[0], MANAGER_SPOTS.hall[1]]
-  yaw = Math.PI / 2
+  pos: [number, number] = [ONBOARDING_MANAGER.x, ONBOARDING_MANAGER.z]
+  yaw: number = ONBOARDING_MANAGER.yaw
   private path: P2[] = []
   private phase = 0
   private walkAmt = 0
 
   constructor(b: Builder) {
-    this.c = createCharacter(b, { shirt: MANAGER.shirt, pants: '#2b2f36', skin: '#c99a7a', hair: '#3b2a20' })
+    this.c = createCharacter(b, { shirt: '#e9ecef', pants: '#2b2f36', skin: '#c99a7a', hair: '#3b2a20', outfit: 'veste', jacket: MANAGER.shirt, hairStyle: 'chignon', shoes: '#1f2023', eyes: '#4b3a2a' })
     for (const m of this.c.shirt) {
       m.isPickable = true
       m.metadata = { ...(m.metadata ?? {}), colleague: MANAGER.id }
@@ -47,6 +44,14 @@ export class ManagerNpc {
 
   get walking() {
     return this.path.length > 0
+  }
+
+  /** La place directement (changement de salle). */
+  placeAt(at: P2, yaw: number) {
+    this.path = []
+    this.pos = [at[0], at[1]]
+    this.yaw = yaw
+    this.place()
   }
 
   walkTo(to: P2) {

@@ -6,10 +6,12 @@ import { isComplete } from '@/logic/tasks'
 import { useGameStore } from '@/stores/game'
 import { useProjectStore } from '@/stores/project'
 import { useTasksStore } from '@/stores/tasks'
+import { useWelcomeStore } from '@/stores/welcome'
 
 const game = useGameStore()
 const tasks = useTasksStore()
 const project = useProjectStore()
+const welcome = useWelcomeStore()
 const open = ref(false)
 
 const SHORTCUTS = [
@@ -41,6 +43,7 @@ const guide = computed(() => {
     task: t ? { kind: t.kind, tuto: !!t.tuto, multi: t.kind === 'choisir' && t.answers.length > 1 } : null,
     complete: !!t && !!p.answer && isComplete(t, p.answer),
     validated: !!p.result,
+    onboarding: !welcome.active ? null : welcome.state.step === 'depart' ? 'depart' : welcome.deskOpen ? 'poste' : 'ecoute',
     todo: (() => {
       const next = project.todoFor(game.roleId)[0]
       return next ? { text: next.text, app: next.app, appName: getPcApp(next.app)?.nom ?? next.app } : null

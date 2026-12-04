@@ -4,6 +4,7 @@ import { roomStatus } from '@/logic/rooms'
 import { useCalendarStore } from '@/stores/calendar'
 import { useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
+import { useAdStore } from '@/stores/ad'
 import { useNetworkStore } from '@/stores/network'
 import { useFieldworkStore } from '@/stores/fieldwork'
 import { linkStatus } from '@/logic/network/switch'
@@ -26,7 +27,7 @@ import { NpcCrowd } from './npcs'
 import { RemotePlayers } from './remotePlayers'
 import { net, peers, sendPose } from '@/net/client'
 import type { Pose } from '@/net/protocol'
-import { ManagerNpc, MANAGER_SPOTS, screenSpot } from './manager'
+import { ManagerNpc, MANAGER_SPOTS } from './manager'
 import { useWelcomeStore } from '@/stores/welcome'
 import { MANAGER_LINES } from '@/logic/welcome'
 import { FirstPersonCamera } from './player/camera'
@@ -35,7 +36,8 @@ import { LaptopProp } from './player/laptop'
 import { Builder } from './world/builder'
 import { buildWorld } from './world'
 import { drawClock } from './world/decor'
-import { SPAWN } from './world/layout'
+import { inRect, ONBOARDING, ONBOARDING_SPAWN, SPAWN } from './world/layout'
+import { drawOnboardingBoard } from './world/onboarding'
 import { drawBooking } from './world/meetingRooms'
 import { drawKanban, drawWallScreen } from './world/wallboard'
 import { screenGather } from './world/layout'
@@ -72,16 +74,18 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   // PNJ : assis à leur poste, ils se lèvent de temps en temps (café, imprimante, collègue…)
   const crowd = new NpcCrowd(b, seats)
   const laptop = new LaptopProp(b)
-  // Claire, la directrice des projets, accueille le joueur dans le hall.
+  // Claire, la directrice des projets, reçoit le joueur dans la salle d'intégration.
   const manager = new ManagerNpc(b)
   const welcome = useWelcomeStore()
   let managerTalks = 0
   setupShadows(scene, world.sun)
 
   const isUiOpen = () => store.uiOpen
-  const player = new PlayerController(scene, SPAWN.x, SPAWN.z)
+  // Premier jour : chacun commence seul dans la salle d'intégration, puis rejoint l'open space.
+  const start = welcome.active ? ONBOARDING_SPAWN : SPAWN
+  const player = new PlayerController(scene, start.x, start.z)
   const camera = new FirstPersonCamera(scene, canvas, isUiOpen, (locked) => (store.pointerLocked = locked))
-  camera.lookAt(SPAWN.yaw, 0.05)
+  camera.lookAt(start.yaw, 0.05)
 
   const sit = (s: Seat) => {
     player.sitAt(s)
@@ -93,12 +97,38 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   }
   const standUp = () => {
     if (!player.seated) return
+    const s = player.seat
     player.standUp()
     laptop.place(null)
+    if (s === world.onboarding.seat) welcome.leave()
     camera.pitch = STAND_PITCH
     store.seat = null
   }
+  /**
+   * Fin de l'intégration : on quitte la salle et on s'installe à une place libre de son espace
+   * (choisie d'après le rôle, pour que deux joueurs n'arrivent pas sur la même), poste ouvert.
+   * Claire retourne à l'accueil ; la salle n'est plus dessinée.
+   */
+  const joinOpenSpace = () => {
+    if (!inRect(ONBOARDING, player.position.x, player.position.z)) return
+    if (store.pcOpen) store.closePC()
+    standUp()
+    world.onboarding.setEnabled(false)
+    manager.placeAt(MANAGER_SPOTS.hall, Math.PI / 2)
+    const free = seats.filter((s) => s.kind === 'desk' && s.zone === store.zoneId && !s.occupied)
+    const desk = free.length ? free[[...store.roleId].reduce((h, c) => h + c.charCodeAt(0), 0) % free.length]! : null
+    if (!desk) {
+      player.teleport(SPAWN.x, SPAWN.z)
+      camera.lookAt(SPAWN.yaw, 0.05)
+      store.toast('Toutes les places de ton espace sont prises : trouve-toi une place libre.', 'info')
+      return
+    }
+    sit(desk)
+    store.toast(`Te voilà à ta place : ${desk.place}`, 'info')
+  }
   const network = useNetworkStore()
+  // Missions d'annuaire : le ticket arrive dans GLPI dès qu'on prend le rôle Admin ou Support.
+  useAdStore()
   const colleagues = useColleaguesStore()
   const fieldwork = useFieldworkStore()
   const interactions = new Interactions(scene, seats, sit, () => store.hasServerAccess, (d) => network.open(d), (id) => {
@@ -181,8 +211,8 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     },
     onInteract: () => {
       if (player.seated) standUp()
-      // Pendant l'accueil, G fait avancer le dialogue (à l'étape « poste », il sert aussi à s'asseoir).
-      else if (welcome.active && !welcome.waiting && (welcome.state.step !== 'poste' || !interactions.hasTarget)) welcome.next()
+      // Pendant l'intégration, G fait avancer le dialogue (quand Claire attend, il sert à s'asseoir).
+      else if (welcome.active && !welcome.waiting) welcome.next()
       else interactions.trigger()
     },
     onChat: () => store.openChat(),
@@ -235,7 +265,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   const atDesk = () => store.pcOpen && store.device === 'pc' && player.seat?.kind === 'desk' && !store.dailyOpen
   const updateVisits = (dt: number) => {
     if (visitor === null) {
-      if (!atDesk() || colleagues.visit) return
+      if (!atDesk() || colleagues.visit || welcome.active) return
       visitIn -= dt
       if (visitIn > 0) return
       const s = player.seat!
@@ -316,11 +346,12 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
       if (n > prev) lastDelivery = performance.now()
     }),
     visitEnd,
-    // Visite d'accueil : Claire emmène le joueur à l'écran mural, puis retourne à l'accueil.
-    watch(() => welcome.state.step, (step) => {
-      if (step === 'suivre') manager.walkTo(screenSpot(store.zoneId === 'transverse' ? 'a' : store.teamId))
-      else if (step === 'fini' && manager.dist(...MANAGER_SPOTS.hall) > 0.5) manager.walkTo(MANAGER_SPOTS.hall)
+    // Intégration finie (ou passée) : on rejoint sa place dans l'open space.
+    watch(() => welcome.active, (active) => {
+      if (!active) joinOpenSpace()
     }),
+    // Tableau de la salle d'intégration : la chaîne d'un lot, le rôle et l'équipe du joueur en avant.
+    watch(() => [store.roleId, store.zoneId] as const, ([role, zone]) => world.onboarding.board.redraw(drawOnboardingBoard(role, zone)), { immediate: true }),
     watch(ambienceMix, (m) => ambience?.setMix(m)),
   ]
   // Le hook UI peut aussi demander au joueur de se lever (bouton du HUD).
@@ -366,11 +397,11 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     crowd.update(dt, time)
     if (net.online) {
       syncPose(dt)
-      remotes.update(dt, time, peers.list)
+      // Chacun a « sa » salle d'intégration : on n'y voit pas les autres joueurs.
+      remotes.update(dt, time, peers.list.filter((a) => !inRect(ONBOARDING, a.x, a.z)))
     }
     updateVisits(dt)
     manager.update(dt, player.position)
-    if (welcome.state.step === 'suivre' && !manager.walking && manager.dist(player.position.x, player.position.z) < 3.5) welcome.arrive()
     ambience?.update()
     // Bandeau d'alerte de l'écran mural : clignote tant qu'un incident de production est ouvert.
     if (TEAM_IDS.some((t) => screens.value[t].alert === 'incident')) {

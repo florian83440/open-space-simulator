@@ -25,6 +25,7 @@ export function mixFor(zone: string, focus: boolean): AmbienceMix {
   let m: AmbienceMix
   if (zone === 'Salle serveurs') m = { murmur: 0, room: 0.2, servers: 1, typing: 0, phones: 0 }
   else if (zone.startsWith('Salle de réunion')) m = { murmur: 0.25, room: 0.5, servers: 0, typing: 0.1, phones: 0.1 }
+  else if (zone === 'Salle d’intégration') m = { murmur: 0, room: 0.35, servers: 0, typing: 0, phones: 0 }
   else if (zone === 'Cabine téléphonique') m = { murmur: 0.1, room: 0.3, servers: 0, typing: 0, phones: 0 }
   else if (zone === 'Cafétéria' || zone === 'Espace détente') m = { murmur: 1, room: 0.8, servers: 0, typing: 0.2, phones: 0.4 }
   else if (zone === 'Accueil') m = { murmur: 0.5, room: 0.8, servers: 0, typing: 0.2, phones: 0.5 }

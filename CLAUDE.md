@@ -83,9 +83,9 @@ par `game.openApp`) — un PO n'a pas le code :
 | Dev | + VS Code, Pipelines |
 | QA | + Tests |
 | DevOps | Mon poste, Outlook, Pipelines, VS Code, Supervision, Jira, Confluence |
-| Admin | Mon poste, Outlook, GLPI, Supervision, Confluence |
+| Admin | Mon poste, Outlook, GLPI, Active Directory, Supervision, Confluence |
 | Cyber | Mon poste, Outlook, SIEM, GLPI, Supervision |
-| Support | Mon poste, Outlook, GLPI, Supervision, Confluence |
+| Support | Mon poste, Outlook, GLPI, Active Directory, Supervision, Confluence |
 
 Tous les rôles ont aussi le **Guide du métier** (`ui/pc/apps/guide/Guide.vue`, contenu `data/guides.ts`) : le
 métier, les étapes du projet, l'usage de chaque outil du rôle, avec qui travailler, les pièges et un glossaire.
@@ -142,6 +142,9 @@ Le travail réel de chaque rôle passe par ces outils (voir « Projet d'équipe 
   2 debout à la fois ; ils vont de temps en temps au café, à la fontaine, à l'imprimante, au kanban, à la
   fenêtre ou voir un collègue, en suivant les allées (`NAV`, `NPC_SPOTS` dans `layout.ts`, chemins
   `logic/nav.ts`), puis reviennent à leur poste. Les PNJ en réunion restent assis.
+- **Personnages** (`game/player/avatar.ts`, PNJ, managers et autres joueurs) : visage (yeux, sourcils, nez, bouche,
+  oreilles), coiffures (court, rasé, long, chignon, bouclé), barbe et lunettes, tenues t-shirt / chemise / pull /
+  veste tirées à graine ; la couleur du rôle reste celle du haut. Pièces fusionnées par articulation et matériau.
 
 ## Inventaire du prototype → où regarder dans `oss-v1.html`
 
@@ -306,9 +309,16 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   `ui/colleagues/VisitDialog.vue`) : quand le joueur travaille à son poste fixe, un collègue vient de temps en
   temps (à graine) avec une question du métier du joueur. **Impossible à passer** (Échap sans effet), une
   seule réponse, +5 points (XP du rôle) si juste, **la bonne réponse n'est jamais affichée**.
-- **Accueil** (`logic/welcome.ts`, `stores/welcome.ts`, `game/manager.ts`, `ui/colleagues/WelcomeDialog.vue`) :
-  Claire Martin (directrice des projets) accueille le joueur dans le hall, l'emmène à l'écran mural et au
-  kanban, puis l'envoie s'installer (G pour avancer, « Passer l'accueil »). Ensuite elle reste à l'accueil.
+- **Intégration** (décision du 04/12/2026 ; `logic/welcome.ts`, `stores/welcome.ts`, `game/manager.ts`,
+  `game/world/onboarding.ts`, `ui/colleagues/WelcomeDialog.vue`) : chaque joueur commence **seul** dans la
+  **salle d'intégration** (`ONBOARDING` dans `layout.ts`, salle aveugle hors de l'étage ; en ligne, les autres
+  joueurs qui s'y trouvent ne sont pas affichés). Claire Martin (directrice des projets) y explique le rôle
+  (métier du guide) et l'organisation du projet (tableau « comment avance un lot » : chaîne client → BA → PO →
+  Dev/DBA → QA → DevOps → client, rôles en appui, équipes ; rôle et équipe du joueur en ambre). Puis le joueur
+  s'installe à l'**unique poste** de la salle (pas avant la fin des explications), découvre « Mon poste » et le
+  guide (bandeau de Claire au-dessus du bureau), referme le poste, et « Rejoindre l'open space » le
+  **téléporte assis à une place libre de son espace** (poste ouvert). « Passer l'intégration » fait de même. La
+  salle est ensuite désactivée (meshes `keep`, sans ombre) et Claire reste à l'accueil. F1 suit ces étapes.
 - **Plus tard** : interactions avec le client (appels) et attaques (hacker).
 
 ## Technicien support, demandes et parc (décision du 03/12/2026)
@@ -335,6 +345,26 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   fiches du parc** et on écrit le suivi, puis on résout ou on escalade. **La réalité physique est distincte
   de la fiche GLPI** : c'est au technicien de tenir la doc à jour. Clôture unique → « n / m points de
   contrôle » (ordre de la procédure, bon matériel, fiches à jour, test utilisateur, suivi, escalade).
+
+## Annuaire Active Directory (décision du 04/12/2026)
+
+- **Logique pure** `logic/ad.ts` : domaine `techcorp.local`, UO, comptes (verrouillé, désactivé, « doit changer le
+  mot de passe », expiration), groupes (étendues globale / domaine local / universelle, règles d'imbrication), partages
+  de SRV-FICHIERS et leurs droits. Les opérations renvoient l'erreur de la vraie console (stratégie de mot de passe,
+  imbrication, délégation), jamais une correction. Accès effectif calculé (`effectiveAccess`). Annuaire de départ
+  `data/ad.ts` (mêmes personnes que l'open space, méthode **AGDLP** : GG- → DL- → partages).
+- **Délégation** : l'Admin (N3) a tout ; le support (N1-N2) gère les comptes existants (déverrouiller, mot de passe,
+  activer, propriétés) et l'appartenance aux groupes de l'UO Groupes. Pas de création, de déplacement, d'Admins du
+  domaine ni de partages.
+- **Missions** `data/interventions/ad.ts` (Admin 2 tuto + 5, Support 2 tuto + 3) : arrivée, départ, mutation,
+  stagiaire (expiration), télétravail, partage AGDLP, audit des privilèges ; compte verrouillé, mot de passe oublié,
+  retour de congé, accès en lecture, « mettez-moi admin ». Ticket GLPI assigné au joueur, une mission à la fois
+  (`stores/ad.ts`, tutos puis difficulté croissante), clôture **unique** → « n / m points de contrôle » (contrôles
+  sémantiques : plusieurs solutions passent ; `untouched` pénalise tout changement hors demande), points du rôle.
+- **Console** `ui/pc/apps/ad/` (appli `ad` « Active Directory », réseau requis) : arborescence des UO, liste, propriétés
+  (Général / Compte / Membre de), partages avec autorisations et accès effectif, journal des opérations, bandeau de
+  la mission. `logic/ad.test.ts` vérifie chaque mission (rien faire < 100 %, solution de référence = 100 %).
+- Local au joueur (pas encore partagé en ligne).
 
 ## Deux équipes, managers et DBA (décision du 03/12/2026)
 

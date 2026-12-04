@@ -21,6 +21,8 @@ export interface GuideInput {
   task: { kind: TaskKind; tuto: boolean; multi?: boolean } | null
   complete: boolean
   validated: boolean
+  /** Intégration du premier jour en cours (salle d'intégration, avec Claire) : où en est le joueur. */
+  onboarding?: 'ecoute' | 'poste' | 'depart' | null
   /** Prochain travail du rôle sur le projet (null : rien en attente). */
   todo?: { text: string; app: string; appName: string } | null
 }
@@ -73,6 +75,13 @@ export const ROLE_TIP: Record<RoleId, string> = {
   cyber: 'Les alertes de sécurité arrivent dans le SIEM ; les incidents se suivent dans GLPI.',
 }
 
+/** Intégration du premier jour : objectif et action selon l'étape. */
+const ONBOARDING_HELP = {
+  ecoute: ['Écoute Claire, la directrice des projets', 'Elle t’explique ton rôle et l’organisation du projet : appuie sur G (ou « Suivant ») pour la suite. Le tableau derrière elle montre la chaîne d’un lot et ta place dedans.'],
+  poste: ['Installe-toi au poste de la salle', 'Vise la chaise du bureau avec le réticule (ZQSD pour marcher, souris pour regarder) et appuie sur G.'],
+  depart: ['Rejoins l’open space', 'Écoute Claire jusqu’au bout, puis clique sur « Rejoindre l’open space » : tu seras installé à ta place, dans l’espace de ton équipe.'],
+} as const
+
 export function guideFor(s: GuideInput): Guide {
   const inWork = s.pcOpen && s.pcApp === 'work'
   const tutoFinished = s.tutoTotal > 0 && s.tutoDone >= s.tutoTotal
@@ -93,7 +102,11 @@ export function guideFor(s: GuideInput): Guide {
 
   let objectif: string
   let action: string
-  if (!s.pcOpen) {
+  if (s.onboarding && !s.pcOpen) {
+    const ob = ONBOARDING_HELP[s.onboarding]
+    objectif = ob[0]
+    action = ob[1]
+  } else if (!s.pcOpen) {
     objectif = s.seatedAt ? 'Ouvre ton portable' : 'Installe-toi à un poste'
     action = s.seatedAt
       ? `Tu es assis (${s.seatedAt}) : appuie sur 1 pour ouvrir ton portable, T pour ton téléphone, G pour te lever.`
