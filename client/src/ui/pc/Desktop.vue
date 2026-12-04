@@ -17,6 +17,9 @@ import Tests from './apps/tests/Tests.vue'
 import Pipelines from './apps/pipelines/Pipelines.vue'
 import Guide from './apps/guide/Guide.vue'
 import SqlClient from './apps/sql/SqlClient.vue'
+import CmdApp from './apps/cmd/CmdApp.vue'
+import NoNetwork from './NoNetwork.vue'
+import { useIncidentStore } from '@/stores/incident'
 
 const APP_COMPONENTS: Record<PcAppId, Component> = {
   work: WorkApp,
@@ -31,9 +34,15 @@ const APP_COMPONENTS: Record<PcAppId, Component> = {
   siem: Siem,
   guide: Guide,
   sql: SqlClient,
+  cmd: CmdApp,
 }
 
+/** Applis qui passent par le réseau : elles ne s'ouvrent pas sur un poste sans réseau. */
+const NETWORK_APPS: readonly PcAppId[] = ['outlook', 'jira', 'confluence', 'pipelines', 'tests', 'sql', 'glpi', 'supervision', 'siem']
+
 const game = useGameStore()
+const incident = useIncidentStore()
+const blocked = computed(() => !!app.value && incident.offline && NETWORK_APPS.includes(app.value.id))
 const app = computed(() => getPcApp(game.pcApp))
 /** Seuls les outils du métier du joueur sont installés sur son poste. */
 const apps = computed(() => appsForRole(game.roleId))
@@ -60,10 +69,11 @@ const laptop = computed(() => game.device === 'laptop')
             </div>
           </div>
           <Window v-if="app" :title="app.nom" :icon="app.icon" @close="game.openApp(null)" @minimize="game.openApp(null)">
-            <component :is="APP_COMPONENTS[app.id]" />
+            <NoNetwork v-if="blocked" :app="app.nom" />
+            <component :is="APP_COMPONENTS[app.id]" v-else />
           </Window>
         </div>
-        <Taskbar :app="app" @home="game.openApp(null)" />
+        <Taskbar :app="app" :offline="incident.offline" @home="game.openApp(null)" />
       </div>
     </div>
   </div>

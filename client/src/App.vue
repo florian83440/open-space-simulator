@@ -10,6 +10,7 @@ import GameCanvas from '@/ui/GameCanvas.vue'
 import Hud from '@/ui/Hud.vue'
 import DailyRoom from '@/ui/daily/DailyRoom.vue'
 import EquipmentView from '@/ui/equipment/EquipmentView.vue'
+import DeskDiag from '@/ui/incident/DeskDiag.vue'
 import FieldView from '@/ui/fieldwork/FieldView.vue'
 import ColleagueBubble from '@/ui/colleagues/ColleagueBubble.vue'
 import VisitDialog from '@/ui/colleagues/VisitDialog.vue'
@@ -33,6 +34,7 @@ startSoundReactions()
   <GameCanvas />
   <Hud />
   <EquipmentView />
+  <DeskDiag />
   <FieldView />
   <DailyRoom />
   <ColleagueBubble />

@@ -45,7 +45,7 @@ export const useGameStore = defineStore('game', () => {
   const prompt = ref({ label: '', can: false })
 
   /** Place où le joueur est assis (null debout). */
-  const seat = ref<{ kind: SeatKindName; place: string } | null>(null)
+  const seat = ref<{ kind: SeatKindName; place: string; /** Îlot du poste fixe (réseau de l'open space). */ island?: number } | null>(null)
   const device = ref<Device>('pc')
   const phoneOpen = ref(false)
   /** Sac (inventaire complet) ouvert. */
@@ -64,8 +64,10 @@ export const useGameStore = defineStore('game', () => {
   const equipment = ref<'switch' | 'firewall' | null>(null)
   /** Intervention du support ouverte : au poste d'un utilisateur ou au stock informatique. */
   const fieldPanel = ref<'desk' | 'stock' | null>(null)
+  /** Le support dépanne le réseau d'un poste (îlot visé) lors d'un incident réseau. */
+  const deskDiag = ref<number | null>(null)
   /** Une UI capte les entrées : pas de déplacement, pas de raccourcis, pas de pointer lock. */
-  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value || inventoryOpen.value || dailyOpen.value || !!equipment.value || !!fieldPanel.value)
+  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value || inventoryOpen.value || dailyOpen.value || !!equipment.value || !!fieldPanel.value || deskDiag.value !== null)
 
   function selectRole(id: RoleId) {
     roleId.value = id
@@ -121,7 +123,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    loaded, roleId, role, teamId, zoneId, team, concernsMe, selectTeam, me, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen, dailyOpen, equipment, fieldPanel,
+    loaded, roleId, role, teamId, zoneId, team, concernsMe, selectTeam, me, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen, dailyOpen, equipment, fieldPanel, deskDiag,
     seat, device, phoneOpen, inventoryOpen, toasts, hasServerAccess,
     selectRole, addPoints, setPrompt, openPC, openLaptop, closePC, openApp, openChat, closeChat, openPhone, closePhone, toggleInventory, toast,
   }

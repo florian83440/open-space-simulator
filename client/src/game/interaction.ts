@@ -4,6 +4,7 @@ import type { Seat } from './world/seats'
 import { useFieldworkStore } from '@/stores/fieldwork'
 import { useGameStore } from '@/stores/game'
 import { ZONES } from '@/data/teams'
+import { useIncidentStore } from '@/stores/incident'
 
 export interface PromptState {
   label: string
@@ -37,6 +38,8 @@ export class Interactions {
   private equipment: Equipment | null = null
   private colleague: string | null = null
   private stock = false
+  /** Îlot du poste visé que le support peut dépanner (incident réseau). */
+  private diag: number | null = null
 
   constructor(
     private readonly scene: Scene,
@@ -55,6 +58,7 @@ export class Interactions {
     this.equipment = null
     this.colleague = null
     this.stock = false
+    this.diag = null
     if (blocked) return { label: '', can: false }
     const ray = camera.getForwardRay(REACH)
     // Un collègue passe avant la place où il est assis (dont le volume l'englobe).
@@ -88,6 +92,11 @@ export class Interactions {
     const seat = meta?.seatIndex === undefined ? null : (this.seats[meta.seatIndex] ?? null)
     this.current = seat
     if (!seat) return { label: '', can: false }
+    // Incident réseau : le support teste n'importe quel poste fixe, occupé ou d'une autre équipe.
+    if (seat.kind === 'desk' && seat.island !== undefined && useGameStore().roleId === 'support' && useIncidentStore().current && (seat.occupied || !this.mayUse(seat))) {
+      this.diag = seat.island
+      return { label: 'Dépanner le réseau de ce poste', can: true }
+    }
     if (seat.occupied) return { label: seat.kind === 'desk' ? 'Poste occupé' : 'Place occupée', can: false }
     if (!this.mayUse(seat)) return { label: `Poste de l’espace ${ZONES[seat.zone!].nom} — installe-toi dans ton espace`, can: false }
     return { label: SIT_LABEL[seat.kind], can: true }
@@ -100,13 +109,14 @@ export class Interactions {
 
   /** Le réticule vise quelque chose avec quoi interagir. */
   get hasTarget() {
-    return !!(this.current || this.equipment || this.colleague || this.stock)
+    return !!(this.current || this.equipment || this.colleague || this.stock || this.diag !== null)
   }
 
   trigger() {
     if (this.stock) return useFieldworkStore().openStock()
     if (this.equipment) return this.onEquipment(this.equipment)
     if (this.colleague) return this.onTalk(this.colleague)
+    if (this.diag !== null) return void (useGameStore().deskDiag = this.diag)
     const s = this.current
     if (s && !s.occupied && this.mayUse(s)) this.onSit(s)
   }

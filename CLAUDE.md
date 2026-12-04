@@ -376,3 +376,27 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   `effects`, garder ses automatismes sous `!isReplica()`, et `await` ses actions dans l'interface.
 - **Pas encore partagé** : GLPI et parc, daily (la salle virtuelle reste scriptée chez chacun), positions des
   avatars en 3D, interventions physiques. Répartition pure `logic/lobby.ts`.
+
+## Incidents réseau en production (décision du 04/12/2026)
+
+- **Réseau réel de l'open space** (`logic/network/floor.ts`, pur) : switch de production **SW-OPEN-01**
+  (distinct du switch d'atelier SW-ETAGE-01 des bons d'intervention). Gi0/1..6 = un îlot chacun (switch
+  d'îlot non administrable), Gi0/23 trunk de la borne Wi-Fi, Gi0/24 uplink trunk vers FW-01 (DHCP).
+  VLAN 21 Courrier Sud, 22 Vol de Nuit, 23 Aéropostale, 10 serveurs. Ce que vit un poste (`islandStatus`,
+  `wifiStatus`) **découle de la vraie config** : `ok`, `cable` (pas de lien), `apipa` (169.254), `wrongnet`.
+- **Pannes** (`logic/network/pannes.ts`, 6 scénarios à l'îlot ou à la zone : port shutdown, mauvais VLAN, port
+  en trunk, brassage, VLAN retiré de l'uplink, VLAN supprimé). Déclenchées par l'**enseignant** (tableau de
+  bord : scénario ou hasard, rétablir) ou **automatiquement** (option, une par jour, heure à graine). Jamais de LLM.
+- **Effet** : sur un poste sans réseau, les applis réseau (Outlook, Jira, Confluence, Pipelines, Tests, SQL,
+  GLPI, Supervision, SIEM) affichent « Aucun accès réseau » (`ui/pc/NoNetwork.vue`) ; commit VS Code et
+  publications BA/PO refusés (`incident.requireNetwork()`). VS Code, invite de commandes et guide restent.
+- **Support (N1-2)** : ticket GLPI partagé (`ui/incident/IncidentTicket.vue`, bandeau dans GLPI) qui décrit
+  les symptômes, jamais la portée. Il vise un poste touché → **G « Dépanner le réseau de ce poste »**
+  (`ui/incident/DeskDiag.vue` : constat physique + invite de commandes `logic/network/cmd.ts` : ipconfig,
+  ping, nslookup), puis **escalade une seule fois** avec un diagnostic parmi plusieurs → points (portée + test sur place).
+- **Admin (N3)** : en salle serveurs, le switch a deux onglets (Atelier / **Production**,
+  `ui/equipment/switchTarget.ts`) ; console et brassage de SW-OPEN-01 passent par le store partagé
+  `stores/incident.ts`. Clôture unique → « n / 4 points de contrôle » (rétabli, config enregistrée, rien
+  d'autre modifié, délai) via `effects.rolePoints`. Appli **Invite de commandes** (`cmd`) sur tous les postes.
+- En ligne : store `incident` partagé (actions réservées au rôle, `INCIDENT_ROLES` dans `net/world.ts`),
+  message `prof:incident`, suivi dans `GameStats`. En solo : bouton « Réseau (test) » du sélecteur de rôle.

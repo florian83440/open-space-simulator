@@ -147,6 +147,14 @@ export class Hub {
       case 'prof:end':
         this.endGame()
         return this.pushLobby()
+      case 'prof:incident': {
+        const world = this.game?.world
+        if (!world) return this.send(c, { t: 'error', message: 'La partie n’est pas lancée.' })
+        if (!['trigger', 'resolve', 'auto'].includes(m.action)) return
+        world.system(m.action, typeof m.panne === 'string' ? m.panne : null, !!m.auto)
+        this.tick()
+        return this.pushLobby()
+      }
     }
   }
 
@@ -208,6 +216,7 @@ export class Hub {
     g.world = new World(nodePhp, {
       points: (team, pts) => this.broadcastPlayers({ t: 'effect', kind: 'points', team, pts }),
       notify: (team, roles, text, icon) => this.broadcastPlayers({ t: 'effect', kind: 'notify', team, roles: roles ? [...roles] : null, text, icon }),
+      rolePoints: (role, pts, text) => this.broadcastPlayers({ t: 'effect', kind: 'rolePoints', role, pts, text }),
     })
     g.status = 'en-cours'
     for (const p of g.players.values()) {

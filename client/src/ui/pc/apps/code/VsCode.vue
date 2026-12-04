@@ -10,6 +10,7 @@ import Editor from './Editor.vue'
 import Terminal from './Terminal.vue'
 import { languageOf } from './highlight'
 import { warmUpPhp } from '@/php/runner'
+import { useIncidentStore } from '@/stores/incident'
 
 const code = useCodeStore()
 const game = useGameStore()
@@ -49,6 +50,8 @@ const hits = computed(() => {
 
 const message = ref('')
 async function commit() {
+  // Le dépôt main est sur le serveur Git : pas de commit sans réseau.
+  if (!useIncidentStore().requireNetwork()) return
   if (await code.commit(message.value, game.me.name, stamp(clock.minutes))) message.value = ''
 }
 

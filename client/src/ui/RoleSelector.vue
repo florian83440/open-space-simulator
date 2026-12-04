@@ -3,8 +3,10 @@ import { ROLES } from '@/data/roles'
 import { isTeamRole, TEAM_IDS, ZONES } from '@/data/teams'
 import { net } from '@/net/client'
 import { useGameStore } from '@/stores/game'
+import { useIncidentStore } from '@/stores/incident'
 
 const game = useGameStore()
+const incident = useIncidentStore()
 </script>
 
 <template>
@@ -38,6 +40,14 @@ const game = useGameStore()
       >
         <span class="swatch" />{{ ZONES[t].court }}
       </button>
+    </div>
+    <span class="alabel">Réseau (test)</span>
+    <div class="row chips">
+      <button v-if="!incident.current" class="chip" @click="incident.trigger()">Faire tomber une panne</button>
+      <template v-else>
+        <span class="chip on" :title="incident.targetLabel(incident.current.target)">{{ incident.current.id }} en cours</span>
+        <button class="chip" @click="incident.forceResolve()">Rétablir</button>
+      </template>
     </div>
   </div>
 </template>

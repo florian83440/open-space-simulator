@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { formulationOptions, POINTS, RAW_FORMULATION, SENTENCE_KINDS, specComplete, type PublishedSpec } from '@/logic/project'
 import { useGameStore } from '@/stores/game'
+import { useIncidentStore } from '@/stores/incident'
 import { useProjectStore } from '@/stores/project'
 
 const project = useProjectStore()
@@ -24,7 +25,7 @@ const ruleIdx = computed(() => (draft.value ? draft.value.classes.flatMap((c, i)
 const done = ref<{ titre: string; spec: PublishedSpec } | null>(null)
 
 async function publish() {
-  if (!lot.value || !complete.value) return
+  if (!lot.value || !complete.value || !useIncidentStore().requireNetwork()) return
   if (!confirm('Publier la spec dans Confluence ? Une seule publication : l’équipe travaillera à partir de ce texte.')) return
   const titre = lot.value.titre
   const spec = await project.publishSpec(lot.value.id)

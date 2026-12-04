@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { LOTS } from '@/data/project/lots'
 import { ROLES, getRole, type RoleId } from '@/data/roles'
 import { isTeamRole, TEAM_IDS, TEAM_ROLES, ZONES, zoneOf, type TeamId, type ZoneId } from '@/data/teams'
 import { stageInfo, type Stage } from '@/logic/project'
 import { net, prof } from '@/net/client'
 import type { PlayerView } from '@/net/protocol'
+import { PANNES } from '@/logic/network/pannes'
 
 // Espace enseignant : créer la partie (code), répartir les étudiants, lancer, suivre l'avancement.
 
@@ -58,6 +59,16 @@ function end() {
 function kick(p: PlayerView) {
   if (confirm(`Retirer ${p.name} de la partie ?`)) prof.kick(p.id)
 }
+/** Incidents réseau : scénario choisi (vide = au hasard). */
+const panne = ref('')
+function triggerIncident() {
+  if (confirm('Faire tomber une panne réseau maintenant ? Les postes concernés perdront l’accès aux applis réseau.'))
+    prof.incident('trigger', { panne: panne.value || null })
+}
+function resolveIncident() {
+  if (confirm('Rétablir le réseau sans dépannage (aucun point attribué) ?')) prof.incident('resolve')
+}
+
 const stageLabel = (s: string) => stageInfo(s as Stage).label
 </script>
 
@@ -168,6 +179,34 @@ const stageLabel = (s: string) => stageInfo(s as Stage).label
                 </li>
               </ul>
             </div>
+          </div>
+          <h3>Incidents réseau</h3>
+          <div class="incidents">
+            <label class="auto">
+              <input type="checkbox" :checked="lobby.stats.autoIncidents" @change="prof.incident('auto', { auto: ($event.target as HTMLInputElement).checked })" />
+              Pannes automatiques (une par jour au plus, heure tirée entre 10 h 30 et 15 h)
+            </label>
+            <div v-if="lobby.stats.incident" class="inc-now">
+              <b>{{ lobby.stats.incident.id }} en cours depuis {{ lobby.stats.incident.since }}</b>
+              <span>Cause : {{ lobby.stats.incident.cause }} · cible : {{ lobby.stats.incident.cible }}</span>
+              <span class="muted">
+                {{ lobby.stats.incident.escalated ? 'Escaladé par le support' : 'Pas encore escaladé' }} ·
+                {{ lobby.stats.incident.restored ? 'réseau rétabli, en attente de clôture' : 'réseau toujours coupé' }}
+              </span>
+              <button class="danger" @click="resolveIncident">Rétablir sans dépannage</button>
+            </div>
+            <div v-else class="inc-new">
+              <select v-model="panne">
+                <option value="">Scénario au hasard</option>
+                <option v-for="p in PANNES" :key="p.id" :value="p.id">{{ p.titre }}</option>
+              </select>
+              <button class="go" @click="triggerIncident">Déclencher une panne</button>
+            </div>
+            <ul v-if="lobby.stats.incidents.length" class="feed">
+              <li v-for="h in lobby.stats.incidents" :key="h.id">
+                <span class="muted">{{ h.id }}</span> {{ h.cause }} ({{ h.cible }}) — clos par {{ h.closedBy }} : {{ h.detail }}
+              </li>
+            </ul>
           </div>
           <h3>Derniers événements</h3>
           <ul class="feed">
@@ -334,6 +373,28 @@ td select {
 }
 .feed b.neg {
   color: var(--ath-danger);
+}
+.incidents {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.inc-now {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 3px solid #e03131;
+  padding: 6px 10px;
+  align-items: flex-start;
+}
+.inc-new {
+  display: flex;
+  gap: 8px;
+}
+.inc-new select {
+  flex: 1;
+  max-width: 480px;
 }
 .muted {
   color: var(--ath-muted);

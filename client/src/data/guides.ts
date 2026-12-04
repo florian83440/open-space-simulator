@@ -96,6 +96,14 @@ export const TOOL_BASICS: Record<PcAppId, ToolHowTo> = {
     usage: 'La console de sécurité : événements et alertes venant de tout le SI.',
     steps: ['Trie les alertes par gravité.', 'Ouvre un événement pour lire la source, la cible et le détail.'],
   },
+  cmd: {
+    usage: 'L’invite de commandes de Windows : vérifier que le poste a bien du réseau.',
+    steps: [
+      'ipconfig : l’adresse IP du poste, son masque et sa passerelle (ipconfig /all pour le détail).',
+      'ping <adresse ou nom> : tester si une machine répond (la passerelle, un serveur, Internet).',
+      'Tape help pour la liste des commandes.',
+    ],
+  },
   guide: {
     usage: 'Ce guide : ton métier, ta place dans l’équipe et tes outils.',
     steps: ['Choisis une rubrique à gauche.', 'Tu peux aussi lire le guide des autres métiers pour comprendre leur travail.'],

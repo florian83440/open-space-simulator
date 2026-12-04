@@ -4,7 +4,7 @@ import { useClockStore } from '@/stores/clock'
 import { useMailStore } from '@/stores/mail'
 import Icon from '../Icon.vue'
 
-defineProps<{ app: PcApp | undefined }>()
+defineProps<{ app: PcApp | undefined; offline?: boolean }>()
 defineEmits<{ home: [] }>()
 const clock = useClockStore()
 const mail = useMailStore()
@@ -17,12 +17,24 @@ const mail = useMailStore()
     </span>
     <span v-if="app" class="tapp on"><Icon :name="app.icon" />{{ app.nom }}</span>
     <span class="hint">Échap pour quitter le poste</span>
+    <span class="net" :class="{ off: offline }" :title="offline ? 'Aucun accès réseau' : 'Connecté (réseau TechCorp)'"><Icon :name="offline ? 'alert' : 'pulse'" :size="15" />{{ offline ? 'Pas de réseau' : '' }}</span>
     <span v-if="mail.unread" class="mail" :title="`${mail.unread} courriel(s) non lu(s)`"><Icon name="mail" :size="15" />{{ mail.unread }}</span>
     <span class="clock"><b>{{ clock.label }}</b><small>{{ clock.dayLabel }}</small></span>
   </div>
 </template>
 
 <style scoped>
+.net {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.75;
+}
+.net.off {
+  opacity: 1;
+  color: #ff8a80;
+  font-weight: 600;
+}
 .taskbar {
   height: 42px;
   background: rgba(8, 16, 32, 0.9);

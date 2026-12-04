@@ -9,6 +9,8 @@ import ParcView from './ParcView.vue'
 import { useFieldworkStore } from '@/stores/fieldwork'
 import Icon from '../../../Icon.vue'
 import { stamp } from '../common/format'
+import IncidentTicket from '@/ui/incident/IncidentTicket.vue'
+import { useIncidentStore } from '@/stores/incident'
 
 const glpi = useGlpiStore()
 const game = useGameStore()
@@ -26,7 +28,11 @@ function solveField() {
   fieldwork.solve()
 }
 
-type View = 'list' | 'ticket' | 'create' | 'parc'
+const incident = useIncidentStore()
+/** Incident réseau : ticket partagé, visible du support, de l'Admin et de la sécurité. */
+const seesIncident = computed(() => ['support', 'admin', 'cyber'].includes(game.roleId))
+
+type View = 'list' | 'ticket' | 'create' | 'parc' | 'incident'
 const view = ref<View>('list')
 const openId = ref<number | null>(null)
 /** Groupe technique du joueur (support N1/N2, systèmes N3, sécurité) : sa file par défaut. */
@@ -102,6 +108,7 @@ const urgencyColor = (u: string) =>
       <div class="sub">
         <button :class="{ on: view === 'list' || view === 'ticket' }" @click="view = 'list'">Tickets</button>
         <button :class="{ on: view === 'create' }" @click="view = 'create'">Créer un ticket</button>
+        <button v-if="seesIncident" :class="{ on: view === 'incident' }" @click="view = 'incident'">Incidents réseau</button>
       </div>
       <button disabled><Icon name="book" :size="16" />Base de connaissances</button>
       <button disabled><Icon name="settings" :size="16" />Administration</button>
@@ -115,7 +122,17 @@ const urgencyColor = (u: string) =>
       </header>
 
       <!-- Liste -->
-      <section v-if="view === 'list'" class="page">
+      <section v-if="view === 'incident'" class="page">
+        <IncidentTicket />
+      </section>
+
+      <section v-else-if="view === 'list'" class="page">
+        <div v-if="seesIncident && incident.current" class="incbar" @click="view = 'incident'">
+          <Icon name="alert" :size="16" />
+          <b>Incident majeur {{ incident.current.id }}</b> — {{ incident.current.title }}
+          <span class="spacer" />
+          <span>{{ incident.current.diagnosis ? 'Escaladé N3' : 'Nouveau' }} · ouvrir</span>
+        </div>
         <div class="tiles">
           <div class="tile" style="--c: #49bf4d"><b>{{ counts.new }}</b>Nouveaux</div>
           <div class="tile" style="--c: #2f9e44"><b>{{ counts.open }}</b>En cours</div>
@@ -338,6 +355,19 @@ header {
   flex: 1;
   overflow: auto;
   padding: 16px;
+}
+.incbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #c92a2a;
+  color: #fff;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.incbar .spacer {
+  flex: 1;
 }
 .tiles {
   display: flex;

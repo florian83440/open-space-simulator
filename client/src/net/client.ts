@@ -99,6 +99,7 @@ export const prof = {
   start: () => send({ t: 'prof:start' }),
   kick: (playerId: string) => send({ t: 'prof:kick', playerId }),
   end: () => send({ t: 'prof:end' }),
+  incident: (action: 'trigger' | 'resolve' | 'auto', opts: { panne?: string | null; auto?: boolean } = {}) => send({ t: 'prof:incident', action, ...opts }),
   logout() {
     sessionStorage.removeItem(PROF_KEY)
     net.profToken = null
@@ -144,6 +145,7 @@ function onMessage(m: ServerMsg) {
       break
     case 'effect':
       if (m.kind === 'points') localEffects.points(m.team, m.pts)
+      else if (m.kind === 'rolePoints') localEffects.rolePoints(m.role, m.pts, m.text)
       else localEffects.notify(m.team, m.roles, m.text, m.icon)
       break
     case 'rpc:res': {

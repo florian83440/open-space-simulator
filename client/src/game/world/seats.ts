@@ -26,6 +26,8 @@ export interface Seat {
   npc: string | null
   /** Espace auquel appartient le poste (équipe ou pôle transverse) ; absent = libre pour tous. */
   zone?: ZoneId
+  /** Îlot d'un poste fixe (index dans ISLANDS) : il dit de quel port du switch le poste dépend. */
+  island?: number
 }
 
 /** Registre des places, rempli pendant la construction du monde. */

@@ -12,9 +12,14 @@ import { useGameStore } from '@/stores/game'
 import { useMailStore } from '@/stores/mail'
 import { useProjectStore } from '@/stores/project'
 import { useClockStore } from '@/stores/clock'
+import { useIncidentStore } from '@/stores/incident'
+import { panneDef, targetLabel } from '@/logic/network/pannes'
 import { setEffects, type Effects } from './effects'
 import type { GameStats, ServerMsg } from './protocol'
 import { byEntry, DRAFT_ROLE, isDict, SHARED, sharedSpec, sharedStores, snap, visibleValue, type AnyStore, type Seat } from './shared'
+
+/** Rôle requis pour les actions d'incident réseau. */
+const INCIDENT_ROLES: Record<string, RoleId> = { cli: 'admin', patch: 'admin', takeOver: 'admin', close: 'admin', tested: 'support', escalate: 'support' }
 
 /** Rôle requis pour chaque action de projet portant sur un lot (premier argument = id du lot). */
 const LOT_ACTIONS: Record<string, RoleId | null> = {
@@ -59,6 +64,7 @@ export class World {
       const need = LOT_ACTIONS[action]
       if (need && need !== seat.role) throw new Error('Cette action n’est pas celle de ton rôle')
     }
+    if (storeId === 'incident' && INCIDENT_ROLES[action] !== seat.role) throw new Error('Cette action n’est pas celle de ton rôle')
     setActivePinia(this.pinia)
     const game = useGameStore()
     game.selectRole(seat.role)
@@ -66,6 +72,15 @@ export class World {
     const fn = this.stores[storeId]![action]
     if (typeof fn !== 'function') throw new Error('Action inconnue')
     return await (fn as (...a: unknown[]) => unknown)(...args)
+  }
+
+  /** Action de l'enseignant ou du serveur (hors joueurs) : incidents réseau. */
+  system(action: 'trigger' | 'resolve' | 'auto', panne?: string | null, autoOn?: boolean) {
+    setActivePinia(this.pinia)
+    const inc = useIncidentStore()
+    if (action === 'trigger') inc.trigger(panne ?? null)
+    else if (action === 'resolve') inc.forceResolve()
+    else inc.setAuto(!!autoOn)
   }
 
   /** Brouillon d'équipe écrit par un joueur (une entrée = un lot). */
@@ -159,12 +174,18 @@ export class World {
     setActivePinia(this.pinia)
     const project = useProjectStore()
     const clock = useClockStore()
+    const inc = useIncidentStore()
     return {
       teamScore: { ...project.teamScore },
       teamRevenue: { ...project.teamRevenue },
       stages: { ...project.stages },
       clock: `${clock.dayLabel} ${clock.label}`,
       feed: project.allFeed.slice(0, 12).map((f) => ({ at: f.at, text: f.text, pts: f.pts, team: f.team })),
+      incident: inc.current
+        ? { id: inc.current.id, cause: panneDef(inc.current.panne)?.titre ?? '', cible: targetLabel(inc.current.target), since: inc.current.startedAt, escalated: !!inc.current.diagnosis, restored: !!inc.current.restoredAt }
+        : null,
+      autoIncidents: inc.auto,
+      incidents: inc.history.slice(0, 6).map((r) => ({ id: r.id, cause: panneDef(r.panne)?.titre ?? '', cible: targetLabel(r.target), closedBy: r.closed?.by ?? '', detail: r.closed?.result.detail ?? '' })),
     }
   }
 }

@@ -83,7 +83,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   const sit = (s: Seat) => {
     player.sitAt(s)
     camera.lookAt(s.faceY, SIT_PITCH)
-    store.seat = { kind: s.kind, place: s.place }
+    store.seat = { kind: s.kind, place: s.place, island: s.island }
     welcome.seat()
     if (s.kind === 'desk') store.openPC()
     else if (s.kind === 'stool' && inventory.refill('coffee')) store.toast('Tu remplis ta réserve de cafés (3)', 'coffee')

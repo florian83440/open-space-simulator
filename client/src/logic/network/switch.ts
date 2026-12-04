@@ -37,7 +37,12 @@ export interface SwitchState {
   patch: Record<number, number>
   /** Équipements branchés aux prises murales (prise → nom), ce qui allume le lien. */
   devices: Record<string, string>
+  /** Étiquettes du panneau de brassage de CE switch (par défaut celles du switch d'étage). */
+  labels?: string[]
 }
+
+/** Étiquette de la prise reliée au port n (1..24) du panneau de brassage. */
+export const outletLabel = (s: SwitchState, pp: number) => (s.labels ?? PATCH_LABELS)[pp - 1] ?? 'LIBRE'
 
 export const port = (over: Partial<SwitchPort> = {}): SwitchPort => ({
   mode: 'access', vlan: 1, allowed: [], shutdown: false, description: '', ...over,
@@ -77,7 +82,7 @@ export function linkStatus(s: SwitchState, n: number): LinkStatus {
   if (p.shutdown) return 'disabled'
   if (n === UPLINK) return 'connected'
   const pp = patchedFrom(s, n)
-  return pp && s.devices[PATCH_LABELS[pp - 1]!] ? 'connected' : 'notconnect'
+  return pp && s.devices[outletLabel(s, pp)] ? 'connected' : 'notconnect'
 }
 
 export const portName = (n: number) => `Gi0/${n}`

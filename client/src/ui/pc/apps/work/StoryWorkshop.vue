@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { criteriaOptions, ESTIMATIONS, POINTS, signature, storyComplete, storyPieces, type PublishedStory } from '@/logic/project'
 import { useGameStore } from '@/stores/game'
+import { useIncidentStore } from '@/stores/incident'
 import { useProjectStore } from '@/stores/project'
 
 const project = useProjectStore()
@@ -29,7 +30,7 @@ function toggle(i: number) {
 }
 
 async function publish() {
-  if (!lot.value || !complete.value) return
+  if (!lot.value || !complete.value || !useIncidentStore().requireNetwork()) return
   if (!confirm('Envoyer la story dans le sprint ? Le Dev et la QA commenceront à partir d’elle.')) return
   const { titre, key } = lot.value
   const story = await project.publishStory(lot.value.id)

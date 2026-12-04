@@ -11,6 +11,7 @@ import { useCalendarStore } from '@/stores/calendar'
 import { useClockStore } from '@/stores/clock'
 import { useCodeStore } from '@/stores/code'
 import { useDocsStore } from '@/stores/docs'
+import { useIncidentStore } from '@/stores/incident'
 import { useJiraStore } from '@/stores/jira'
 import { useMailStore } from '@/stores/mail'
 import { usePipelinesStore } from '@/stores/pipelines'
@@ -52,6 +53,10 @@ export const SHARED: readonly SharedSpec[] = [
     keys: ['stages', 'specs', 'stories', 'published', 'qaRuns', 'qaBusy', 'validations', 'bugs', 'everDelivered', 'teamScore', 'teamRevenue', 'contribByKey', 'allFeed', 'sqlPublished', 'lastIncident'],
     drafts: ['specDrafts', 'storyDrafts', 'suites', 'sqlDrafts'],
     actions: ['publishSpec', 'publishStory', 'runQa', 'publishTests', 'validate', 'reportBug', 'publishSql'],
+  },
+  {
+    id: 'incident', use: useIncidentStore, keys: ['sw', 'current', 'history', 'auto', 'autoFired'],
+    actions: ['cli', 'patch', 'takeOver', 'close', 'tested', 'escalate'],
   },
   { id: 'pipelines', use: usePipelinesStore, keys: ['pipelineList', 'deployments'], actions: ['run', 'retry', 'deployProd', 'rollback'] },
 ]

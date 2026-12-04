@@ -4,6 +4,8 @@ import { perfectSpecDraft } from '@/logic/project'
 import { nodePhp } from '@/php/nodeRunner'
 import type { ServerMsg } from './protocol'
 import { World } from './world'
+import { newSession } from '@/logic/network/cli'
+import { allRestored } from '@/logic/network/floor'
 
 describe('monde d’une partie en ligne (serveur)', () => {
   it('exécute les actions au nom du joueur, contrôle les droits et n’envoie à chacun que sa boîte', async () => {
@@ -11,6 +13,7 @@ describe('monde d’une partie en ligne (serveur)', () => {
     const world = new World(nodePhp, {
       points: (team, pts) => effects.push(`points:${team}:${pts}`),
       notify: (team, roles, text) => effects.push(`notify:${team}:${roles?.join('+')}:${text}`),
+      rolePoints: (role, pts) => effects.push(`role:${role}:${pts}`),
     })
     const ba = { role: 'ba' as const, team: 'b' as const }
     const lot = LOTS.find((l) => l.id === 'livraison')!
@@ -43,5 +46,34 @@ describe('monde d’une partie en ligne (serveur)', () => {
     expect(Object.keys(snapPo.mail!.boxes as object)).toEqual(['po:b'])
     expect((snapPo.project!.specs as Record<string, unknown>).livraison).toBeTruthy()
     expect(world.stats().stages.livraison).toBe('spec')
+  }, 60_000)
+
+  it('incident réseau : déclenché par l’enseignant, escaladé par le support, réparé et clos par l’Admin', async () => {
+    const effects: string[] = []
+    const world = new World(nodePhp, {
+      points: () => {},
+      notify: (_t, roles, text) => effects.push(`notify:${roles?.join('+')}:${text}`),
+      rolePoints: (role, pts) => effects.push(`role:${role}:${pts}`),
+    })
+    world.system('trigger', 'port-shutdown')
+    const inc = world.stats().incident!
+    expect(inc.cible).toMatch(/Îlot/)
+    expect(effects.some((e) => e.startsWith('notify:support'))).toBe(true)
+    const support = { role: 'support' as const, team: 'a' as const }
+    const admin = { role: 'admin' as const, team: 'a' as const }
+    await expect(world.call(support, 'incident', 'cli', ['enable', newSession()])).rejects.toThrow(/rôle/)
+    await expect(world.call(admin, 'incident', 'escalate', ['ilot', 'x'])).rejects.toThrow(/rôle/)
+    expect(await world.call(support, 'incident', 'escalate', ['ilot', 'Tous les postes de l’îlot en 169.254'])).toBeGreaterThan(0)
+    const i = Number(/Îlot (\d)/.exec(inc.cible)![1]) - 1
+    let ses = newSession()
+    for (const l of ['enable', 'conf t', `interface gi0/${i + 1}`, 'no shutdown', 'end', 'write memory'])
+      ses = ((await world.call(admin, 'incident', 'cli', [l, ses])) as { session: typeof ses }).session
+    const snap = world.snapshotFor(admin)
+    expect(allRestored(snap.incident!.sw as never)).toBe(true)
+    const r = (await world.call(admin, 'incident', 'close', ['no shutdown sur le port de l’îlot'])) as { ok: number; total: number }
+    expect(r).toMatchObject({ ok: 4, total: 4 })
+    expect(effects.some((e) => e.startsWith('role:admin:'))).toBe(true)
+    expect(world.stats().incident).toBeNull()
+    expect(world.stats().incidents[0]!.closedBy).toBeTruthy()
   }, 60_000)
 })

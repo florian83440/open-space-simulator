@@ -23,6 +23,10 @@ export interface GameStats {
   stages: Record<string, string>
   clock: string
   feed: { at: string; text: string; pts: number; team: TeamId }[]
+  /** Incident réseau en cours (vue enseignant : la cause est indiquée). */
+  incident: { id: string; cause: string; cible: string; since: string; escalated: boolean; restored: boolean } | null
+  autoIncidents: boolean
+  incidents: { id: string; cause: string; cible: string; closedBy: string; detail: string }[]
 }
 
 export interface LobbyView {
@@ -51,6 +55,7 @@ export type ClientMsg =
   | { t: 'prof:start' }
   | { t: 'prof:kick'; playerId: string }
   | { t: 'prof:end' }
+  | { t: 'prof:incident'; action: 'trigger' | 'resolve' | 'auto'; panne?: string | null; auto?: boolean }
   | { t: 'join'; code: string; name: string }
   | { t: 'rejoin'; token: string }
   | { t: 'leave' }
@@ -66,6 +71,7 @@ export type ServerMsg =
   | { t: 'start'; serverNow: number; snapshot: Record<string, Record<string, unknown>> }
   | { t: 'state'; store: string; key: string; value?: unknown; entries?: Record<string, unknown>; removed?: string[] }
   | { t: 'effect'; kind: 'points'; team: TeamId; pts: number }
+  | { t: 'effect'; kind: 'rolePoints'; role: RoleId; pts: number; text: string }
   | { t: 'effect'; kind: 'notify'; team: TeamId | null; roles: RoleId[] | null; text: string; icon: IconName }
   | { t: 'rpc:res'; id: number; ok: boolean; result?: unknown; error?: string }
   | { t: 'ended' }

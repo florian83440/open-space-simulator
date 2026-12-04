@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { linkStatus, PATCH_LABELS, patchedFrom, UPLINK } from '@/logic/network/switch'
-import { useNetworkStore } from '@/stores/network'
+import { linkStatus, outletLabel, patchedFrom, UPLINK } from '@/logic/network/switch'
+import type { SwitchTarget } from './switchTarget'
 
 // Face avant de la baie (brassage au clic) + console série du switch.
 
-const net = useNetworkStore()
-const sw = computed(() => net.sw)
+// Le parent remonte le composant (key) quand il change de cible.
+const props = defineProps<{ target: SwitchTarget }>()
+const { sw, term, promptText, holding } = props.target
+const t = props.target
+const lab = (i: number) => outletLabel(sw.value, i)
 
 const VW = 960
 const PX = (i: number) => 90 + ((i - 1) % 12) * 68
@@ -24,7 +27,7 @@ const cables = computed(() =>
   }),
 )
 const ppInfo = (i: number) => {
-  const label = PATCH_LABELS[i - 1]!
+  const label = lab(i)
   const dev = sw.value.devices[label]
   const to = sw.value.patch[i]
   return `PP-${i} · prise ${label}${dev ? ` · ${dev} branché au mur` : ' · rien de branché au mur'}${to ? ` · brassé sur Gi0/${to}` : ''}`
@@ -43,7 +46,7 @@ let hIdx = 0
 const screen = ref<HTMLElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)
 function send() {
-  net.run(line.value)
+  void t.run(line.value)
   if (line.value.trim()) history.push(line.value)
   hIdx = history.length
   line.value = ''
@@ -59,7 +62,7 @@ function key(e: KeyboardEvent) {
   }
 }
 watch(
-  () => net.term.length,
+  () => term.value.length,
   async () => {
     await nextTick()
     screen.value?.scrollTo({ top: screen.value.scrollHeight })
@@ -76,21 +79,21 @@ onMounted(() => {
     <section class="rack">
       <div class="hint">
         Brassage : clique une prise du panneau puis un port du switch pour poser un cordon ; clique un cordon branché pour le retirer.
-        <b v-if="net.holding">Cordon en main depuis PP-{{ net.holding }} ({{ PATCH_LABELS[net.holding - 1] }})…</b>
+        <b v-if="holding">Cordon en main depuis PP-{{ holding }} ({{ lab(holding) }})…</b>
       </div>
       <svg :viewBox="`0 0 ${VW} 390`" class="front">
         <rect x="20" y="20" :width="VW - 40" height="150" class="pp-body" />
         <text x="34" y="36" class="unit">PANNEAU DE BRASSAGE</text>
         <rect x="20" y="230" :width="VW - 40" height="150" class="sw-body" />
         <text x="34" y="246" class="unit light">{{ sw.running.hostname }} — 24 × GbE</text>
-        <g v-for="i in 24" :key="'pp' + i" class="port" :class="{ held: net.holding === i, used: !!sw.patch[i] }" @click="net.clickPatch(i)">
+        <g v-for="i in 24" :key="'pp' + i" class="port" :class="{ held: holding === i, used: !!sw.patch[i] }" @click="t.clickPatch(i)">
           <title>{{ ppInfo(i) }}</title>
           <rect :x="PX(i)" :y="PY(i, PP_TOP) + 8" width="44" height="26" rx="2" class="jack" />
-          <circle :cx="PX(i) + 38" :cy="PY(i, PP_TOP) + 4" r="3" :class="sw.devices[PATCH_LABELS[i - 1]!] ? 'wall-on' : 'wall-off'" />
-          <text :x="PX(i) + 22" :y="PY(i, PP_TOP) + 48" class="lbl">{{ PATCH_LABELS[i - 1] }}</text>
+          <circle :cx="PX(i) + 38" :cy="PY(i, PP_TOP) + 4" r="3" :class="sw.devices[lab(i)] ? 'wall-on' : 'wall-off'" />
+          <text :x="PX(i) + 22" :y="PY(i, PP_TOP) + 48" class="lbl">{{ lab(i) }}</text>
           <text :x="PX(i) + 2" :y="PY(i, PP_TOP) + 5" class="num">{{ i }}</text>
         </g>
-        <g v-for="n in 24" :key="'sw' + n" class="port" :class="{ uplink: n === UPLINK }" @click="net.clickPort(n, n === UPLINK)">
+        <g v-for="n in 24" :key="'sw' + n" class="port" :class="{ uplink: n === UPLINK }" @click="t.clickPort(n)">
           <title>{{ portInfo(n) }}</title>
           <rect :x="PX(n)" :y="PY(n, SW_TOP) + 8" width="44" height="26" rx="2" class="jack dark" />
           <rect :x="PX(n) + 2" :y="PY(n, SW_TOP)" width="12" height="5" :fill="led(n)" />
@@ -106,10 +109,10 @@ onMounted(() => {
     </section>
     <section class="console" @click="input?.focus()">
       <div ref="screen" class="screen">
-        <div v-for="(l, i) in net.term" :key="i" class="ln">{{ l || ' ' }}</div>
+        <div v-for="(l, i) in term" :key="i" class="ln">{{ l || ' ' }}</div>
       </div>
       <form class="cmd" @submit.prevent="send">
-        <span class="prompt">{{ net.promptText }}</span>
+        <span class="prompt">{{ promptText }}</span>
         <input ref="input" v-model="line" spellcheck="false" autocomplete="off" aria-label="Commande du switch" @keydown="key" />
       </form>
     </section>

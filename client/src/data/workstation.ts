@@ -1,7 +1,7 @@
 import type { IconName } from './icons'
 import type { RoleId } from './roles'
 
-export type PcAppId = 'work' | 'outlook' | 'jira' | 'confluence' | 'code' | 'sql' | 'tests' | 'pipelines' | 'glpi' | 'supervision' | 'siem' | 'guide'
+export type PcAppId = 'work' | 'outlook' | 'jira' | 'confluence' | 'code' | 'sql' | 'tests' | 'pipelines' | 'glpi' | 'supervision' | 'siem' | 'cmd' | 'guide'
 
 export interface PcApp {
   id: PcAppId
@@ -23,21 +23,22 @@ export const PC_APPS: readonly PcApp[] = [
   { id: 'glpi', nom: 'GLPI', icon: 'ticket', tint: '#2f4a8a' },
   { id: 'supervision', nom: 'Supervision', icon: 'pulse', tint: '#2b8a3e' },
   { id: 'siem', nom: 'SIEM', icon: 'shield', tint: '#c92a2a' },
+  { id: 'cmd', nom: 'Invite de commandes', icon: 'terminal', tint: '#1e1e1e' },
   { id: 'guide', nom: 'Guide du métier', icon: 'info', tint: '#495057' },
 ]
 
 /** Outils accessibles par rôle : chacun n'a que ceux de son métier (un PO n'a pas le code). */
 export const ROLE_APPS: Record<RoleId, readonly PcAppId[]> = {
-  ba: ['work', 'outlook', 'confluence', 'jira', 'guide'],
-  po: ['work', 'outlook', 'jira', 'confluence', 'guide'],
-  sm: ['work', 'outlook', 'jira', 'confluence', 'guide'],
-  dev: ['work', 'outlook', 'code', 'sql', 'pipelines', 'jira', 'confluence', 'guide'],
-  dba: ['work', 'outlook', 'sql', 'jira', 'confluence', 'guide'],
-  qa: ['work', 'outlook', 'tests', 'jira', 'confluence', 'guide'],
-  devops: ['work', 'outlook', 'pipelines', 'code', 'supervision', 'jira', 'confluence', 'guide'],
-  admin: ['work', 'outlook', 'glpi', 'supervision', 'confluence', 'guide'],
-  support: ['work', 'outlook', 'glpi', 'supervision', 'confluence', 'guide'],
-  cyber: ['work', 'outlook', 'siem', 'glpi', 'supervision', 'guide'],
+  ba: ['work', 'outlook', 'confluence', 'jira', 'cmd', 'guide'],
+  po: ['work', 'outlook', 'jira', 'confluence', 'cmd', 'guide'],
+  sm: ['work', 'outlook', 'jira', 'confluence', 'cmd', 'guide'],
+  dev: ['work', 'outlook', 'code', 'sql', 'pipelines', 'jira', 'confluence', 'cmd', 'guide'],
+  dba: ['work', 'outlook', 'sql', 'jira', 'confluence', 'cmd', 'guide'],
+  qa: ['work', 'outlook', 'tests', 'jira', 'confluence', 'cmd', 'guide'],
+  devops: ['work', 'outlook', 'pipelines', 'code', 'supervision', 'jira', 'confluence', 'cmd', 'guide'],
+  admin: ['work', 'outlook', 'glpi', 'supervision', 'confluence', 'cmd', 'guide'],
+  support: ['work', 'outlook', 'glpi', 'supervision', 'confluence', 'cmd', 'guide'],
+  cyber: ['work', 'outlook', 'siem', 'glpi', 'supervision', 'cmd', 'guide'],
 }
 
 export function appsForRole(role: RoleId): PcApp[] {

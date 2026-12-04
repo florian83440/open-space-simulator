@@ -6,6 +6,10 @@ import { useNetworkStore } from '@/stores/network'
 import Icon from '@/ui/Icon.vue'
 import FirewallPanel from './FirewallPanel.vue'
 import SwitchPanel from './SwitchPanel.vue'
+import IncidentTicket from '@/ui/incident/IncidentTicket.vue'
+import { useIncidentStore } from '@/stores/incident'
+import { FLOOR_SWITCH } from '@/logic/network/floor'
+import { productionTarget, trainingTarget } from './switchTarget'
 
 // Intervention sur place à la baie réseau : bon d'intervention à gauche, équipement à droite.
 // Clôture unique → score sans correction.
@@ -16,6 +20,15 @@ const device = computed(() => game.equipment)
 const iv = computed(() => net.current)
 const here = computed(() => !!iv.value && iv.value.device === device.value)
 const confirming = ref(false)
+
+// Deux switchs dans la baie : celui des bons d'intervention (atelier) et celui de production de
+// l'open space, que seul l'Admin dépanne lors d'un incident réseau.
+const inc = useIncidentStore()
+const canProd = computed(() => game.roleId === 'admin')
+const prod = ref(canProd.value && !!inc.current)
+const showProd = computed(() => device.value === 'switch' && canProd.value && prod.value)
+const training = trainingTarget()
+const target = computed(() => (showProd.value ? productionTarget() : training))
 
 function submit() {
   if (!confirming.value) return void (confirming.value = true)
@@ -38,11 +51,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
       <Icon :name="device === 'switch' ? 'terminal' : 'shield'" />
       <strong>{{ DEVICE_LABEL[device] }}</strong>
       <span class="muted">Salle serveurs · baie réseau R01</span>
+      <div v-if="device === 'switch' && canProd" class="tabs">
+        <button :class="{ on: !prod }" @click="prod = false">Atelier · {{ training.sw.value.running.hostname }}</button>
+        <button :class="{ on: prod }" @click="prod = true">
+          Production · {{ FLOOR_SWITCH }}<i v-if="inc.current" class="alert">incident</i>
+        </button>
+      </div>
       <span class="grow" />
       <button class="close" title="Fermer (Échap)" @click="net.close()">✕</button>
     </header>
     <div class="body">
-      <aside class="order">
+      <aside v-if="showProd" class="order">
+        <h3><Icon name="alert" :size="15" /> Incident réseau</h3>
+        <IncidentTicket compact />
+      </aside>
+      <aside v-else class="order">
         <h3><Icon name="ticket" :size="15" /> Bon d’intervention</h3>
         <template v-if="iv">
           <p class="title">{{ iv.titre }}</p>
@@ -69,7 +92,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
         <p v-else class="muted">Aucune intervention ne t’est assignée : tu peux consulter l’équipement.</p>
       </aside>
       <main class="device">
-        <SwitchPanel v-if="device === 'switch'" />
+        <SwitchPanel v-if="device === 'switch'" :key="showProd ? 'prod' : 'atelier'" :target="target" />
         <FirewallPanel v-else />
       </main>
     </div>
@@ -94,6 +117,32 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
   padding: 9px 14px;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-left: 12px;
+}
+.tabs button {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  cursor: pointer;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.tabs button.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.alert {
+  font-style: normal;
+  background: #c42b1c;
+  color: #fff;
+  font-size: 11px;
+  padding: 0 5px;
 }
 .grow {
   flex: 1;
