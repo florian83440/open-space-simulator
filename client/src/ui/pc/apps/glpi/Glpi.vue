@@ -187,7 +187,8 @@ const urgencyColor = (u: string) =>
           <div v-if="isField" class="field">
             <template v-if="fieldwork.active">
               <b>Intervention sur place</b>
-              <span>À faire au poste de {{ ticket.requester }} (G sur la personne), avec le matériel du stock informatique. Avant de clôturer : fiches du parc à jour et suivi écrit.</span>
+              <span v-if="fieldwork.current?.printer">À faire au coin impression, sur l’imprimante {{ fieldwork.current.printer }} (vise-la et G). Avant de clôturer : fiche du parc à jour et suivi écrit.</span>
+              <span v-else>À faire au poste de {{ ticket.requester }} (G sur la personne), avec le matériel du stock informatique. Avant de clôturer : fiches du parc à jour et suivi écrit.</span>
               <span v-if="confirmSolve" class="warn">Une seule clôture possible : tout est fait et vérifié ?</span>
               <div class="row">
                 <button v-if="confirmSolve" class="ghost" @click="confirmSolve = false">Pas encore</button>

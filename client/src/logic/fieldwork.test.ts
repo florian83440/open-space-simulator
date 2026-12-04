@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getColleague } from '@/data/colleagues'
 import { SUPPORT_FIELD } from '@/data/interventions/support'
 import { seedParc } from '@/data/parc'
-import { act, deskLocation, fieldTime, scoreField, startField, STOCK, type ActionId, type AssetRecord, type FieldState } from './fieldwork'
+import { act, actionsFor, deskLocation, fieldTime, scoreField, startField, STOCK, type ActionId, type AssetRecord, type FieldState } from './fieldwork'
 
 const iv = (id: string) => SUPPORT_FIELD.find((i) => i.id === id)!
 const take = (s: FieldState, recs: AssetRecord[], type: AssetRecord['type']) => {
@@ -72,6 +72,56 @@ describe('interventions physiques du support', () => {
     act(i, s, 'reseau', recs)
     expect(scoreField(i, s, { records: recs, followup: true, group: 'admin' }).score).toBe(1)
     expect(scoreField(i, s, { records: recs, followup: true, group: 'support' }).score).toBeLessThan(1)
+  })
+
+  it('imprimante : actions de l’imprimante seulement, sur une imprimante du parc', () => {
+    const recs = seedParc()
+    for (const i of SUPPORT_FIELD.filter((x) => x.printer)) {
+      expect(recs.find((r) => r.id === i.printer)?.type, i.id).toBe('imprimante')
+      const ids = actionsFor(i).map((a) => a.id)
+      expect(ids).toContain('imp-test')
+      expect(ids).not.toContain('remplacer')
+      for (const c of i.checks) if ('a' in c) expect(ids, `${i.id} ${c.a}`).toContain(c.a)
+    }
+    expect(actionsFor(iv('sup-ecran')).map((a) => a.id)).not.toContain('imp-test')
+  })
+
+  it('imprimante, bourrage : la page de test suit l’état réel ; procédure complète = score parfait', () => {
+    const recs = seedParc()
+    const i = iv('sup-imp-bourrage')
+    const s = startField(i, getColleague(i.colleague)!.name, recs)
+    const run = (a: ActionId) => act(i, s, a, recs)
+    run('imp-ecran')
+    expect(run('imp-test')).toMatch(/Rien ne sort/)
+    run('imp-papier')
+    run('imp-bourrage')
+    expect(run('imp-test')).toMatch(/nette/)
+    expect(run('tester')).toMatch(/merci/)
+    expect(scoreField(i, s, { records: recs, followup: true, group: 'support' }).score).toBe(1)
+    const lazy = startField(i, s.user, seedParc())
+    expect(scoreField(i, lazy, { records: seedParc(), followup: false, group: 'support' }).score).toBeLessThan(0.5)
+  })
+
+  it('imprimante hors ligne : la page de test sort, on escalade le réseau au niveau 3', () => {
+    const recs = seedParc()
+    const i = iv('sup-imp-reseau')
+    const s = startField(i, getColleague(i.colleague)!.name, recs)
+    expect(act(i, s, 'imp-test', recs)).toMatch(/parfaitement/)
+    act(i, s, 'imp-reseau', recs)
+    expect(scoreField(i, s, { records: recs, followup: true, group: 'admin' }).score).toBe(1)
+    expect(scoreField(i, s, { records: recs, followup: true, group: 'support' }).score).toBeLessThan(1)
+  })
+
+  it('imprimante en panne lourde : prestataire appelé et fiche « en réparation »', () => {
+    const recs = seedParc()
+    const i = iv('sup-imp-prestataire')
+    const s = startField(i, getColleague(i.colleague)!.name, recs)
+    for (const a of ['imp-ecran', 'imp-reveil', 'imp-prestataire'] as ActionId[]) act(i, s, a, recs)
+    expect(act(i, s, 'tester', recs)).toBe(i.stillBroken)
+    const ctx = { records: recs, followup: true, group: 'support' as const }
+    expect(scoreField(i, s, ctx).score).toBeLessThan(1)
+    recs.find((r) => r.id === 'IMP-01')!.status = 'reparation'
+    expect(scoreField(i, s, ctx).score).toBe(1)
   })
 
   it('une intervention par jour, le matin, à heure stable', () => {

@@ -18,6 +18,7 @@ import Pipelines from './apps/pipelines/Pipelines.vue'
 import Guide from './apps/guide/Guide.vue'
 import SqlClient from './apps/sql/SqlClient.vue'
 import CmdApp from './apps/cmd/CmdApp.vue'
+import AdConsole from './apps/ad/AdConsole.vue'
 import NoNetwork from './NoNetwork.vue'
 import { useIncidentStore } from '@/stores/incident'
 
@@ -35,10 +36,11 @@ const APP_COMPONENTS: Record<PcAppId, Component> = {
   guide: Guide,
   sql: SqlClient,
   cmd: CmdApp,
+  ad: AdConsole,
 }
 
 /** Applis qui passent par le réseau : elles ne s'ouvrent pas sur un poste sans réseau. */
-const NETWORK_APPS: readonly PcAppId[] = ['outlook', 'jira', 'confluence', 'pipelines', 'tests', 'sql', 'glpi', 'supervision', 'siem']
+const NETWORK_APPS: readonly PcAppId[] = ['outlook', 'jira', 'confluence', 'pipelines', 'tests', 'sql', 'glpi', 'ad', 'supervision', 'siem']
 
 const game = useGameStore()
 const incident = useIncidentStore()

@@ -31,6 +31,7 @@ export const assetGroup = (t: AssetType) => ASSET_TYPES.find((x) => x.id === t)!
 export const STOCK = 'Stock informatique'
 export const SERVER_ROOM_LOC = 'Salle serveurs'
 export const deskLocation = (name: string) => `Poste de ${name}`
+export const PRINT_LOC = 'Open space — coin impression'
 
 /** Fiche GLPI d'un équipement (ce que dit la documentation). */
 export interface AssetRecord {
@@ -53,28 +54,50 @@ export type ActionId =
   | 'ecouter' | 'identite' | 'cables' | 'alim' | 'redemarrer' | 'demarrage' | 'disque' | 'reseau' | 'compte'
   | 'deverrouiller' | 'mdp-provisoire' | 'mdp-definitif' | 'nettoyer' | 'sauvegarder' | 'restaurer'
   | 'remplacer' | 'ajouter' | 'tester'
+  | 'imp-ecran' | 'imp-file' | 'imp-reseau' | 'imp-test' | 'imp-bourrage' | 'imp-papier' | 'imp-toner' | 'imp-reveil'
+  | 'imp-prestataire'
 
-export const ACTIONS: { id: ActionId; label: string; kind: 'diag' | 'logiciel' | 'materiel' | 'fin' }[] = [
-  { id: 'ecouter', label: 'Faire décrire le problème à l’utilisateur', kind: 'diag' },
-  { id: 'identite', label: 'Vérifier l’identité (badge professionnel)', kind: 'diag' },
-  { id: 'cables', label: 'Vérifier les câbles et les branchements', kind: 'diag' },
-  { id: 'alim', label: 'Vérifier l’alimentation (voyants, prise)', kind: 'diag' },
-  { id: 'redemarrer', label: 'Redémarrer le poste', kind: 'diag' },
-  { id: 'demarrage', label: 'Observer le démarrage et lancer le diagnostic matériel', kind: 'diag' },
-  { id: 'disque', label: 'Regarder l’espace disque et le gestionnaire des tâches', kind: 'diag' },
-  { id: 'reseau', label: 'Tester le réseau (voyant de la carte, ipconfig, autre prise)', kind: 'diag' },
-  { id: 'compte', label: 'Consulter l’état du compte dans l’annuaire', kind: 'diag' },
-  { id: 'deverrouiller', label: 'Déverrouiller le compte', kind: 'logiciel' },
-  { id: 'mdp-provisoire', label: 'Réinitialiser le mot de passe (provisoire, à changer à la connexion)', kind: 'logiciel' },
-  { id: 'mdp-definitif', label: 'Choisir un nouveau mot de passe et le dicter à l’utilisateur', kind: 'logiciel' },
-  { id: 'nettoyer', label: 'Nettoyer les fichiers temporaires et vider la corbeille', kind: 'logiciel' },
-  { id: 'sauvegarder', label: 'Sauvegarder les données de l’utilisateur sur le partage réseau', kind: 'logiciel' },
-  { id: 'restaurer', label: 'Restaurer les données de l’utilisateur', kind: 'logiciel' },
-  { id: 'remplacer', label: 'Remplacer l’équipement du même type par celui que je porte', kind: 'materiel' },
-  { id: 'ajouter', label: 'Installer en plus l’équipement que je porte', kind: 'materiel' },
-  { id: 'tester', label: 'Faire vérifier par l’utilisateur', kind: 'fin' },
+/** Où se fait l'action : au poste de l'utilisateur, à l'imprimante, ou aux deux. */
+type Site = 'poste' | 'imprimante' | 'tous'
+
+export const ACTIONS: { id: ActionId; label: string; kind: 'diag' | 'logiciel' | 'materiel' | 'fin'; site: Site }[] = [
+  { id: 'ecouter', label: 'Faire décrire le problème à l’utilisateur', kind: 'diag', site: 'tous' },
+  { id: 'identite', label: 'Vérifier l’identité (badge professionnel)', kind: 'diag', site: 'poste' },
+  { id: 'cables', label: 'Vérifier les câbles et les branchements', kind: 'diag', site: 'tous' },
+  { id: 'alim', label: 'Vérifier l’alimentation (voyants, prise)', kind: 'diag', site: 'tous' },
+  { id: 'redemarrer', label: 'Redémarrer le poste', kind: 'diag', site: 'poste' },
+  { id: 'demarrage', label: 'Observer le démarrage et lancer le diagnostic matériel', kind: 'diag', site: 'poste' },
+  { id: 'disque', label: 'Regarder l’espace disque et le gestionnaire des tâches', kind: 'diag', site: 'poste' },
+  { id: 'reseau', label: 'Tester le réseau (voyant de la carte, ipconfig, autre prise)', kind: 'diag', site: 'poste' },
+  { id: 'compte', label: 'Consulter l’état du compte dans l’annuaire', kind: 'diag', site: 'poste' },
+  { id: 'imp-ecran', label: 'Lire le message et les voyants du panneau de l’imprimante', kind: 'diag', site: 'imprimante' },
+  { id: 'imp-file', label: 'Consulter la file d’attente d’impression', kind: 'diag', site: 'imprimante' },
+  { id: 'imp-reseau', label: 'Afficher la configuration réseau de l’imprimante (adresse IP, lien)', kind: 'diag', site: 'imprimante' },
+  { id: 'imp-test', label: 'Imprimer une page de test depuis le panneau', kind: 'diag', site: 'imprimante' },
+  { id: 'deverrouiller', label: 'Déverrouiller le compte', kind: 'logiciel', site: 'poste' },
+  { id: 'mdp-provisoire', label: 'Réinitialiser le mot de passe (provisoire, à changer à la connexion)', kind: 'logiciel', site: 'poste' },
+  { id: 'mdp-definitif', label: 'Choisir un nouveau mot de passe et le dicter à l’utilisateur', kind: 'logiciel', site: 'poste' },
+  { id: 'nettoyer', label: 'Nettoyer les fichiers temporaires et vider la corbeille', kind: 'logiciel', site: 'poste' },
+  { id: 'sauvegarder', label: 'Sauvegarder les données de l’utilisateur sur le partage réseau', kind: 'logiciel', site: 'poste' },
+  { id: 'restaurer', label: 'Restaurer les données de l’utilisateur', kind: 'logiciel', site: 'poste' },
+  { id: 'imp-bourrage', label: 'Ouvrir les capots et retirer le papier coincé', kind: 'logiciel', site: 'imprimante' },
+  { id: 'imp-papier', label: 'Vider le bac et le recharger avec une rame neuve, guides ajustés', kind: 'logiciel', site: 'imprimante' },
+  { id: 'imp-toner', label: 'Remplacer la cartouche de toner (consommable)', kind: 'logiciel', site: 'imprimante' },
+  { id: 'imp-reveil', label: 'Éteindre l’imprimante 30 secondes puis la rallumer', kind: 'logiciel', site: 'imprimante' },
+  { id: 'imp-prestataire', label: 'Appeler le prestataire de maintenance (contrat) et ouvrir une demande', kind: 'logiciel', site: 'imprimante' },
+  { id: 'remplacer', label: 'Remplacer l’équipement du même type par celui que je porte', kind: 'materiel', site: 'poste' },
+  { id: 'ajouter', label: 'Installer en plus l’équipement que je porte', kind: 'materiel', site: 'poste' },
+  { id: 'tester', label: 'Faire vérifier par l’utilisateur', kind: 'fin', site: 'tous' },
 ]
 export const actionLabel = (a: ActionId) => ACTIONS.find((x) => x.id === a)!.label
+/** Actions proposées pour cette intervention : au poste de l'utilisateur ou à l'imprimante. */
+export const actionsFor = (iv: FieldIntervention) => ACTIONS.filter((a) => a.site === 'tous' || a.site === (iv.printer ? 'imprimante' : 'poste'))
+
+/** Actions qui changent quelque chose : on fait vérifier par l'utilisateur APRÈS la dernière. */
+const WORK: readonly ActionId[] = [
+  'remplacer', 'ajouter', 'deverrouiller', 'mdp-provisoire', 'mdp-definitif', 'nettoyer', 'restaurer',
+  'imp-bourrage', 'imp-papier', 'imp-toner', 'imp-reveil',
+]
 
 /** Ce qui est cassé, caché au joueur. */
 export type Fault =
@@ -82,6 +105,7 @@ export type Fault =
   | { kind: 'logiciel'; actions: ActionId[] }
   | { kind: 'aucune' } // une demande (ajout de matériel), pas une panne
   | { kind: 'n3' } // hors de portée du support : à escalader
+  | { kind: 'prestataire' } // panne lourde sous contrat de maintenance : on appelle le prestataire
 
 export type FieldCheck =
   | { k: 'did'; a: ActionId }
@@ -98,6 +122,8 @@ export type FieldCheck =
   | { k: 'followup' }
   | { k: 'escalated'; to: 'admin' | 'securite' }
   | { k: 'kept' }
+  /** La fiche GLPI de cet équipement (imprimante) a le bon statut. */
+  | { k: 'record'; id: string; status: AssetStatus[] }
 
 export interface FieldIntervention {
   id: string
@@ -106,6 +132,8 @@ export interface FieldIntervention {
   difficulte: number
   /** Collègue PNJ qui a le problème (id de data/colleagues.ts). */
   colleague: string
+  /** Imprimante partagée concernée (n° du parc) : l'intervention se fait au coin impression, pas au poste. */
+  printer?: string
   type: 'Incident' | 'Demande'
   category: 'Matériel' | 'Compte / accès' | 'Application' | 'Réseau'
   urgency: 'Basse' | 'Moyenne' | 'Haute'
@@ -193,6 +221,8 @@ export function act(iv: FieldIntervention, s: FieldState, a: ActionId, records: 
       : `Tu installes ${name(held)} (il n’y en avait pas sur ce poste).`
   }
   s.log.push(a)
+  // La page de test dépend de l'état réel de l'imprimante (obs['imp-test'] : ce qu'on voit tant que ce n'est pas réglé).
+  if (a === 'imp-test') return isFixed(iv, s, records) ? 'La page de test sort, nette et sans trace.' : iv.obs['imp-test'] ?? 'Rien ne sort : l’imprimante affiche toujours son erreur.'
   if (a === 'tester') return isFixed(iv, s, records) ? (iv.donnees && !s.restored ? 'Le poste fonctionne… mais où sont passés tous mes documents ?' : 'Ça marche, merci beaucoup !') : iv.stillBroken
   if (a === 'sauvegarder') {
     if (s.swaps.some((w) => w.type === 'pc')) return 'Ce PC vient d’être installé : il n’y a encore rien à sauvegarder dessus.'
@@ -210,7 +240,7 @@ export function act(iv: FieldIntervention, s: FieldState, a: ActionId, records: 
 /** La panne est-elle réglée (vu de l'utilisateur) ? */
 export function isFixed(iv: FieldIntervention, s: FieldState, records: readonly AssetRecord[]): boolean {
   const f = iv.fault
-  if (f.kind === 'n3') return false
+  if (f.kind === 'n3' || f.kind === 'prestataire') return false
   if (f.kind === 'logiciel') return f.actions.some((a) => s.log.includes(a))
   if (f.kind === 'aucune') return s.swaps.some((w) => w.action === 'ajouter')
   const here = Object.keys(s.place).filter((id) => atDesk(s.place[id], s.user) && records.find((r) => r.id === id)?.type === f.type)
@@ -239,7 +269,7 @@ function check(iv: FieldIntervention, s: FieldState, c: FieldCheck, ctx: FieldCo
       return isFixed(iv, s, ctx.records) && (!iv.donnees || s.restored)
     case 'tested': {
       const last = s.log.lastIndexOf('tester')
-      const work = Math.max(...(['remplacer', 'ajouter', 'deverrouiller', 'mdp-provisoire', 'mdp-definitif', 'nettoyer', 'restaurer'] as ActionId[]).map((a) => s.log.lastIndexOf(a)))
+      const work = Math.max(...WORK.map((a) => s.log.lastIndexOf(a)))
       return last >= 0 && last > work
     }
     case 'only':
@@ -268,6 +298,10 @@ function check(iv: FieldIntervention, s: FieldState, c: FieldCheck, ctx: FieldCo
       return ctx.group === c.to
     case 'kept':
       return ctx.group === 'support'
+    case 'record': {
+      const r = rec(c.id)
+      return !!r && c.status.includes(r.status)
+    }
   }
 }
 

@@ -66,7 +66,7 @@ export const UPDATES: Record<RoleId, readonly DailyUpdate[]> = {
     U('Création des comptes des nouveaux arrivants.', 'Je prépare le comité sécurité avec la Cyber.', 'Aucun.', 'prépare comité sécu'),
   ],
   support: [
-    U('J’ai traité 14 tickets hier, surtout des mots de passe.', 'Je m’occupe de l’imprimante du 2ᵉ étage.', 'Aucun.', 'imprimante 2ᵉ étage'),
+    U('J’ai traité 14 tickets hier, surtout des mots de passe.', 'Je m’occupe de l’imprimante du coin impression.', 'Aucun.', 'imprimante du coin impression'),
     U('J’ai escaladé un souci de VPN à l’Admin.', 'J’écris une fiche sur les comptes bloqués.', 'J’attends le retour de l’Admin sur le VPN.', 'fiche comptes bloqués ; attend Admin (VPN)'),
   ],
   cyber: [

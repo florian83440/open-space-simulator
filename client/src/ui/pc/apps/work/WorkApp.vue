@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { DEVICE_LABEL } from '@/logic/network/interventions'
 import { useGameStore } from '@/stores/game'
 import { useNetworkStore } from '@/stores/network'
+import { useAdStore } from '@/stores/ad'
 import { useProjectStore } from '@/stores/project'
 import { useTasksStore } from '@/stores/tasks'
 import Intro from './Intro.vue'
@@ -13,6 +14,7 @@ import TaskView from './TaskView.vue'
 const game = useGameStore()
 const tasks = useTasksStore()
 const net = useNetworkStore()
+const adm = useAdStore()
 const project = useProjectStore()
 const p = computed(() => tasks.current)
 /** Revoir la présentation sans perdre la tâche en cours. */
@@ -64,6 +66,14 @@ function startTraining() {
           <b>{{ net.current.titre }}</b>
           <small>Ticket GLPI n° {{ net.mine.ticketId }} · {{ net.mine.result ? 'clôturée' : 'à faire' }}</small>
           <small>Où : salle serveurs, baie réseau R01 — {{ DEVICE_LABEL[net.current.device] }}</small>
+        </div>
+      </template>
+      <template v-if="adm.current">
+        <div class="group">Mission d’annuaire</div>
+        <div class="onsite" :class="{ done: !!adm.mine.result }">
+          <b>{{ adm.current.titre }}</b>
+          <small>Ticket GLPI n° {{ adm.mine.ticketId }} · {{ adm.mine.result ? 'clôturée' : 'à faire' }}</small>
+          <small>Où : appli Active Directory de ce poste</small>
         </div>
       </template>
       <span class="spacer" />

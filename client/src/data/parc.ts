@@ -1,6 +1,6 @@
 import { COLLEAGUES } from './colleagues'
 import { PEOPLE } from './people'
-import { deskLocation, SERVER_ROOM_LOC, STOCK, type AssetRecord, type AssetType } from '@/logic/fieldwork'
+import { deskLocation, PRINT_LOC, SERVER_ROOM_LOC, STOCK, type AssetRecord, type AssetType } from '@/logic/fieldwork'
 
 // Parc informatique de TechCorp (fiches GLPI de départ). Modèles génériques, sans marque.
 // Postes de travail gérés par le support ; serveurs et réseau par l'administrateur (niveau 3).
@@ -56,8 +56,8 @@ export function seedParc(): AssetRecord[] {
   add('souris', null, STOCK, 'stock')
   add('ecran', null, STOCK, 'reparation', undefined, 'Dalle rayée, retour fournisseur prévu')
   // Imprimantes et infrastructure (salle serveurs : gérée par l'admin).
-  add('imprimante', null, 'Open space — coin impression', 'service', 'IMP-01')
-  add('imprimante', null, 'Open space — coin impression', 'service', 'IMP-02')
+  add('imprimante', null, PRINT_LOC, 'service', 'IMP-01')
+  add('imprimante', null, PRINT_LOC, 'reparation', 'IMP-02', 'Erreur 50.4 (alimentation) — pièce commandée, voir GLPI n° 1041')
   add('serveur', null, SERVER_ROOM_LOC, 'service', 'SRV-DB-01', 'Base de données de production')
   add('serveur', null, SERVER_ROOM_LOC, 'service', 'SRV-WEB-01', 'Serveur web de production')
   add('reseau', null, SERVER_ROOM_LOC, 'service', 'SW-ETAGE-01', 'Switch d’étage 24 ports')
@@ -68,5 +68,5 @@ export function seedParc(): AssetRecord[] {
 /** Lieux proposés dans la fiche GLPI. */
 export function parcLocations(): string[] {
   const names = [...COLLEAGUES.map((c) => c.name), ...Object.values(PEOPLE).filter((p) => p.role).map((p) => p.name)]
-  return [STOCK, SERVER_ROOM_LOC, 'Open space — coin impression', ...names.map(deskLocation)]
+  return [STOCK, SERVER_ROOM_LOC, PRINT_LOC, ...names.map(deskLocation)]
 }
