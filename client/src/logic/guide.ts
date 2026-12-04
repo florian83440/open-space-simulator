@@ -31,6 +31,7 @@ export const PROJECT_HELP: Partial<Record<RoleId, string>> = {
   po: 'Dans « Mon poste › Mon travail » : relis la spec, compose la story, coche les critères, estime, puis envoie-la dans le sprint.',
   dev: 'Lis la story (Jira) et la spec (Confluence), écris la fonction dans le fichier du lot, Ctrl+S, essaie-la avec php -r dans le terminal, puis valide (commit) dans le panneau Git.',
   qa: 'Dans Tests › Recette des lots : ajoute des cas (entrées → résultat attendu) d’après la spec, publie-les, exécute-les sur main, puis valide la recette ou déclare une anomalie.',
+  dba: 'Dans Base de données : choisis le lot, lis son besoin de données, écris ta requête, exécute-la (Ctrl+Entrée) sur la base de développement, puis publie-la dans le dépôt.',
   devops: 'Dans Pipelines : ouvre le dernier pipeline vert de main et déclenche le job manuel « deploy-production ».',
 }
 
@@ -65,6 +66,7 @@ export const ROLE_TIP: Record<RoleId, string> = {
   sm: 'L’emploi du temps de l’équipe est dans Outlook (Calendrier, vue Équipe) ; l’avancement est dans le tableau Jira.',
   dev: 'Le code PHP est dans VS Code (terminal : php -r, composer test) ; les stories et anomalies dans Jira ; les règles dans la spec (Confluence).',
   qa: 'Les campagnes de test sont dans l’appli Tests ; les anomalies se déclarent dans Jira.',
+  dba: 'La base TechShop (tables, données de développement) et tes requêtes sont dans Base de données ; les règles de chaque lot dans la spec Confluence.',
   devops: 'Les pipelines CI/CD et les environnements (recette, production) sont dans Pipelines ; le code et sa config sont dans VS Code ; l’état des serveurs est dans Supervision.',
   admin: 'Les incidents et demandes sont dans GLPI ; l’état des serveurs est dans Supervision.',
   support: 'Les tickets des utilisateurs sont dans GLPI ; les procédures (fiches) dans Confluence ; l’état des serveurs dans Supervision.',

@@ -334,3 +334,21 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   fiches du parc** et on écrit le suivi, puis on résout ou on escalade. **La réalité physique est distincte
   de la fiche GLPI** : c'est au technicien de tenir la doc à jour. Clôture unique → « n / m points de
   contrôle » (ordre de la procédure, bon matériel, fiches à jour, test utilisateur, suivi, escalade).
+
+## Deux équipes, managers et DBA (décision du 03/12/2026)
+
+- **Deux équipes** dans TechCorp, sur le **même projet TechShop**, lots répartis (`data/teams.ts`) :
+  **Équipe Courrier Sud** (`a`), **Équipe Vol de Nuit** (`b`) et le **Pôle Aéropostale** (transverse :
+  DevOps, Admin, Support, Cyber, qui servent les deux). Rôles d'équipe `TEAM_ROLES` (BA, PO, SM, Dev, DBA, QA).
+  Le champ `team?` des lots, tickets Jira, mails et réunions dit à quelle équipe ils appartiennent (absent =
+  toute l'entreprise) ; `concerns(role, équipe du joueur, team)` décide qui les voit. Chaque équipe a son
+  espace (cloisons, panneaux, kanban et écran mural), son score et ses revenus (`stores/project.ts`).
+- **Managers PNJ** non jouables dans le bureau vitré « Direction des projets » (`MANAGERS` dans
+  `data/colleagues.ts`, routines à graine).
+- **DBA** (`dba`, Développeur base de données) : appli **Base de données** (`ui/pc/apps/sql/SqlClient.vue`) sur
+  une base SQLite (PDO dans le même PHP WebAssembly, `logic/sql.ts`, schéma et données `data/project/database.ts`).
+  Chaque lot a un besoin de données `sql` (colonnes imposées, requête de référence et presque-justes internes).
+  Le DBA essaie ses requêtes sur la base de dev (copie neuve à chaque exécution), puis **publie** une seule
+  requête de lecture → `sql/TS-xx.sql`, notée sur la base de dev + les **données du client (internes)**,
+  jamais la correction. Sans requête publiée, le lot n'est pas mis en production ; une requête fausse sur
+  les données du client → incident assigné au DBA. `logic/sql.test.ts` vérifie chaque lot en vrai SQL.

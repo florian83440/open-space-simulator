@@ -37,7 +37,7 @@ export function isInvited(e: Pick<CalendarEvent, 'attendees' | 'team'>, role: Ro
   return e.attendees.includes(role) && concerns(role, team, e.team)
 }
 
-const DEV_TEAM: RoleId[] = ['po', 'sm', 'dev', 'qa', 'devops']
+const DEV_TEAM: RoleId[] = ['po', 'sm', 'dev', 'dba', 'qa', 'devops']
 let seq = 100
 
 // Pas de daily dans l'agenda de départ : c'est au Scrum Master de chaque équipe de le planifier
@@ -51,7 +51,7 @@ const seed = (): CalendarEvent[] => [
   { id: 'e7', title: 'Synchro inter-équipes (Scrum of Scrums)', type: 'autre', day: 2, start: 11 * 60, duration: 30, room: ROOMS[1], attendees: ['sm', 'po', 'dev'], organizer: 'sm' },
   { id: 'e6', title: 'Go / no-go mise en production', type: 'autre', day: 3, start: 14 * 60, duration: 30, room: ROOMS[1], attendees: ['po', 'qa', 'devops', 'admin'], organizer: 'devops' },
   { id: 'e3', title: 'Comité sécurité', type: 'securite', day: 3, start: 11 * 60, duration: 60, room: ROOMS[1], attendees: ['cyber', 'admin'], organizer: 'cyber' },
-  { id: 'e4', title: 'Revue de sprint avec le client (deux équipes)', type: 'revue', day: 4, start: 15 * 60, duration: 60, room: ROOMS[0], attendees: ['ba', 'po', 'sm', 'dev', 'qa'], organizer: 'po' },
+  { id: 'e4', title: 'Revue de sprint avec le client (deux équipes)', type: 'revue', day: 4, start: 15 * 60, duration: 60, room: ROOMS[0], attendees: ['ba', 'po', 'sm', 'dev', 'dba', 'qa'], organizer: 'po' },
   { id: 'e5a', title: 'Rétrospective — Courrier Sud', type: 'retro', day: 4, start: 16 * 60 + 15, duration: 45, room: ROOMS[0], attendees: DEV_TEAM, organizer: 'sm', team: 'a' },
   { id: 'e5b', title: 'Rétrospective — Vol de Nuit', type: 'retro', day: 3, start: 16 * 60 + 15, duration: 45, room: ROOMS[1], attendees: DEV_TEAM, organizer: 'sm', team: 'b' },
 ]

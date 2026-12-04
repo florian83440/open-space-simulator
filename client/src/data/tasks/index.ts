@@ -3,6 +3,7 @@ import type { RoleId } from '../roles'
 import { ADMIN_TASKS } from './admin'
 import { BA_TASKS } from './ba'
 import { CYBER_TASKS } from './cyber'
+import { DBA_TASKS } from './dba'
 import { DEV_TASKS } from './dev'
 import { DEVOPS_TASKS } from './devops'
 import { PO_TASKS } from './po'
@@ -21,6 +22,7 @@ export const TASKS: Record<RoleId, readonly Task[]> = {
   po: PO_TASKS,
   sm: SM_TASKS,
   dev: DEV_TASKS,
+  dba: DBA_TASKS,
   qa: QA_TASKS,
   devops: DEVOPS_TASKS,
   admin: ADMIN_TASKS,
@@ -79,6 +81,12 @@ export const ROLE_INTRO: Record<RoleId, RoleIntro> = {
     recoit: 'Fonctionnalités du Dev, critères du BA et du PO',
     produit: 'Anomalies → Dev ; feu vert → livraison',
   },
+  dba: {
+    presentation: 'Tu es le gardien des données. Tu conçois les tables, tu écris les requêtes SQL dont l’application a besoin et tu veilles à ce que les données restent justes, cohérentes et protégées.',
+    place: 'À côté du Dev, dès que la spec est publiée : chaque lot a aussi besoin de ses données.',
+    recoit: 'Spécifications (BA) et stories (PO)',
+    produit: 'Requêtes SQL versionnées dans le dépôt → Dev et production',
+  },
   devops: {
     presentation: 'Tu fais le pont entre le code et la production. Tu automatises le build, les tests et les déploiements (pipeline CI/CD), tu fournis les environnements de recette et tu mets en production en toute sécurité — avec un retour arrière prêt si ça casse.',
     place: 'Entre la validation (QA) et les utilisateurs : rien n’arrive en production sans passer par ton pipeline.',
@@ -106,6 +114,6 @@ export const ROLE_INTRO: Record<RoleId, RoleIntro> = {
 }
 
 /** Chaîne de l'équipe affichée dans la présentation. */
-export const CHAIN: readonly (RoleId | 'client')[] = ['client', 'ba', 'po', 'dev', 'qa', 'devops']
+export const CHAIN: readonly (RoleId | 'client')[] = ['client', 'ba', 'po', 'dev', 'dba', 'qa', 'devops']
 /** Rôles en appui de toute la chaîne (organisation, infrastructure, sécurité). */
 export const SUPPORT_ROLES: readonly RoleId[] = ['sm', 'admin', 'support', 'cyber']

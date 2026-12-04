@@ -36,6 +36,7 @@ export const PEOPLE: Record<string, Person> = {
   po: staff('po', 'Hugo Petit', 'Product Owner', '#9333ea', 'po'),
   sm: staff('sm', 'Inès Moreau', 'Scrum Master', '#f0a500', 'sm'),
   dev: staff('dev', 'Karim Benali', 'Développeur', '#3b5bdb', 'dev'),
+  dba: staff('dba', 'Hélène Vidal', 'Développeuse base de données', '#862e9c', 'dba'),
   qa: staff('qa', 'Julie Roux', 'QA / Testeuse', '#1a9e6b', 'qa'),
   devops: staff('devops', 'Nathan Lopez', 'Ingénieur DevOps', '#0b7285', 'devops'),
   admin: staff('admin', 'Thomas Girard', 'Administrateur SI', '#2b8a3e', 'admin'),
@@ -73,6 +74,7 @@ export const TEAM_B: Partial<Record<RoleId, Person>> = {
   po: staff('po-b', 'Théo Garcia', 'Product Owner', '#9333ea', 'po'),
   sm: staff('sm-b', 'Sofia Renaud', 'Scrum Master', '#f0a500', 'sm'),
   dev: staff('dev-b', 'Malik Diallo', 'Développeur', '#3b5bdb', 'dev'),
+  dba: staff('dba-b', 'Bilal Haddou', 'Développeur base de données', '#862e9c', 'dba'),
   qa: staff('qa-b', 'Camille Fabre', 'QA / Testeuse', '#1a9e6b', 'qa'),
 }
 for (const p of Object.values(TEAM_B)) PEOPLE[p.id] = p

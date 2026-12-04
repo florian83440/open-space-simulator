@@ -7,6 +7,7 @@ import type { RoleId } from '@/data/roles'
 import type { TeamId } from '@/data/teams'
 import { phpCall, phpLiteral, type Files, type PhpCase } from '@/php/harness'
 import { stableShuffle } from './random'
+import type { SqlNeed } from './sql'
 
 // ── Définition d'un lot (données) ──────────────────────────────────────────────────────────
 
@@ -59,6 +60,8 @@ export interface LotDef {
   reference: string
   mutants: string[]
   acceptance: { args: unknown[]; expected: unknown }[]
+  /** Requête de données confiée au DBA de l'équipe (lue par le lot en production). */
+  sql?: SqlNeed
 }
 
 // ── État d'un lot (partagé par l'équipe ; tenu par le serveur en V4) ───────────────────────
@@ -440,6 +443,8 @@ export const POINTS = {
   livraisonRecettee: 20,
   /** Correction d'une anomalie de production. */
   correctif: 15,
+  /** Requête SQL publiée par le DBA (× score). */
+  sql: 15,
   /** Anomalie en production. */
   incident: -20,
 } as const

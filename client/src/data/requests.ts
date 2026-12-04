@@ -34,6 +34,7 @@ const ba = r('ba', 'mail')
 const po = r('po', 'mail')
 const sm = r('sm', 'mail')
 const dev = r('dev', 'mail')
+const dba = r('dba', 'mail')
 const qa = r('qa', 'mail')
 const devops = r('devops', 'mail')
 const adminMail = r('admin', 'mail')
@@ -145,6 +146,32 @@ export const REQUESTS: readonly WorkRequest[] = [
     [['Je passe par une requête préparée et je te demande une relecture.', 1],
       ['J’ajoute un commentaire pour le signaler.', 0],
       ['C’est une appli interne, ce n’est pas grave.', 0]]),
+
+  // ── DBA ──────────────────────────────────────────────────────────────────────────────────
+  dba('export', 'mehdi', 'Export des clients pour le marketing',
+    'Salut,\n\nLe marketing me demande un export de tous les clients (nom, e-mail, adresse) pour une campagne. Tu peux me l’envoyer en CSV ?\n\nMehdi',
+    'Que réponds-tu à Mehdi ?',
+    [['Je demande quelle campagne, sur quelle base légale (consentement des clients) et quelles colonnes sont vraiment nécessaires ; je n’exporte que celles-là, par un canal sécurisé.', 1],
+      ['Je l’envoie, mais seulement les e-mails.', 0.5],
+      ['Je t’envoie la table client complète en pièce jointe.', 0]]),
+  dba('prod', 'lucas', 'Accès à la base de production',
+    'Bonjour,\n\nPour déboguer plus vite côté Paiement, tu peux me donner le mot de passe administrateur de la base de production ?\n\nLucas (équipe Paiement)',
+    'Que réponds-tu à Lucas ?',
+    [['Je ne partage pas le compte administrateur : je lui propose un compte en lecture seule sur une copie anonymisée, ou je lance moi-même la requête dont il a besoin.', 1],
+      ['Je lui donne un compte personnel en lecture seule sur la production.', 0.5],
+      ['Je lui donne le mot de passe, c’est un collègue.', 0]]),
+  dba('lente', 'chloe', 'La page « Mes commandes » est lente',
+    'Coucou,\n\nDepuis qu’il y a plus de commandes, la page « Mes commandes » met 6 secondes à s’afficher. La requête filtre sur commande.client_id. Une idée ?\n\nChloé',
+    'Que proposes-tu à Chloé ?',
+    [['Je regarde le plan d’exécution de la requête (EXPLAIN) ; s’il parcourt toute la table, j’ajoute un index sur commande.client_id et je mesure avant/après.', 1],
+      ['J’ajoute des index sur toutes les colonnes de la table commande.', 0.5],
+      ['On demande un serveur plus puissant.', 0]]),
+  dba('suppr', 'yasmine', 'Supprimer les vieilles commandes',
+    'Bonjour,\n\nLa base grossit. Je pense lancer ce soir, directement en production : DELETE FROM commande WHERE date < 2024. Ça te va ?\n\nYasmine',
+    'Que réponds-tu à Yasmine ?',
+    [['Pas en direct : on vérifie d’abord les obligations de conservation (factures), on fait une sauvegarde, on teste sur une copie (lignes liées comprises) puis on planifie l’opération.', 1],
+      ['D’accord, mais fais une sauvegarde avant.', 0.5],
+      ['Oui, vas-y, ça libérera de la place.', 0]]),
 
   // ── QA ───────────────────────────────────────────────────────────────────────────────────
   qa('limites', 'amandine', 'Vos cas limites',

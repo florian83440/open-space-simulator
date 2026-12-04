@@ -1,7 +1,7 @@
 import type { IconName } from './icons'
 import type { RoleId } from './roles'
 
-export type PcAppId = 'work' | 'outlook' | 'jira' | 'confluence' | 'code' | 'tests' | 'pipelines' | 'glpi' | 'supervision' | 'siem' | 'guide'
+export type PcAppId = 'work' | 'outlook' | 'jira' | 'confluence' | 'code' | 'sql' | 'tests' | 'pipelines' | 'glpi' | 'supervision' | 'siem' | 'guide'
 
 export interface PcApp {
   id: PcAppId
@@ -17,6 +17,7 @@ export const PC_APPS: readonly PcApp[] = [
   { id: 'jira', nom: 'Jira', icon: 'board', tint: '#0c66e4' },
   { id: 'confluence', nom: 'Confluence', icon: 'book', tint: '#1868db' },
   { id: 'code', nom: 'VS Code', icon: 'code', tint: '#1f6feb' },
+  { id: 'sql', nom: 'Base de données', icon: 'database', tint: '#5f3dc4' },
   { id: 'tests', nom: 'Tests', icon: 'flask', tint: '#7048e8' },
   { id: 'pipelines', nom: 'Pipelines', icon: 'git', tint: '#e8590c' },
   { id: 'glpi', nom: 'GLPI', icon: 'ticket', tint: '#2f4a8a' },
@@ -30,7 +31,8 @@ export const ROLE_APPS: Record<RoleId, readonly PcAppId[]> = {
   ba: ['work', 'outlook', 'confluence', 'jira', 'guide'],
   po: ['work', 'outlook', 'jira', 'confluence', 'guide'],
   sm: ['work', 'outlook', 'jira', 'confluence', 'guide'],
-  dev: ['work', 'outlook', 'code', 'pipelines', 'jira', 'confluence', 'guide'],
+  dev: ['work', 'outlook', 'code', 'sql', 'pipelines', 'jira', 'confluence', 'guide'],
+  dba: ['work', 'outlook', 'sql', 'jira', 'confluence', 'guide'],
   qa: ['work', 'outlook', 'tests', 'jira', 'confluence', 'guide'],
   devops: ['work', 'outlook', 'pipelines', 'code', 'supervision', 'jira', 'confluence', 'guide'],
   admin: ['work', 'outlook', 'glpi', 'supervision', 'confluence', 'guide'],

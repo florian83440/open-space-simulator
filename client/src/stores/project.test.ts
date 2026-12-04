@@ -102,17 +102,68 @@ describe('chaîne complète d’un lot (BA → PO → Dev + QA → DevOps), en v
     expect(v?.score).toBeGreaterThan(0.5)
     expect(project.stages.livraison).toBe('valide')
 
-    // DevOps : mise en production. Le lot recetté est livré ; TS-44, encore buggé, part en incident.
+    // Sans la requête du DBA, le lot attend ; TS-44 (requête déjà faite), encore buggé, part en incident.
     // Le DevOps (pôle transverse) voit le score des deux équipes.
+    game.selectRole('devops')
+    const start = project.score
+    await project.onProduction({ ...code.committed })
+    expect(project.stages.livraison).toBe('valide')
+    expect(project.stages.remise).toBe('incident')
+    expect(project.score - start).toBe(POINTS.incident)
+
+    // DBA : une écriture est refusée ; une requête presque juste (« <= 50 ») passe sur la base de dev
+    // mais pas sur toutes les données du client ; la bonne est notée 100 % et versionnée.
+    game.selectRole('dba')
+    expect(project.todoFor('dba', 'b').map((t) => t.lot.id)).toContain('livraison')
+    project.sqlDrafts.livraison = 'DELETE FROM commande'
+    expect(await project.publishSql('livraison')).toBeNull()
+    project.sqlDrafts.livraison = lot.sql!.mutants[0]!
+    const almost = await project.publishSql('livraison')
+    expect(almost!.score).toBeGreaterThan(0)
+    expect(almost!.score).toBeLessThan(1)
+    expect(project.sqlConforme('livraison')).toBe(false)
+    project.sqlDrafts.livraison = lot.sql!.reference
+    expect((await project.publishSql('livraison'))!.score).toBe(1)
+    expect(code.committed['sql/TS-61.sql']).toContain('HAVING')
+    expect(project.todoFor('dba', 'b')).toEqual([])
+
+    // DevOps : remise en production, le lot recetté est livré.
     game.selectRole('devops')
     const before = project.score
     await project.onProduction({ ...code.committed })
     expect(project.stages.livraison).toBe('livre')
-    expect(project.stages.remise).toBe('incident')
-    expect(project.score - before).toBe(POINTS.livraison + POINTS.livraisonRecettee + POINTS.incident)
+    expect(project.score - before).toBe(POINTS.livraison + POINTS.livraisonRecettee)
     expect(project.income).toBe(lot.valeur)
     expect(project.teamScore.a).toBe(POINTS.incident)
     expect(mail.mails.some((m) => m.subject === '[TS-44] Anomalie en production')).toBe(true)
+  })
+
+  it('une requête du DBA fausse sur les données du client part en incident, assignée au DBA', async () => {
+    const game = useGameStore()
+    const project = useProjectStore()
+    const code = useCodeStore()
+    const jira = useJiraStore()
+    const remise = LOTS.find((l) => l.id === 'remise')!
+    // Le Dev corrige TS-44 ; le DBA republie la requête des codes promo… sans filtrer les codes inactifs.
+    code.edit(remise.code.file, `<?php\n${remise.reference}\n`)
+    code.save(remise.code.file)
+    code.commit('fix(TS-44): remise sur tout le panier', 'Karim Benali', 'Lun. 10:00')
+    game.selectRole('dba')
+    project.sqlDrafts.remise = remise.sql!.mutants[0]!
+    await project.publishSql('remise')
+    game.selectRole('devops')
+    await project.onProduction({ ...code.committed })
+    expect(project.stages.remise).toBe('incident')
+    const bug = jira.find(project.bugs.remise!)
+    expect(bug?.assignee).toBe('dba')
+    expect(project.todoFor('dba', 'a').map((t) => t.lot.id)).toEqual(['remise'])
+    expect(project.todoFor('dev', 'a').map((t) => t.lot.id)).not.toContain('remise')
+    // Correction de la requête → livré, correctif crédité au DBA.
+    project.sqlDrafts.remise = remise.sql!.reference
+    await project.publishSql('remise')
+    await project.onProduction({ ...code.committed })
+    expect(project.stages.remise).toBe('livre')
+    expect(project.contrib.dba).toBe(POINTS.correctif)
   })
 
   it('le terminal et le pipeline jouent les recettes publiées sur le code donné', async () => {

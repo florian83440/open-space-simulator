@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { PANIER_SEED_CASES } from '@/data/apps/repo'
 import { personForRole } from '@/data/people'
+import { ACCEPT_DATA, DEV_DATA, SCHEMA } from '@/data/project/database'
 import { LOTS } from '@/data/project/lots'
 import { ROLES, type RoleId } from '@/data/roles'
 import { concerns, isTeamRole, TEAM_IDS, ZONES, type TeamId } from '@/data/teams'
@@ -13,6 +14,7 @@ import {
   storyDescription, stubSource, testFile, testFileSource, type LotDef, type PublishedSpec, type PublishedStory, type QaCase,
   type SpecDraft, type Stage, type StoryDraft,
 } from '@/logic/project'
+import { isSelectOnly, runSql as execSql, scoreQuery, sqlFile, sqlFileSource, type SqlResult } from '@/logic/sql'
 import { runSuite, type Files, type PhpCase, type SuiteResult } from '@/php/harness'
 import { getPhp } from '@/php/active'
 import { useClockStore } from './clock'
@@ -49,6 +51,18 @@ export interface Validation {
   conformes: number
   total: number
 }
+
+/** Requête publiée par le DBA pour un lot (le score se mesure sans montrer la référence). */
+export interface SqlPublication {
+  query: string
+  score: number
+  ok: number
+  total: number
+  at: string
+}
+
+/** Jeux de données joués à la publication et en production : la base de dev + ceux du client (internes). */
+const SQL_DATASETS = [DEV_DATA, ...ACCEPT_DATA]
 
 /** Ce qu'un rôle a à faire sur le projet (guide, ATH, « Mon poste »). */
 export interface TodoItem {
@@ -94,6 +108,11 @@ export const useProjectStore = defineStore('project', () => {
   /** Anomalie Jira ouverte par lot. */
   const bugs = ref<Record<string, string>>({})
   const everDelivered = ref<Record<string, boolean>>({})
+  /** Requête du DBA : brouillon, dernier résultat sur la base de dev, version publiée. */
+  const sqlDrafts = ref<Record<string, string>>({})
+  const sqlRuns = ref<Record<string, SqlResult>>({})
+  const sqlPublished = ref<Record<string, SqlPublication>>({})
+  const sqlBusy = ref(false)
 
   const teamScore = ref(perTeam(() => 0))
   const teamRevenue = ref(perTeam(() => 0))
@@ -330,6 +349,53 @@ export const useProjectStore = defineStore('project', () => {
     },
   )
 
+  // ── DBA : requête de données du lot ─────────────────────────────────────────────────────
+
+  /** Le DBA peut travailler sur la requête dès que la spec est publiée. */
+  const canQuery = (id: string) => !!byId(id).sql && ['spec', 'pret', 'valide', 'livre', 'incident'].includes(stages.value[id] ?? '')
+
+  /** Exécute une requête sur une copie neuve de la base de dev (rien n'est conservé d'un essai à l'autre). */
+  async function runSql(query: string, id?: string) {
+    sqlBusy.value = true
+    try {
+      const r = await execSql(getPhp(), SCHEMA, DEV_DATA, query)
+      if (id) sqlRuns.value[id] = r
+      return r
+    } finally {
+      sqlBusy.value = false
+    }
+  }
+
+  /**
+   * Publie la requête du lot (une lecture seule) : versionnée dans sql/, notée sur la base de dev et
+   * sur les données du client. Points à la première publication ; on peut republier sans points.
+   */
+  async function publishSql(id: string) {
+    const lot = byId(id)
+    const query = sqlDrafts.value[id] ?? ''
+    if (!lot.sql || !canQuery(id) || !isSelectOnly(query)) return null
+    sqlBusy.value = true
+    try {
+      const s = await scoreQuery(getPhp(), SCHEMA, SQL_DATASETS, lot.sql, query)
+      const first = !sqlPublished.value[id]
+      sqlPublished.value[id] = { query, ...s, at: now() }
+      const author = nameOf('dba', lot.team)
+      code.commitFiles({ [sqlFile(lot.key)]: sqlFileSource(lot.key, lot.titre, lot.sql, query, author) }, `feat(${lot.key}): requête SQL « ${lot.titre} »`, author, now())
+      if (first) award('dba', Math.round(POINTS.sql * s.score), `Requête SQL publiée : ${lot.titre}`, lot.team)
+      else log(lot.team, `Requête SQL republiée : ${lot.titre}`, 0, 'dba')
+      notify(lot.team, ['dev', 'qa'], `Requête SQL publiée pour ${lot.key} : ${lot.titre}`, 'git')
+      return sqlPublished.value[id]
+    } finally {
+      sqlBusy.value = false
+    }
+  }
+
+  /** La requête publiée rend-elle le bon résultat sur toutes les données (celles du client comprises) ? */
+  const sqlConforme = (id: string) => {
+    const p = sqlPublished.value[id]
+    return !byId(id).sql || (!!p && p.ok === p.total)
+  }
+
   // ── Recettes jouées par le terminal et le pipeline ──────────────────────────────────────
 
   /** Toutes les recettes publiées présentes dans `files`, jouées sur ce code. */
@@ -346,16 +412,46 @@ export const useProjectStore = defineStore('project', () => {
 
   // ── Production (déclenchée par le pipeline du DevOps) ──────────────────────────────────
 
+  /** Qui doit corriger l'anomalie de production d'un lot (le Dev pour le code, le DBA pour la requête). */
+  const lastIncident = ref<Record<string, RoleId>>({})
+
+  /** Le code est bon mais les données ne le sont pas : la requête du DBA ne répond pas à la demande. */
+  function sqlIncident(lot: LotDef) {
+    lastIncident.value[lot.id] = 'dba'
+    const p = sqlPublished.value[lot.id]!
+    mail.deliver({
+      from: 'client', to: ['po', 'dba', 'dev', 'devops'], team: lot.team, important: true, subject: `[${lot.key}] Données incorrectes en production`,
+      body: `Bonjour,\n\nDepuis la dernière mise en production, « ${lot.titre} » affiche des données fausses : sur nos propres données, la liste obtenue n’est pas celle que nous attendons (${p.total - p.ok} vérification(s) sur ${p.total} en échec).\n\nRappel du besoin : ${lot.sql!.besoin}\n\nMerci de corriger rapidement.\n\nMarc Lefèvre`,
+    })
+    if (!bugs.value[lot.id]) {
+      const issue = jira.create({
+        team: lot.team, type: 'bug', summary: `Production : données de « ${lot.titre} » incorrectes (signalé par le client)`, priority: 'highest', reporter: 'po',
+        description: `La requête ${sqlFile(lot.key)} ne rend pas le bon résultat sur les données du client (${p.ok}/${p.total} jeux conformes).\nBesoin : ${lot.sql!.besoin}\n\nRelire le besoin, penser aux cas limites (NULL, statuts, seuils, clients sans commande), republier la requête puis remettre en production.`,
+      })
+      jira.update(issue.key, { assignee: 'dba', sprint: true, labels: ['production', 'sql'] })
+      bugs.value[lot.id] = issue.key
+    }
+    jira.setStatus(lot.key, 'progress')
+    notify(lot.team, ['dba', 'devops', 'po'], `Données incorrectes en production : ${lot.titre}`, 'info')
+  }
+
   /** Le client utilise la version en production : ses propres tests décident si le lot est livré. */
   async function onProduction(files: Files) {
     for (const lot of LOTS) {
       const st = stages.value[lot.id]!
       if (!['pret', 'valide', 'livre', 'incident'].includes(st) || !implemented(lot, files)) continue
+      // Sans requête du DBA, la fonctionnalité n'a pas ses données : le lot attend.
+      if (lot.sql && !sqlPublished.value[lot.id]) {
+        if (st !== 'livre' && st !== 'incident') log(lot.team, `${lot.titre} : en attente de la requête SQL du DBA`, 0, null)
+        continue
+      }
       const r = await runSuite(getPhp(), files, acceptanceCases(lot))
-      const ok = !r.load && r.cases.every((c) => c.ok)
+      const codeOk = !r.load && r.cases.every((c) => c.ok)
+      const sqlOk = sqlConforme(lot.id)
+      const ok = codeOk && sqlOk
       if (ok) {
         if (st === 'livre') continue
-        if (st === 'incident') award('dev', POINTS.correctif, `Anomalie de production corrigée : ${lot.titre}`, lot.team)
+        if (st === 'incident') award(lastIncident.value[lot.id] ?? 'dev', POINTS.correctif, `Anomalie de production corrigée : ${lot.titre}`, lot.team)
         else if (!everDelivered.value[lot.id]) {
           award('devops', POINTS.livraison, `En production : ${lot.titre}`, lot.team)
           if (validations.value[lot.id]?.source === files[lot.code.file]) award('qa', POINTS.livraisonRecettee, `Livré tel que recetté : ${lot.titre}`, lot.team)
@@ -375,6 +471,11 @@ export const useProjectStore = defineStore('project', () => {
         if (st === 'incident') continue
         stages.value[lot.id] = 'incident'
         award('devops', POINTS.incident, `Anomalie en production : ${lot.titre}`, lot.team)
+        if (codeOk) {
+          sqlIncident(lot)
+          continue
+        }
+        lastIncident.value[lot.id] = 'dev'
         const bad = r.cases.filter((c) => !c.ok).length
         const ex = r.cases.find((c) => !c.ok)
         const call = acceptanceCases(lot).find((c) => c.id === ex?.id)?.expr ?? ''
@@ -431,10 +532,12 @@ export const useProjectStore = defineStore('project', () => {
       const st = stages.value[lot.id]!
       if (role === 'ba' && st === 'besoin') out.push({ lot, text: `Écrire la spec « ${lot.titre} »`, app: 'work' })
       if (role === 'po' && st === 'spec') out.push({ lot, text: `Préparer la story « ${lot.titre} »`, app: 'work' })
-      if (role === 'dev' && (st === 'pret' || st === 'incident'))
+      if (role === 'dev' && (st === 'pret' || (st === 'incident' && lastIncident.value[lot.id] !== 'dba')))
         out.push({ lot, text: `${st === 'incident' ? 'Corriger' : 'Coder'} ${lot.code.fn}() — ${lot.key}`, app: 'code' })
       if (role === 'qa' && ['spec', 'pret', 'incident'].includes(st))
         out.push({ lot, text: `${published.value[lot.id]?.length ? 'Faire passer' : 'Écrire'} la recette « ${lot.titre} »`, app: 'tests' })
+      if (role === 'dba' && lot.sql && ['spec', 'pret', 'valide', 'incident'].includes(st) && (!sqlPublished.value[lot.id] || (st === 'incident' && lastIncident.value[lot.id] === 'dba')))
+        out.push({ lot, text: `${sqlPublished.value[lot.id] ? 'Corriger' : 'Écrire'} la requête « ${lot.titre} »`, app: 'sql' })
       if (role === 'devops' && st === 'valide') out.push({ lot, text: `Mettre en production « ${lot.titre} »`, app: 'pipelines' })
     }
     return out
@@ -449,6 +552,8 @@ export const useProjectStore = defineStore('project', () => {
     stories.value[lot.id] = { text: '', criteres: spec.regles.map((r) => r.text), estimation: lot.complexite, score: 1 }
     suites.value[lot.id] = clone(PANIER_SEED_CASES)
     published.value[lot.id] = clone(PANIER_SEED_CASES)
+    // La requête de ce lot a été écrite avant ton arrivée par le DBA de l'équipe.
+    if (lot.sql) sqlPublished.value[lot.id] = { query: lot.sql.reference, score: 1, ok: SQL_DATASETS.length, total: SQL_DATASETS.length, at: '' }
   }
   for (const team of TEAM_IDS) unlockNext(team)
 
@@ -456,6 +561,7 @@ export const useProjectStore = defineStore('project', () => {
     lots: LOTS, stages, specDrafts, specs, storyDrafts, stories, suites, published, qaRuns, qaBusy, validations, bugs,
     score, revenue, contrib, feed, income, progress, delivered, teamScore, teamRevenue, allFeed, incomeOf, lotsOf,
     byId, stageInfo, specDraft, publishSpec, storyDraft, publishStory, canTest, suite, addCase, removeCase, phpCases, testsDirty,
+    sqlDrafts, sqlRuns, sqlPublished, sqlBusy, canQuery, runSql, publishSql, sqlConforme,
     runQa, publishTests, lastRunGreen, canValidate, validate, reportBug, runRecettes, onProduction, todoFor,
   }
 })

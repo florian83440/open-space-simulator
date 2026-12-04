@@ -10,7 +10,7 @@ export const SM_INTRO = 7
 export const SM_OUTRO = 7
 
 /** Ordre de passage (autour de la table), sans le Scrum Master qui anime. */
-export const DAILY_ORDER: readonly RoleId[] = ['ba', 'po', 'dev', 'qa', 'devops', 'admin', 'support', 'cyber']
+export const DAILY_ORDER: readonly RoleId[] = ['ba', 'po', 'dev', 'dba', 'qa', 'devops', 'admin', 'support', 'cyber']
 
 /** Qui a la parole à `t` secondes du début, quand le SM est automatique. */
 export function autoFloor(members: readonly RoleId[], t: number, total = DAILY_REAL_SECONDS): RoleId | null {
@@ -52,6 +52,10 @@ export const UPDATES: Record<RoleId, readonly DailyUpdate[]> = {
   qa: [
     U('J’ai reproduit TS-44 : la remise s’applique deux fois.', 'J’écris les tests de la remise (TS-43).', 'J’attends le correctif de TS-44 pour le retester.', 'tests TS-43 ; attend correctif TS-44'),
     U('Campagne de recette du panier.', 'Je reteste TS-42.', 'Aucun.', 'reteste TS-42'),
+  ],
+  dba: [
+    U('J’ai relu le schéma de la base TechShop avec le Dev.', 'J’écris la requête du lot en cours et je la teste sur la base de développement.', 'J’attends la spec publiée pour connaître les règles exactes.', 'requête du lot ; attend la spec'),
+    U('J’ai publié une requête dans le dépôt.', 'Je vérifie les cas limites : clients sans commande, valeurs NULL, commandes annulées.', 'Aucun.', 'cas limites SQL'),
   ],
   devops: [
     U('Le pipeline #409 est passé au rouge sur main.', 'Je le surveille et je prépare la mise en production de jeudi.', 'Rien ne part en recette tant que TS-44 n’est pas corrigé.', 'pipeline #409 rouge ; MEP jeudi'),

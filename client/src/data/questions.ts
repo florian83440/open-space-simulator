@@ -20,6 +20,7 @@ const po = q('po')
 const sm = q('sm')
 const dev = q('dev')
 const qa = q('qa')
+const dba = q('dba')
 const devops = q('devops')
 const admin = q('admin')
 const support = q('support')
@@ -195,6 +196,44 @@ export const QUESTIONS: readonly Question[] = [
     'On peut le rejouer à chaque modification, sans effort',
     'Il ne peut jamais se tromper',
     'Il remplace la spec'),
+
+  // ── Développeur base de données ──────────────────────────────────────────────────────
+  dba('pk', 'Une clé primaire, c’est…',
+    'Ce qui identifie chaque ligne de façon unique',
+    'La première colonne de la table',
+    'Le mot de passe de la base'),
+  dba('fk', 'commande.client_id fait référence à client.id. C’est…',
+    'Une clé étrangère',
+    'Une clé primaire',
+    'Un index unique'),
+  dba('null', 'Pour trouver les clients sans e-mail, j’écris…',
+    'WHERE email IS NULL',
+    'WHERE email = NULL',
+    'WHERE email == 0'),
+  dba('left', 'Je veux aussi les clients qui n’ont jamais commandé. J’utilise…',
+    'Un LEFT JOIN',
+    'Un JOIN simple',
+    'Un ORDER BY'),
+  dba('having', 'Une condition sur un SUM() se met…',
+    'Dans HAVING, après GROUP BY',
+    'Dans WHERE',
+    'Dans FROM'),
+  dba('injection', 'Le Dev colle la saisie de l’utilisateur dans sa requête SQL. Le risque ?',
+    'Une injection SQL : il faut une requête préparée',
+    'Aucun, PHP vérifie tout',
+    'La requête sera juste un peu plus lente'),
+  dba('index', 'Une recherche par client_id est lente sur une grosse table. Je propose…',
+    'Un index sur client_id',
+    'De supprimer des lignes',
+    'Un SELECT * plus large'),
+  dba('rgpd', 'Le marketing veut un export des clients. J’exporte…',
+    'Seulement les colonnes utiles à sa demande',
+    'Toute la table, c’est plus simple',
+    'Les mots de passe aussi, au cas où'),
+  dba('count', 'COUNT(*) sur un groupe compte…',
+    'Le nombre de lignes du groupe',
+    'La somme des montants',
+    'Le nombre de colonnes'),
 
   // ── DevOps ─────────────────────────────────────────────────────────────────────────────
   devops('rouge', 'Le pipeline est rouge. Première chose à faire ?',

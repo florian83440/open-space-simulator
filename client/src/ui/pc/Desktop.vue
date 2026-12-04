@@ -16,6 +16,7 @@ import Supervision from './apps/supervision/Supervision.vue'
 import Tests from './apps/tests/Tests.vue'
 import Pipelines from './apps/pipelines/Pipelines.vue'
 import Guide from './apps/guide/Guide.vue'
+import SqlClient from './apps/sql/SqlClient.vue'
 
 const APP_COMPONENTS: Record<PcAppId, Component> = {
   work: WorkApp,
@@ -29,6 +30,7 @@ const APP_COMPONENTS: Record<PcAppId, Component> = {
   supervision: Supervision,
   siem: Siem,
   guide: Guide,
+  sql: SqlClient,
 }
 
 const game = useGameStore()

@@ -23,6 +23,11 @@ const HOW: Partial<Record<RoleId, string[]>> = {
     'Publie la recette dans le dépôt (le pipeline la jouera), puis exécute-la sur le code du Dev.',
     'Tout est vert ? Valide la recette. Un cas échoue ? Déclare l’anomalie au Dev (Jira).',
   ],
+  dba: [
+    'Dès qu’une spec est publiée, ouvre Base de données : chaque lot a un besoin de données (quelles lignes, quelles colonnes, dans quel ordre).',
+    'Explore les tables, écris ta requête et exécute-la sur la base de développement (Ctrl+Entrée). Pense aux cas limites : NULL, lignes absentes, statuts.',
+    'Publie la requête dans le dépôt (sql/). En production, le client la vérifie sur ses propres données.',
+  ],
   devops: [
     'Surveille les pipelines : chaque commit lance php -l et les recettes de la QA.',
     'Ne mets en production qu’une version dont la recette est validée par la QA : le client vérifie chaque lot livré.',

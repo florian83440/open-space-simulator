@@ -138,6 +138,19 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
     return round($ht * 1.2, 2);
 }`,
     ],
+    sql: {
+      "besoin": "Liste des codes promo actifs, triés par code (le panier ne doit accepter que ceux-là).",
+      "colonnes": [
+        "code",
+        "taux"
+      ],
+      "ordered": true,
+      "reference": "SELECT code, taux FROM code_promo WHERE actif = 1 ORDER BY code",
+      "mutants": [
+        "SELECT code, taux FROM code_promo ORDER BY code",
+        "SELECT code, taux FROM code_promo WHERE actif = 1"
+      ]
+    },
     acceptance: [
       { args: [[{ prix: 10, qte: 2 }], ''], expected: 24 },
       { args: [[{ prix: 10, qte: 2 }], 'PROMO10'], expected: 21.6 },
@@ -214,6 +227,20 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
       `function fraisDePort(float $totalTtc): float { if ($totalTtc <= 0 || $totalTtc >= 50) { return 0.0; } return 5.0; }`,
       `function fraisDePort(float $totalTtc): float { if ($totalTtc <= 0 || $totalTtc >= 60) { return 0.0; } return 4.90; }`,
     ],
+    sql: {
+      "besoin": "Commandes validées (pas encore livrées) dont le montant HT est strictement inférieur à 50 € : elles paieront les frais de port. Du plus petit montant au plus grand.",
+      "colonnes": [
+        "id",
+        "montant_ht"
+      ],
+      "ordered": true,
+      "reference": "SELECT c.id, ROUND(SUM(l.qte * l.prix_ht), 2) AS montant_ht FROM commande c JOIN ligne_commande l ON l.commande_id = c.id WHERE c.statut = 'validee' GROUP BY c.id HAVING SUM(l.qte * l.prix_ht) < 50 ORDER BY montant_ht, c.id",
+      "mutants": [
+        "SELECT c.id, ROUND(SUM(l.qte * l.prix_ht), 2) AS montant_ht FROM commande c JOIN ligne_commande l ON l.commande_id = c.id WHERE c.statut = 'validee' GROUP BY c.id HAVING SUM(l.qte * l.prix_ht) <= 50 ORDER BY montant_ht, c.id",
+        "SELECT c.id, ROUND(SUM(l.qte * l.prix_ht), 2) AS montant_ht FROM commande c JOIN ligne_commande l ON l.commande_id = c.id GROUP BY c.id HAVING SUM(l.qte * l.prix_ht) < 50 ORDER BY montant_ht, c.id",
+        "SELECT c.id, ROUND(SUM(l.qte * l.prix_ht), 2) AS montant_ht FROM commande c JOIN ligne_commande l ON l.commande_id = c.id WHERE c.statut <> 'annulee' GROUP BY c.id HAVING SUM(l.qte * l.prix_ht) < 50 ORDER BY montant_ht, c.id"
+      ]
+    },
     acceptance: [
       { args: [0], expected: 0 },
       { args: [12.5], expected: 4.9 },
@@ -302,6 +329,19 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
       `function codePostalValide(string $cp): bool { $cp = trim($cp); if (!preg_match('/^[0-9]{5}$/', $cp)) { return false; } return $cp !== '00000' && substr($cp, 0, 2) !== '97' && substr($cp, 0, 2) !== '98'; }`,
       `function codePostalValide(string $cp): bool { $cp = trim($cp); if (strlen($cp) !== 5) { return false; } $d = substr($cp, 0, 2); return $d !== '00' && $d !== '97' && $d !== '98'; }`,
     ],
+    sql: {
+      "besoin": "Clients dont le code postal est absent ou invalide (un code postal valide fait exactement 5 chiffres), triés par id : le service client va les recontacter.",
+      "colonnes": [
+        "id",
+        "nom"
+      ],
+      "ordered": true,
+      "reference": "SELECT id, nom FROM client WHERE code_postal IS NULL OR length(code_postal) <> 5 OR code_postal GLOB '*[^0-9]*' ORDER BY id",
+      "mutants": [
+        "SELECT id, nom FROM client WHERE code_postal IS NULL OR length(code_postal) <> 5 ORDER BY id",
+        "SELECT id, nom FROM client WHERE code_postal IS NULL ORDER BY id"
+      ]
+    },
     acceptance: [
       { args: ['75011'], expected: true },
       { args: [' 33000 '], expected: true },
@@ -391,6 +431,19 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
       `function totalCommande(array $lignes, string $code): float { return totalAvecCode($lignes, $code); }`,
       `function totalCommande(array $lignes, string $code): float { $a = totalAvecCode($lignes, $code); return ceil($a + fraisDePort($a)); }`,
     ],
+    sql: {
+      "besoin": "Montant HT de chaque commande non annulée (somme quantité × prix des lignes), triées par id.",
+      "colonnes": [
+        "id",
+        "montant_ht"
+      ],
+      "ordered": true,
+      "reference": "SELECT c.id, ROUND(SUM(l.qte * l.prix_ht), 2) AS montant_ht FROM commande c JOIN ligne_commande l ON l.commande_id = c.id WHERE c.statut <> 'annulee' GROUP BY c.id ORDER BY c.id",
+      "mutants": [
+        "SELECT c.id, ROUND(SUM(l.qte * l.prix_ht), 2) AS montant_ht FROM commande c JOIN ligne_commande l ON l.commande_id = c.id GROUP BY c.id ORDER BY c.id",
+        "SELECT c.id, ROUND(SUM(l.qte * l.prix_ht), 2) AS montant_ht FROM commande c JOIN ligne_commande l ON l.commande_id = c.id WHERE c.statut = 'validee' GROUP BY c.id ORDER BY c.id"
+      ]
+    },
     acceptance: [
       { args: [[{ prix: 20, qte: 2 }], ''], expected: 52.9 },
       { args: [[{ prix: 20, qte: 2 }], 'PROMO10'], expected: 48.1 },
@@ -472,6 +525,20 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
       `function pointsFidelite(float $montantTtc, bool $premium): int { $p = (int) floor($montantTtc / 10); return $premium ? $p * 2 : $p; }`,
       `function pointsFidelite(float $montantTtc, bool $premium): int { if ($montantTtc <= 0) { return 0; } return (int) floor($montantTtc / 10); }`,
     ],
+    sql: {
+      "besoin": "Pour chaque client (tous, même sans commande), le total HT de ses commandes livrées, arrondi à l’euro inférieur (0 s’il n’a rien reçu). Triés par id.",
+      "colonnes": [
+        "id",
+        "total"
+      ],
+      "ordered": true,
+      "reference": "SELECT cl.id, CAST(COALESCE(SUM(l.qte * l.prix_ht), 0) AS INTEGER) AS total FROM client cl LEFT JOIN commande c ON c.client_id = cl.id AND c.statut = 'livree' LEFT JOIN ligne_commande l ON l.commande_id = c.id GROUP BY cl.id ORDER BY cl.id",
+      "mutants": [
+        "SELECT cl.id, CAST(SUM(l.qte * l.prix_ht) AS INTEGER) AS total FROM client cl JOIN commande c ON c.client_id = cl.id JOIN ligne_commande l ON l.commande_id = c.id WHERE c.statut = 'livree' GROUP BY cl.id ORDER BY cl.id",
+        "SELECT cl.id, ROUND(COALESCE(SUM(l.qte * l.prix_ht), 0)) AS total FROM client cl LEFT JOIN commande c ON c.client_id = cl.id AND c.statut = 'livree' LEFT JOIN ligne_commande l ON l.commande_id = c.id GROUP BY cl.id ORDER BY cl.id",
+        "SELECT cl.id, CAST(COALESCE(SUM(l.qte * l.prix_ht), 0) AS INTEGER) AS total FROM client cl LEFT JOIN commande c ON c.client_id = cl.id AND c.statut <> 'annulee' LEFT JOIN ligne_commande l ON l.commande_id = c.id GROUP BY cl.id ORDER BY cl.id"
+      ]
+    },
     acceptance: [
       { args: [95, false], expected: 9 },
       { args: [95, true], expected: 18 },
@@ -562,6 +629,20 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
       `function quantiteCommandable(int $demande, int $stock): int { if ($demande <= 0 || $stock <= 0) { return 0; } return $demande > $stock ? 0 : min($demande, 5); }`,
       `function quantiteCommandable(int $demande, int $stock): int { if ($demande <= 0 || $stock <= 0) { return 0; } return min($demande, $stock, 4); }`,
     ],
+    sql: {
+      "besoin": "Produits à réapprovisionner : stock strictement sous le seuil d’alerte. Du stock le plus bas au plus haut (puis par id).",
+      "colonnes": [
+        "id",
+        "libelle",
+        "stock"
+      ],
+      "ordered": true,
+      "reference": "SELECT id, libelle, stock FROM produit WHERE stock < seuil_alerte ORDER BY stock, id",
+      "mutants": [
+        "SELECT id, libelle, stock FROM produit WHERE stock <= seuil_alerte ORDER BY stock, id",
+        "SELECT id, libelle, stock FROM produit WHERE stock < seuil_alerte"
+      ]
+    },
     acceptance: [
       { args: [2, 10], expected: 2 },
       { args: [5, 10], expected: 5 },

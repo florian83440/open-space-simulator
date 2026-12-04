@@ -51,6 +51,14 @@ export const TOOL_BASICS: Record<PcAppId, ToolHowTo> = {
     usage: 'La documentation partagée : specs, comptes rendus, architecture.',
     steps: ['Arbre à gauche : Spécifications contient une page « SPEC — … » par lot.', 'Clique sur une page pour la lire ; « Modifier » pour l’éditer.'],
   },
+  sql: {
+    usage: 'Le client SQL de la base TechShop : les tables, leurs colonnes et les données de développement.',
+    steps: [
+      'À gauche : clique sur une table pour voir ses colonnes et ses premières lignes.',
+      'Écris une requête dans l’éditeur, puis Exécuter (Ctrl+Entrée) : le résultat s’affiche dessous.',
+      'La base de développement est remise à neuf à chaque exécution : tu peux tout essayer.',
+    ],
+  },
   code: {
     usage: 'L’éditeur de code du dépôt techshop-api (PHP).',
     steps: [
@@ -265,6 +273,40 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
       ['Recette', 'Vérification que le livrable respecte le besoin, avant la mise en production.'],
       ['Valeur limite', 'Valeur pile sur un seuil, ou juste autour : là où le code se trompe le plus.'],
       ['PHPUnit', 'L’outil de tests automatisés de PHP.'],
+    ],
+  },
+  dba: {
+    metier:
+      'Le développeur base de données conçoit la structure des données (tables, clés, contraintes) et écrit les requêtes SQL dont l’application a besoin. Il garantit que les données restent justes, cohérentes, rapides à lire et protégées.',
+    projet: [
+      'Quand une spec est publiée, le lot a un besoin de données : lis-le dans Base de données (et les règles dans la spec Confluence).',
+      'Explore les tables, écris la requête et essaie-la sur la base de développement.',
+      'Vérifie les cas limites : lignes absentes (LEFT JOIN), valeurs NULL, statuts à exclure, égalité pile sur un seuil.',
+      'Publie la requête dans le dépôt (sql/). En production, le client la vérifie sur ses propres données : une requête fausse déclenche une anomalie.',
+    ],
+    collabore: [
+      { avec: 'ba', pourquoi: 'Ses règles disent quelles données compter ou exclure.' },
+      { avec: 'dev', pourquoi: 'Son code PHP appelle tes requêtes ; mettez-vous d’accord sur les colonnes.' },
+      { avec: 'qa', pourquoi: 'Elle connaît les cas limites qui font tomber une requête.' },
+    ],
+    outils: {
+      sql: { usage: 'Ton outil principal : la base TechShop et tes requêtes.', steps: ['Choisis le lot, lis son besoin, écris, exécute, publie.'] },
+      confluence: { usage: 'Les règles de chaque lot sont dans sa spec.', steps: [] },
+      jira: { usage: 'Les stories du sprint de ton équipe.', steps: [] },
+    },
+    pieges: [
+      'Oublier les lignes qui n’ont pas de correspondance (une jointure interne les fait disparaître).',
+      'Comparer à NULL avec = au lieu de IS NULL.',
+      'Compter les commandes annulées ou non livrées.',
+      'Coller une saisie utilisateur dans une requête : c’est la porte ouverte à l’injection SQL.',
+    ],
+    glossaire: [
+      ['Clé primaire', 'Colonne (ou groupe de colonnes) qui identifie une ligne de façon unique.'],
+      ['Clé étrangère', 'Colonne qui fait référence à la clé primaire d’une autre table.'],
+      ['Jointure', 'Assembler les lignes de deux tables qui se correspondent (JOIN … ON …).'],
+      ['Agrégat', 'Calcul sur un groupe de lignes : SUM, COUNT, AVG, MIN, MAX, avec GROUP BY.'],
+      ['Index', 'Structure qui accélère la recherche sur une colonne.'],
+      ['Requête préparée', 'Requête dont les valeurs sont passées en paramètres : protège de l’injection SQL.'],
     ],
   },
   devops: {

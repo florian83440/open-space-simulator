@@ -28,7 +28,7 @@ export const ZONES: Record<ZoneId, TeamInfo> = {
 export const TEAM_IDS: readonly TeamId[] = ['a', 'b']
 
 /** Rôles tenus dans chaque équipe ; les autres rôles forment le pôle transverse et servent les deux. */
-export const TEAM_ROLES: readonly RoleId[] = ['ba', 'po', 'sm', 'dev', 'qa']
+export const TEAM_ROLES: readonly RoleId[] = ['ba', 'po', 'sm', 'dev', 'dba', 'qa']
 
 export const isTeamRole = (role: RoleId) => TEAM_ROLES.includes(role)
 
