@@ -37,6 +37,40 @@ Le client est en **vue à la première personne** avec un rendu plus réaliste q
 **clic** pour capturer la souris, **ZQSD** se déplacer, **Maj** courir, **A/E** tourner,
 **G** sur le poste visé au réticule pour s'installer, **H** chat, **Échap** quitter le poste.
 
+## Partie en classe (multijoueur, bêta sur le réseau de la salle)
+
+Le serveur de partie (`server/`) tient la partie : code d'accès, répartition des étudiants, et
+l'état partagé du projet (lots, Jira, mails, Confluence, dépôt, pipelines, horloge, score). Il
+réutilise la logique du client et exécute le PHP (WebAssembly) côté serveur.
+
+**Sur le PC de l'enseignant** (Node 20+) :
+
+```bash
+cd client && npm install            # une fois
+cd ../server && npm install         # une fois
+OSS_PROF_PASSWORD=monMotDePasse npm run dev     # terminal 1, dans server/ : serveur de partie (port 2567)
+npm run dev                                     # terminal 2, dans client/ : le jeu, ouvert au réseau local
+```
+
+Sous PowerShell : `$env:OSS_PROF_PASSWORD='monMotDePasse'; npm run dev`.
+Vite affiche l'adresse « Network » (ex. `http://192.168.1.20:5173`) : c'est celle que les
+étudiants ouvrent. Le pare-feu Windows doit autoriser Node sur le réseau privé.
+
+1. L'enseignant ouvre cette adresse, onglet **Enseignant**, saisit le mot de passe et **crée la partie** :
+   un code à 6 caractères s'affiche.
+2. Les étudiants ouvrent la même adresse, onglet **Étudiant**, saisissent le code et leur prénom.
+3. L'enseignant clique **Répartir au hasard** (une chaîne BA-PO-Dev-QA par équipe d'abord, puis DevOps,
+   DBA, SM, pôle transverse, puis des doublons), ajuste à la main, puis **lance la partie**.
+4. Pendant la partie, l'espace enseignant affiche le score, les revenus et l'étape de chaque lot des deux
+   équipes, et le fil des événements. On peut changer le rôle d'un étudiant en cours de partie.
+
+Un étudiant qui recharge sa page retrouve sa place. **Jouer en solo** (sans serveur) reste possible
+depuis l'accueil, ou avec `?solo` dans l'adresse.
+
+**En ligne (VPS, plus tard)** : `npm run build` dans `client/`, puis dans `server/`
+`PORT=8080 OSS_PROF_PASSWORD=… npm start` : le serveur sert alors le jeu compilé et la WebSocket sur un
+seul port. Mettre un proxy HTTPS devant (Caddy ou Nginx) pour avoir `https://` et `wss://`.
+
 ## Démarrer le prototype
 
 Ouvrir `prototype/oss-v1.html` dans Chrome/Edge/Firefox (connexion requise la 1ʳᵉ fois pour les

@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import App from './App.vue'
+import Root from './Root.vue'
 // Polices de l'ATH (embarquées : pas de dépendance réseau en salle).
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/600.css'
@@ -10,4 +10,4 @@ import '@fontsource/chakra-petch/700.css'
 import './styles/theme.css'
 import './styles/ath.css'
 
-createApp(App).use(createPinia()).mount('#app')
+createApp(Root).use(createPinia()).mount('#app')

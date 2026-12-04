@@ -117,8 +117,9 @@ Le travail réel de chaque rôle passe par ces outils (voir « Projet d'équipe 
   Haut-gauche `RoleCard` (niveau/XP = points de tâches du rôle, tâches du rôle : intro, tuto, réunions,
   objectif du jour) ; haut-droite `TeamPanel` (horloge, sprint, énergie/stress, équipe avec statut) ;
   bas-gauche `TaskTracker` (tâche « Mon poste », tickets Jira/GLPI du rôle, info-bulle au survol) ;
-  bas-centre `Hotbar` 6 touches + `Inventory` (sac 18 cases, glisser vers la barre) ; bas-droite
-  `PhoneButton` + `Phone` (**téléphone façon Android** : accueil, Messages, Mail, Agenda).
+  bas-centre `Hotbar` 6 touches + `Inventory` (sac 18 cases, glisser vers la barre) ; `Phone`
+  (**téléphone façon Android** : accueil, Messages, Mail, Agenda ; ouvert par T ou la barre rapide, pas
+  de bouton à l'écran).
 - Logique pure `logic/hud.ts` (niveaux, statut déterministe des collègues, énergie/stress) ; stores
   `inventory.ts` et `vitals.ts`. Touches : **1–6** barre rapide, **I** sac, **T** téléphone, **G**
   interagir (E reste la rotation caméra), Échap ferme sac et téléphone.

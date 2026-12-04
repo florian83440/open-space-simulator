@@ -13,6 +13,12 @@ export default defineConfig({
   // rester pré-bundlé : il dépend de modules CommonJS (ini).
   optimizeDeps: { exclude: ['@php-wasm/web-8-3'] },
   worker: { format: 'es' },
+  // Bêta en salle : le jeu est servi à tout le réseau local (host) et Vite relaie la WebSocket
+  // de la partie vers le serveur (cd server && npm run dev, port 2567).
+  server: {
+    host: true,
+    proxy: { '/ws': { target: 'ws://localhost:2567', ws: true } },
+  },
   test: {
     environment: 'node',
   },

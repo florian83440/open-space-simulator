@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { ROLES } from '@/data/roles'
 import { isTeamRole, TEAM_IDS, ZONES } from '@/data/teams'
+import { net } from '@/net/client'
 import { useGameStore } from '@/stores/game'
 
 const game = useGameStore()
 </script>
 
 <template>
-  <!-- Outil de test : en partie, le rôle sera tiré au hasard par le serveur. -->
-  <div class="apanel col selector">
+  <!-- Outil de test (solo) : en partie en ligne, l'enseignant attribue les rôles. -->
+  <div v-if="!net.online" class="apanel col selector">
     <span class="alabel">Rôle (test)</span>
     <div class="row chips">
       <button
