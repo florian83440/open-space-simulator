@@ -10,6 +10,8 @@ import { useGameStore } from './game'
 import { groupOfRole, useGlpiStore } from './glpi'
 import { useMailStore } from './mail'
 import { useTasksStore } from './tasks'
+import { isTeamRole } from '@/data/teams'
+import { isReplica } from '@/net/mode'
 
 export interface DayRequest {
   /** « rôle:jour » : une demande par rôle et par jour. */
@@ -48,7 +50,7 @@ export const useRequestsStore = defineStore('requests', () => {
     if (!r) return
     const item: DayRequest = { key, requestId: r.id, role, day, ticketId: null, answer: null, pts: 0 }
     if (r.channel === 'mail') {
-      mail.deliver({ from: r.from, to: [role], subject: r.subject, body: r.body, requestKey: key })
+      mail.deliver({ from: r.from, to: [role], team: isTeamRole(role) ? game.teamId : undefined, subject: r.subject, body: r.body, requestKey: key })
     } else {
       const t = glpi.create(
         {
@@ -68,7 +70,8 @@ export const useRequestsStore = defineStore('requests', () => {
   watch(
     () => [clock.day, clock.minutes] as const,
     ([day, minutes]) => {
-      for (const role of ROLES)
+      // En partie en ligne, chaque poste ne fait arriver que la demande de son propre rôle.
+      for (const role of isReplica() ? ROLES.filter((r) => r.id === game.roleId) : ROLES)
         if (!delivered.value[`${role.id}:${day}`] && minutes >= requestTime(role.id, day)) deliver(role.id, day)
     },
     { immediate: true },

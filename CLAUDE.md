@@ -352,3 +352,26 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   requête de lecture → `sql/TS-xx.sql`, notée sur la base de dev + les **données du client (internes)**,
   jamais la correction. Sans requête publiée, le lot n'est pas mis en production ; une requête fausse sur
   les données du client → incident assigné au DBA. `logic/sql.test.ts` vérifie chaque lot en vrai SQL.
+
+## Partie en ligne (V4, décision du 04/12/2026)
+
+- **Accueil** (`Root.vue` → `ui/lobby/`) : onglet Étudiant (code de partie + prénom → salle d'attente),
+  onglet Enseignant (mot de passe `OSS_PROF_PASSWORD` → `ProfDashboard.vue` : créer la partie, code,
+  « Répartir au hasard » puis ajustement, lancer, suivi des deux équipes, terminer). Solo : bouton ou `?solo`.
+  Une partie à la fois par serveur (bêta) ; un code = toute l'entreprise (deux équipes + pôle).
+- **Serveur** `server/` (Node + `ws`, lancé par `tsx` avec l'alias `@` vers `client/src`) : `hub.ts`
+  (salle d'attente, enseignant, droits), `index.ts` (WebSocket `/ws`, sert `client/dist`). Vite relaie `/ws`
+  en dev (`server.proxy`), et `host: true` ouvre le jeu au réseau de la salle.
+- **Monde partagé** `net/world.ts` : le serveur fait tourner **les mêmes stores Pinia** (sans interface) et
+  exécute les actions des joueurs avec leur rôle et leur équipe (contrôle : lot de son équipe, action de son
+  rôle). `net/shared.ts` liste ce qui est partagé : état envoyé aux clients (`keys`), brouillons d'équipe
+  écrits entrée par entrée par le rôle concerné (`drafts`), actions exécutées par le serveur (`actions`),
+  boîtes mail filtrées par joueur (`entries`). Tout le reste (poste, GLPI, réseau, inventaire…) reste local.
+- **Client** `net/client.ts` : en partie, les actions partagées deviennent des appels au serveur (promesses :
+  l'interface les `await`), l'état arrive par `state`, les points et notifications par `effect`
+  (`net/effects.ts`). `net/mode.ts` (`isReplica`) coupe chez les clients les automatismes que seul le
+  serveur doit faire (revenus, CI, fermeture des anomalies). Pages Confluence nettoyées par DOMPurify.
+- **À ajouter un store partagé** : l'ajouter à `SHARED`, faire passer ses points et notifications par
+  `effects`, garder ses automatismes sous `!isReplica()`, et `await` ses actions dans l'interface.
+- **Pas encore partagé** : GLPI et parc, daily (la salle virtuelle reste scriptée chez chacun), positions des
+  avatars en 3D, interventions physiques. Répartition pure `logic/lobby.ts`.

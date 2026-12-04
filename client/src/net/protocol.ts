@@ -1,0 +1,75 @@
+// Messages échangés entre le navigateur et le serveur de partie (WebSocket, JSON).
+
+import type { IconName } from '@/data/icons'
+import type { RoleId } from '@/data/roles'
+import type { TeamId } from '@/data/teams'
+
+export type GameStatus = 'attente' | 'en-cours'
+
+/** Un étudiant tel que le voit l'enseignant. */
+export interface PlayerView {
+  id: string
+  name: string
+  team: TeamId | null
+  role: RoleId | null
+  connected: boolean
+}
+
+/** Suivi de la partie pour l'enseignant. */
+export interface GameStats {
+  teamScore: Record<TeamId, number>
+  teamRevenue: Record<TeamId, number>
+  /** Étape de chaque lot (id → étape). */
+  stages: Record<string, string>
+  clock: string
+  feed: { at: string; text: string; pts: number; team: TeamId }[]
+}
+
+export interface LobbyView {
+  code: string
+  status: GameStatus
+  players: PlayerView[]
+  stats: GameStats | null
+}
+
+/** Ce que voit un étudiant de la partie avant le lancement. */
+export interface MyLobby {
+  code: string
+  status: GameStatus
+  name: string
+  team: TeamId | null
+  role: RoleId | null
+  count: number
+}
+
+export type ClientMsg =
+  | { t: 'prof:login'; password: string }
+  | { t: 'prof:resume'; token: string }
+  | { t: 'prof:create' }
+  | { t: 'prof:assign'; playerId: string; team: TeamId | null; role: RoleId | null }
+  | { t: 'prof:shuffle' }
+  | { t: 'prof:start' }
+  | { t: 'prof:kick'; playerId: string }
+  | { t: 'prof:end' }
+  | { t: 'join'; code: string; name: string }
+  | { t: 'rejoin'; token: string }
+  | { t: 'leave' }
+  | { t: 'rpc'; id: number; store: string; action: string; args: unknown[] }
+  | { t: 'draft'; store: string; key: string; entry: string; value: unknown }
+
+export type ServerMsg =
+  | { t: 'error'; message: string; fatal?: boolean }
+  | { t: 'prof:ok'; token: string }
+  | { t: 'lobby'; lobby: LobbyView }
+  | { t: 'joined'; token: string; me: MyLobby }
+  | { t: 'me'; me: MyLobby }
+  | { t: 'start'; serverNow: number; snapshot: Record<string, Record<string, unknown>> }
+  | { t: 'state'; store: string; key: string; value?: unknown; entries?: Record<string, unknown>; removed?: string[] }
+  | { t: 'effect'; kind: 'points'; team: TeamId; pts: number }
+  | { t: 'effect'; kind: 'notify'; team: TeamId | null; roles: RoleId[] | null; text: string; icon: IconName }
+  | { t: 'rpc:res'; id: number; ok: boolean; result?: unknown; error?: string }
+  | { t: 'ended' }
+
+/** Code de partie : 6 caractères sans ambiguïté (pas de O/0, I/1). */
+export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const normalizeCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)

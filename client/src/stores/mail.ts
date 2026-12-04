@@ -118,6 +118,8 @@ export const useMailStore = defineStore('mail', () => {
 
   /** Fait arriver un mail chez les rôles destinataires (de l'équipe `team` s'il est précisé). */
   function deliver(m: Omit<MailSeed, 'id' | 'at'>) {
+    // Partie en ligne : deux joueurs du même rôle et de la même équipe envoient la même demande du jour.
+    if (m.requestKey && arrived.some((a) => a.requestKey === m.requestKey && a.team === m.team)) return
     const seed: MailSeed = { ...m, id: `in-${++seq}`, at: clock.minutes }
     arrived.push(seed)
     for (const [k, box] of Object.entries(boxes.value)) {
