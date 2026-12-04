@@ -48,8 +48,8 @@ const hits = computed(() => {
 })
 
 const message = ref('')
-function commit() {
-  if (code.commit(message.value, game.me.name, stamp(clock.minutes))) message.value = ''
+async function commit() {
+  if (await code.commit(message.value, game.me.name, stamp(clock.minutes))) message.value = ''
 }
 
 const LANG_LABEL: Record<string, string> = { php: 'PHP', js: 'JavaScript', json: 'JSON', css: 'CSS', md: 'Markdown', html: 'HTML' }

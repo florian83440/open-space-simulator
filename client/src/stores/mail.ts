@@ -61,11 +61,14 @@ export const useMailStore = defineStore('mail', () => {
     return [...MAIL_SEED, ...arrived].filter((m) => addressed(m, role, team)).map((m) => toMail(m, role, team))
   }
 
+  /** Ouvre la boîte d'un joueur (le serveur ouvre celles de tous les joueurs de la partie). */
+  function ensureBox(role: RoleId, team: TeamId) {
+    const k = boxKey(role, team)
+    if (!boxes.value[k]) boxes.value[k] = seedFor(role, team)
+  }
   watch(
     () => boxKey(game.roleId, game.teamId),
-    (k) => {
-      if (!boxes.value[k]) boxes.value[k] = seedFor(game.roleId, game.teamId)
-    },
+    () => ensureBox(game.roleId, game.teamId),
     { immediate: true, flush: 'sync' },
   )
   const mails = computed<Mail[]>(() => boxes.value[boxKey(game.roleId, game.teamId)] ?? [])
@@ -123,5 +126,5 @@ export const useMailStore = defineStore('mail', () => {
     }
   }
 
-  return { mails, unread, deliver, inFolder, find, markRead, toggleFlag, moveTo, send }
+  return { boxes, ensureBox, mails, unread, deliver, inFolder, find, markRead, toggleFlag, moveTo, send }
 })

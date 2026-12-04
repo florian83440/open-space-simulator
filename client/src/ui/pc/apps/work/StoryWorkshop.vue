@@ -28,11 +28,11 @@ function toggle(i: number) {
   d.criteres = d.criteres.includes(i) ? d.criteres.filter((x) => x !== i) : [...d.criteres, i]
 }
 
-function publish() {
+async function publish() {
   if (!lot.value || !complete.value) return
   if (!confirm('Envoyer la story dans le sprint ? Le Dev et la QA commenceront à partir d’elle.')) return
   const { titre, key } = lot.value
-  const story = project.publishStory(lot.value.id)
+  const story = await project.publishStory(lot.value.id)
   if (story) done.value = { titre, key, story }
 }
 function next() {

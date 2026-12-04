@@ -17,6 +17,8 @@ import {
 import { isSelectOnly, runSql as execSql, scoreQuery, sqlFile, sqlFileSource, type SqlResult } from '@/logic/sql'
 import { runSuite, type Files, type PhpCase, type SuiteResult } from '@/php/harness'
 import { getPhp } from '@/php/active'
+import { effects } from '@/net/effects'
+import { isReplica } from '@/net/mode'
 import { useClockStore } from './clock'
 import { useCodeStore } from './code'
 import { useDocsStore } from './docs'
@@ -145,12 +147,12 @@ export const useProjectStore = defineStore('project', () => {
       const k = contribKey(role, team)
       contribByKey.value[k] = (contribByKey.value[k] ?? 0) + pts
     }
-    if (game.concernsMe(team)) game.addPoints(pts)
+    effects.points(team, pts)
     log(team, text, pts, role)
   }
 
   function notify(team: TeamId, roles: readonly RoleId[], text: string, icon: 'info' | 'tasks' | 'git' | 'board' = 'tasks') {
-    if (roles.includes(game.roleId) && game.concernsMe(team)) game.toast(text, icon)
+    effects.notify(team, roles, text, icon)
   }
 
   // ── Demandes du client ──────────────────────────────────────────────────────────────────
@@ -233,7 +235,8 @@ export const useProjectStore = defineStore('project', () => {
 
   let caseSeq = 0
   function addCase(id: string) {
-    suite(id).push({ id: `c${++caseSeq}`, args: byId(id).code.params.map(() => ''), expected: '' })
+    // Identifiant unique même si deux QA ajoutent des cas en même temps (partie en ligne).
+    suite(id).push({ id: `c${++caseSeq}-${Math.random().toString(36).slice(2, 6)}`, args: byId(id).code.params.map(() => ''), expected: '' })
   }
   function removeCase(id: string, caseId: string) {
     suites.value[id] = suite(id).filter((c) => c.id !== caseId)
@@ -340,6 +343,7 @@ export const useProjectStore = defineStore('project', () => {
   watch(
     () => Object.keys(qaRuns.value).map((id) => `${id}:${lastRunGreen(id)}`).join(),
     () => {
+      if (isReplica()) return
       for (const id of Object.keys(bugs.value)) {
         if (lastRunGreen(id) && stages.value[id] !== 'incident') {
           jira.setStatus(bugs.value[id]!, 'done')
@@ -509,7 +513,7 @@ export const useProjectStore = defineStore('project', () => {
   watch(
     () => clock.elapsed,
     (t, prev) => {
-      if (prev === undefined || t <= prev) return
+      if (prev === undefined || t <= prev || isReplica()) return
       for (const team of TEAM_IDS) {
         acc[team] += (incomeOf(team) / 60) * (t - prev)
         const whole = Math.floor(acc[team])
@@ -517,7 +521,7 @@ export const useProjectStore = defineStore('project', () => {
         acc[team] -= whole
         teamRevenue.value[team] += whole
         teamScore.value[team] += whole
-        if (game.concernsMe(team)) game.addPoints(whole)
+        effects.points(team, whole)
       }
     },
   )
@@ -561,7 +565,7 @@ export const useProjectStore = defineStore('project', () => {
     lots: LOTS, stages, specDrafts, specs, storyDrafts, stories, suites, published, qaRuns, qaBusy, validations, bugs,
     score, revenue, contrib, feed, income, progress, delivered, teamScore, teamRevenue, allFeed, incomeOf, lotsOf,
     byId, stageInfo, specDraft, publishSpec, storyDraft, publishStory, canTest, suite, addCase, removeCase, phpCases, testsDirty,
-    sqlDrafts, sqlRuns, sqlPublished, sqlBusy, canQuery, runSql, publishSql, sqlConforme,
+    lastIncident, sqlDrafts, sqlRuns, sqlPublished, sqlBusy, canQuery, runSql, publishSql, sqlConforme,
     runQa, publishTests, lastRunGreen, canValidate, validate, reportBug, runRecettes, onProduction, todoFor,
   }
 })

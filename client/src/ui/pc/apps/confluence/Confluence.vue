@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DOMPurify from 'dompurify'
 import { computed, nextTick, ref } from 'vue'
 import { useClockStore } from '@/stores/clock'
 import { useDocsStore, type DocPage } from '@/stores/docs'
@@ -14,6 +15,8 @@ const me = computed(() => game.me)
 
 const currentId = ref('home')
 const page = computed(() => docs.find(currentId.value))
+/** Les pages sont écrites par d'autres joueurs (partie en ligne) : HTML nettoyé avant affichage. */
+const safeHtml = computed(() => DOMPurify.sanitize(page.value?.html ?? ''))
 const editing = ref(false)
 const draftTitle = ref('')
 const body = ref<HTMLElement>()
@@ -53,7 +56,7 @@ async function edit() {
   draftTitle.value = page.value.title
   editing.value = true
   await nextTick()
-  body.value!.innerHTML = page.value.html
+  body.value!.innerHTML = safeHtml.value
   body.value!.focus()
 }
 function save() {
@@ -65,7 +68,7 @@ function cancel() {
   editing.value = false
 }
 async function createChild() {
-  const p = docs.create(page.value?.id ?? 'home', me.value.name, stamp(clock.minutes))
+  const p = await docs.create(page.value?.id ?? 'home', me.value.name, stamp(clock.minutes))
   if (page.value) collapsed.value[page.value.id] = false
   currentId.value = p.id
   await edit()
@@ -144,7 +147,7 @@ const TOOLS: { label: string; title: string; run: () => void }[] = [
           </div>
           <div v-if="editing" ref="body" class="doc editable" contenteditable="true" />
           <!-- Contenu local (graine + éditions du joueur) ; à nettoyer avec DOMPurify en V4. -->
-          <div v-else class="doc" v-html="page.html" />
+          <div v-else class="doc" v-html="safeHtml" />
         </article>
       </section>
     </div>

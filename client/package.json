@@ -16,6 +16,7 @@
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@php-wasm/universal": "^3.1.67",
     "@php-wasm/web-8-3": "^3.1.67",
+    "dompurify": "^3.5.1",
     "pinia": "^4.1.0",
     "vue": "^3.5.46"
   },

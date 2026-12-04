@@ -10,9 +10,9 @@ const game = useGameStore()
 
 const form = reactive({ type: 'story' as IssueType, summary: '', description: '', priority: 'medium' as IssuePriority })
 
-function submit() {
+async function submit() {
   if (!form.summary.trim()) return
-  const issue = jira.create({ ...form, summary: form.summary.trim(), reporter: game.roleId })
+  const issue = await jira.create({ ...form, summary: form.summary.trim(), reporter: game.roleId })
   emit('close')
   emit('created', issue.key)
 }

@@ -23,11 +23,11 @@ const ruleIdx = computed(() => (draft.value ? draft.value.classes.flatMap((c, i)
 /** Résultat affiché après publication (le score, jamais la correction). */
 const done = ref<{ titre: string; spec: PublishedSpec } | null>(null)
 
-function publish() {
+async function publish() {
   if (!lot.value || !complete.value) return
   if (!confirm('Publier la spec dans Confluence ? Une seule publication : l’équipe travaillera à partir de ce texte.')) return
   const titre = lot.value.titre
-  const spec = project.publishSpec(lot.value.id)
+  const spec = await project.publishSpec(lot.value.id)
   if (spec) done.value = { titre, spec }
 }
 function next() {

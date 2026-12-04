@@ -7,6 +7,8 @@ import { jobDefs, pipelineStatus, viewPipeline, type JobRun, type Pipeline } fro
 import { qaCaseToPhp } from '@/logic/project'
 import { lint, sourceFiles, type Files, type PhpCase } from '@/php/harness'
 import { getPhp } from '@/php/active'
+import { effects } from '@/net/effects'
+import { isReplica } from '@/net/mode'
 import { useClockStore } from './clock'
 import { useCodeStore } from './code'
 import { useGameStore } from './game'
@@ -157,7 +159,7 @@ export const usePipelinesStore = defineStore('pipelines', () => {
   watch(
     () => code.log[0]?.hash,
     (h, prev) => {
-      if (h && h !== prev) {
+      if (h && h !== prev && !isReplica()) {
         const head = code.log[0]!
         void launch('main', { hash: head.hash, message: head.message, author: head.author }, { ...code.committed }, head.author)
       }
@@ -167,6 +169,7 @@ export const usePipelinesStore = defineStore('pipelines', () => {
   // Fin des déploiements et des pipelines : historique des environnements + notifications.
   const seen = new Map<string, string>()
   watch(now, () => {
+    if (isReplica()) return
     for (const p of pipelines.value) {
       if (p.startedAt < 0) continue
       const v = views(p)
@@ -180,7 +183,7 @@ export const usePipelinesStore = defineStore('pipelines', () => {
             at: `${clock.dayLabel.slice(0, 3)}. ${clock.label}`, by: env === 'recette' ? 'CI' : p.by, kind: 'deploiement',
           })
           if (env === 'production') {
-            game.toast(`Pipeline #${p.id} : version ${p.commit.hash} en production`, 'git')
+            effects.notify(null, null, `Pipeline #${p.id} : version ${p.commit.hash} en production`, 'git')
             const files = sources.get(p.id)
             if (files) void useProjectStore().onProduction(files)
           }
@@ -190,11 +193,10 @@ export const usePipelinesStore = defineStore('pipelines', () => {
       const key = `${p.id}:status`
       if ((st === 'echec' || st === 'manuel') && seen.get(key) !== st) {
         seen.set(key, st)
-        if (game.roleId === 'devops' || game.roleId === 'dev')
-          game.toast(st === 'echec' ? `Pipeline #${p.id} en échec (${p.commit.hash})` : `Pipeline #${p.id} prêt pour la production`, 'git')
+        effects.notify(null, ['devops', 'dev'], st === 'echec' ? `Pipeline #${p.id} en échec (${p.commit.hash})` : `Pipeline #${p.id} prêt pour la production`, 'git')
       }
     }
   })
 
-  return { pipelines: sorted, deployments, now, find, views, status, current, canDeployProd, run, retry, deployProd, rollback }
+  return { pipelineList: pipelines, pipelines: sorted, deployments, now, find, views, status, current, canDeployProd, run, retry, deployProd, rollback }
 })

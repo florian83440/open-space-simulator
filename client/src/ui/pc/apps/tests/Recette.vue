@@ -47,9 +47,9 @@ async function exec() {
   msg.value = ''
   await project.runQa(lotId.value)
 }
-function publish() {
+async function publish() {
   if (!lotId.value) return
-  const hash = project.publishTests(lotId.value)
+  const hash = await project.publishTests(lotId.value)
   msg.value = hash ? `Recette versionnée (commit ${hash}) : le pipeline va la jouer.` : 'Aucun cas valide à publier.'
 }
 async function validate() {
@@ -57,9 +57,9 @@ async function validate() {
   const v = await project.validate(lotId.value)
   msg.value = v ? `Recette validée.` : 'Validation impossible.'
 }
-function bug() {
+async function bug() {
   if (!lotId.value) return
-  const key = project.reportBug(lotId.value)
+  const key = await project.reportBug(lotId.value)
   msg.value = key ? `Anomalie ${key} créée dans Jira et assignée au Dev.` : ''
 }
 

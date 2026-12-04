@@ -16,15 +16,18 @@ export const SPRINT = 12
  */
 export const useClockStore = defineStore('clock', () => {
   const calendar = useCalendarStore()
-  const startedAt = Date.now()
+  /** Début de la partie (ms, horloge du serveur en partie en ligne). */
+  const startedAt = ref(Date.now())
+  /** Écart entre l'horloge du serveur et celle du poste (ms) : 0 en solo. */
+  let skew = 0
   const now = ref(Date.now())
   // Pas de 250 ms : l'heure de jeu ne saute jamais une minute (rappels de réunion).
-  setInterval(() => (now.value = Date.now()), 250)
+  setInterval(() => (now.value = Date.now() + skew), 250)
   /** Avance rapide (tests, démonstration). */
   const offset = ref(0)
 
   /** Secondes réelles écoulées depuis le début de la partie (précises). */
-  const realSeconds = computed(() => (now.value - startedAt) / 1000 + offset.value)
+  const realSeconds = computed(() => (now.value - startedAt.value) / 1000 + offset.value)
   /** Secondes réelles entières (supervision, SIEM, pipelines). */
   const elapsed = computed(() => Math.floor(realSeconds.value))
 
@@ -50,8 +53,13 @@ export const useClockStore = defineStore('clock', () => {
   function advance(seconds: number) {
     offset.value += seconds
   }
+  /** Cale l'horloge locale sur celle du serveur (heure du serveur au moment de la réception). */
+  function syncServer(serverNow: number) {
+    skew = serverNow - Date.now()
+    now.value = Date.now() + skew
+  }
 
-  return { day, elapsed, realSeconds, exact, minutes, label, dayLabel, windowsFor, realAt, advance }
+  return { startedAt, offset, syncServer, day, elapsed, realSeconds, exact, minutes, label, dayLabel, windowsFor, realAt, advance }
 })
 
 export function formatTime(min: number): string {
