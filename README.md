@@ -70,7 +70,8 @@ depuis l'accueil, ou avec `?solo` dans l'adresse.
 ## Mise en ligne (Docker, déployé par quai)
 
 Une seule image (`Dockerfile` à la racine) : build du jeu, puis le serveur de partie sert le jeu compilé
-**et** la WebSocket `/ws` sur un seul port (gzip en mémoire, le WASM PHP passe de 18 à 7 Mo). Le HTTPS
+**et** la WebSocket `/ws` sur un seul port. Le serveur est compilé en un seul fichier (`server/build.mjs`,
+lancé par `node`, sans tsx) et le jeu est précompressé en gzip au build (le WASM PHP passe de 18 à 7 Mo). Le HTTPS
 (`https://` et `wss://`) est fait par Traefik, piloté par quai sur le VPS.
 
 Réglages de l'app dans quai :

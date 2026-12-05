@@ -5,8 +5,7 @@
 //
 // Variables : PORT (2567 par défaut), OSS_PROF_PASSWORD (mot de passe de l'espace enseignant).
 
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
-import { gzipSync } from 'node:zlib'
+import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { extname, join, normalize, resolve } from 'node:path'
@@ -45,19 +44,17 @@ const http = createServer((req, res) => {
     'cache-control': file.includes(`${join(DIST, 'assets')}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
     vary: 'accept-encoding',
   }
-  // Compression gzip (le proxy en ligne ne compresse pas) : faite une fois par fichier, gardée en mémoire.
-  if (COMPRESSIBLE.has(extname(file)) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
-    let gz = gzipCache.get(file)
-    if (!gz) gzipCache.set(file, (gz = gzipSync(readFileSync(file), { level: 9 })))
-    res.writeHead(200, { ...headers, 'content-encoding': 'gzip', 'content-length': String(gz.length) })
-    res.end(gz)
+  // Le proxy en ligne ne compresse pas : l'image Docker précompresse le jeu (fichier.gz à côté de
+  // chaque fichier), envoyé tel quel depuis le disque. Sans .gz (bêta en salle), fichier brut.
+  const gz = `${file}.gz`
+  if (/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? '')) && existsSync(gz)) {
+    res.writeHead(200, { ...headers, 'content-encoding': 'gzip', 'content-length': String(statSync(gz).size) })
+    createReadStream(gz).pipe(res)
     return
   }
   res.writeHead(200, headers)
   createReadStream(file).pipe(res)
 })
-const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.wasm', '.svg'])
-const gzipCache = new Map<string, Buffer>()
 
 const hub = new Hub(PASSWORD)
 const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 2 * 1024 * 1024 })
