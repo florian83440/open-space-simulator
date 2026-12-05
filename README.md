@@ -78,6 +78,7 @@ Réglages de l'app dans quai :
 | Champ | Valeur |
 |---|---|
 | Repo | `florian83440/open-space-simulator`, branche `main` |
+| Domaine | `open-space.florian-aime.fr` (enregistrement A OVH → IP du VPS) |
 | `dockerfilePath` | `Dockerfile` |
 | `containerPort` | `2567` |
 | `healthcheckPath` | `/` |
