@@ -67,9 +67,27 @@ Vite affiche l'adresse « Network » (ex. `http://192.168.1.20:5173`) : c'est ce
 Un étudiant qui recharge sa page retrouve sa place. **Jouer en solo** (sans serveur) reste possible
 depuis l'accueil, ou avec `?solo` dans l'adresse.
 
-**En ligne (VPS, plus tard)** : `npm run build` dans `client/`, puis dans `server/`
-`PORT=8080 OSS_PROF_PASSWORD=… npm start` : le serveur sert alors le jeu compilé et la WebSocket sur un
-seul port. Mettre un proxy HTTPS devant (Caddy ou Nginx) pour avoir `https://` et `wss://`.
+## Mise en ligne (Docker, déployé par quai)
+
+Une seule image (`Dockerfile` à la racine) : build du jeu, puis le serveur de partie sert le jeu compilé
+**et** la WebSocket `/ws` sur un seul port (gzip en mémoire, le WASM PHP passe de 18 à 7 Mo). Le HTTPS
+(`https://` et `wss://`) est fait par Traefik, piloté par quai sur le VPS.
+
+Réglages de l'app dans quai :
+
+| Champ | Valeur |
+|---|---|
+| Repo | `florian83440/open-space-simulator`, branche `main` |
+| `dockerfilePath` | `Dockerfile` |
+| `containerPort` | `2567` |
+| `healthcheckPath` | `/` |
+| Variable | `OSS_PROF_PASSWORD` (mot de passe de l'espace enseignant, **obligatoire**) |
+
+La partie est **en mémoire** : redéployer pendant un cours la termine. Ne pas laisser l'auto-déploiement
+sur push actif pendant les séances.
+
+Essai local de l'image : `OSS_PROF_PASSWORD=… docker compose up --build` → http://localhost:2567.
+Sans Docker : `npm run build` dans `client/`, puis `PORT=2567 OSS_PROF_PASSWORD=… npm start` dans `server/`.
 
 ## Démarrer le prototype
 

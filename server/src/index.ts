@@ -5,7 +5,8 @@
 //
 // Variables : PORT (2567 par défaut), OSS_PROF_PASSWORD (mot de passe de l'espace enseignant).
 
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { extname, join, normalize, resolve } from 'node:path'
@@ -39,12 +40,24 @@ const http = createServer((req, res) => {
     return
   }
   if (!existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html')
-  res.writeHead(200, {
+  const headers: Record<string, string> = {
     'content-type': MIME[extname(file)] ?? 'application/octet-stream',
     'cache-control': file.includes(`${join(DIST, 'assets')}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
-  })
+    vary: 'accept-encoding',
+  }
+  // Compression gzip (le proxy en ligne ne compresse pas) : faite une fois par fichier, gardée en mémoire.
+  if (COMPRESSIBLE.has(extname(file)) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
+    let gz = gzipCache.get(file)
+    if (!gz) gzipCache.set(file, (gz = gzipSync(readFileSync(file), { level: 9 })))
+    res.writeHead(200, { ...headers, 'content-encoding': 'gzip', 'content-length': String(gz.length) })
+    res.end(gz)
+    return
+  }
+  res.writeHead(200, headers)
   createReadStream(file).pipe(res)
 })
+const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.wasm', '.svg'])
+const gzipCache = new Map<string, Buffer>()
 
 const hub = new Hub(PASSWORD)
 const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 2 * 1024 * 1024 })
