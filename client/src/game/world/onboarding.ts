@@ -195,6 +195,9 @@ export function buildOnboarding(b: Builder, reg: SeatRegistry): OnboardingRoom {
   // Hors de l'étage : pas de fusion avec l'open space (boîtes englobantes immenses) ni d'ombre
   // (la carte d'ombre couvrirait les deux).
   const meshes = b.scene.meshes.filter((m) => !before.has(m))
+  // Vidé : sinon `setEnabled` (même portée) garderait en vie tous les meshes de l'étage, y compris
+  // les milliers de pièces détruites après leur fusion (mergeStaticMeshes).
+  before.clear()
   for (const m of meshes) m.metadata = { ...(m.metadata ?? {}), keep: true, noShadow: true, outside: true }
 
   return {

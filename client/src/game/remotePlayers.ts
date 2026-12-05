@@ -5,6 +5,7 @@ import type { AvatarView } from '@/net/protocol'
 import { animateSeated, createCharacter, poseWalk, randomLook, sitCharacter, type Character } from './player/avatar'
 import type { Builder } from './world/builder'
 import { noShadow } from './world/builder'
+import { releaseCpuGeometry } from './world/optimize'
 import type { Seat } from './world/seats'
 
 /** Longueur d'un cycle de marche (deux pas), en mètres. */
@@ -101,6 +102,7 @@ export class RemotePlayers {
     const tag = nameTag(this.b, a.name, role.court, role.color)
     tag.parent = c.root
     tag.position.set(0, 2.08, 0)
+    releaseCpuGeometry(c.root.getChildMeshes())
     const r: Remote = { id: a.id, role: a.role, name: a.name, c, tag, x: a.x, z: a.z, yaw: a.yaw, phase: 0, walk: 0, seat: null, target: a }
     c.root.position.set(a.x, 0, a.z)
     this.remotes.set(a.id, r)

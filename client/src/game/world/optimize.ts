@@ -1,4 +1,4 @@
-import { Mesh, RenderTargetTexture, ShadowGenerator, type DirectionalLight, type Scene } from '@/game/babylon'
+import { Mesh, RenderTargetTexture, ShadowGenerator, type AbstractMesh, type DirectionalLight, type Geometry, type Scene } from '@/game/babylon'
 
 /**
  * Fusionne les meshes statiques qui partagent un matériau : quelques dizaines d'appels de rendu au
@@ -38,6 +38,18 @@ export function mergeStaticMeshes(scene: Scene) {
     }
   }
   for (const m of scene.meshes) if (!m.metadata?.keep) m.freezeWorldMatrix()
+}
+
+/**
+ * Libère la copie JavaScript de la géométrie (sommets en tableaux JS, indices, Vector3 des collisions)
+ * des meshes qui n'en ont plus besoin une fois envoyés à la carte graphique : le rendu est identique.
+ * Gardée pour ce qui sert aux collisions ou à la visée (rayon du réticule). À appeler une fois les
+ * meshes construits, fusionnés et rendus visables : c'est la plus grosse part de la RAM du jeu.
+ */
+export function releaseCpuGeometry(meshes: readonly AbstractMesh[]) {
+  const needed = new Set<Geometry>()
+  for (const m of meshes) if (m instanceof Mesh && m.geometry && (m.checkCollisions || m.isPickable)) needed.add(m.geometry)
+  for (const m of meshes) if (m instanceof Mesh && m.geometry && !needed.has(m.geometry)) m.geometry.clearCachedData()
 }
 
 /**

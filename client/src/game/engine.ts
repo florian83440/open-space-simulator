@@ -42,7 +42,7 @@ import { drawBooking } from './world/meetingRooms'
 import { drawKanban, drawWallScreen } from './world/wallboard'
 import { screenGather } from './world/layout'
 import { TEAM_IDS, type TeamId } from '@/data/teams'
-import { setupShadows } from './world/optimize'
+import { releaseCpuGeometry, setupShadows } from './world/optimize'
 import type { Seat } from './world/seats'
 import { zoneAt } from './world/zones'
 
@@ -62,7 +62,9 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   const calendar = useCalendarStore()
   const inventory = useInventoryStore()
   const vitals = useVitalsStore()
-  const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true })
+  // doNotHandleContextLost : Babylon ne garde pas de copie des textures et de la géométrie pour
+  // reconstruire la scène si la carte graphique perd le contexte (rare) : moins de RAM, recharger la page.
+  const engine = new Engine(canvas, true, { stencil: true, doNotHandleContextLost: true })
   const scene = new Scene(engine)
   scene.skipPointerMovePicking = true // pas de picking au survol : on vise via un rayon
   const b = new Builder(scene)
@@ -79,6 +81,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   const welcome = useWelcomeStore()
   let managerTalks = 0
   setupShadows(scene, world.sun)
+  releaseCpuGeometry(scene.meshes)
 
   const isUiOpen = () => store.uiOpen
   // Premier jour : chacun commence seul dans la salle d'intégration, puis rejoint l'open space.
