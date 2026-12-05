@@ -1,0 +1,10 @@
+# Essai local de l'image de production (en ligne, c'est quai qui construit et lance le conteneur).
+#   OSS_PROF_PASSWORD=monmotdepasse docker compose up --build   →  http://localhost:2567
+services:
+  oss:
+    build: .
+    ports:
+      - "2567:2567"
+    environment:
+      OSS_PROF_PASSWORD: ${OSS_PROF_PASSWORD:?Définis OSS_PROF_PASSWORD}
+    restart: unless-stopped
