@@ -120,7 +120,7 @@ Le travail réel de chaque rôle passe par ces outils (voir « Projet d'équipe 
   poste garde son thème (`theme.css`).
 - `ui/Hud.vue` : calque maquetté en **1600×900** mis à l'échelle de la fenêtre, panneaux ancrés aux coins.
   Haut-gauche `RoleCard` (niveau/XP = points de tâches du rôle, tâches du rôle : intro, tuto, réunions,
-  objectif du jour) ; haut-droite `TeamPanel` (horloge, sprint, énergie/stress, équipe avec statut) ;
+  objectif du jour) ; haut-droite `TeamPanel` (horloge, sprint, énergie/stress, **autres joueurs connectés** de sa zone — liste `roster` envoyée par le serveur, pas de PNJ) ;
   bas-gauche `TaskTracker` (tâche « Mon poste », tickets Jira/GLPI du rôle, info-bulle au survol) ;
   bas-centre `Hotbar` 6 touches + `Inventory` (sac 18 cases, glisser vers la barre) ; `Phone`
   (**téléphone façon Android** : accueil, Messages, Mail, Agenda ; ouvert par T ou la barre rapide, pas

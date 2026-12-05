@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { initials, PEOPLE } from '@/data/people'
-import { lighten, memberStatus, STATUS_LABEL, type MemberStatus } from '@/logic/hud'
-import { useCalendarStore } from '@/stores/calendar'
+import { initials } from '@/data/people'
+import { ROLES } from '@/data/roles'
+import { zoneOf, ZONES } from '@/data/teams'
+import { lighten } from '@/logic/hud'
+import { net } from '@/net/client'
 import { SPRINT, useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
 import { useProjectStore } from '@/stores/project'
@@ -10,26 +12,18 @@ import { useVitalsStore } from '@/stores/vitals'
 
 const game = useGameStore()
 const clock = useClockStore()
-const calendar = useCalendarStore()
 const vitals = useVitalsStore()
 const project = useProjectStore()
 
-const STATUS_COLOR: Record<MemberStatus, string> = {
-  dispo: 'var(--ath-ok)',
-  reunion: 'var(--ath-info)',
-  concentre: 'var(--ath-warn)',
-  pause: 'var(--ath-violet)',
-  absent: 'var(--ath-dim)',
-}
-
-/** Les collègues des autres rôles + la directrice des projets. */
+/** Les autres joueurs connectés de sa zone (son équipe, ou le pôle transverse). Pas de PNJ. */
 const team = computed(() =>
-  Object.values(PEOPLE)
-    .filter((p) => (p.role && p.role !== game.roleId) || p.id === 'manager')
+  net.roster
+    .filter((p) => p.connected && p.role && p.name !== net.me?.name && zoneOf(p.role, p.team ?? 'a') === game.zoneId)
     .map((p) => {
-      const status = memberStatus(p.id, p.role, clock.day, clock.minutes, calendar.events)
-      return { id: p.id, ini: initials(p.name), name: p.name.split(' ')[0], job: p.title, bg: lighten(p.color, 0.45), status }
-    }),
+      const role = ROLES.find((r) => r.id === p.role)
+      return { id: p.id, ini: initials(p.name), name: p.name, job: role?.nom ?? '', bg: lighten(role?.color ?? '#888888', 0.45) }
+    })
+    .sort((x, y) => x.name.localeCompare(y.name)),
 )
 </script>
 
@@ -49,23 +43,28 @@ const team = computed(() =>
     </div>
   </div>
   <div class="apanel col members">
-    <span class="alabel">Équipe · {{ team.length }} membres</span>
-    <div class="col" style="gap: 10px">
+    <span class="alabel">{{ ZONES[game.zoneId].court }} · {{ team.length }} connecté{{ team.length > 1 ? 's' : '' }}</span>
+    <div v-if="team.length" class="col" style="gap: 10px">
       <div v-for="m in team" :key="m.id" class="row member">
         <div class="avatar" :style="{ background: m.bg }">
-          {{ m.ini }}<span class="dot" :style="{ background: STATUS_COLOR[m.status] }" />
+          {{ m.ini }}<span class="dot" style="background: var(--ath-ok)" />
         </div>
         <div class="col who">
           <span class="nm">{{ m.name }}</span>
           <span class="job">{{ m.job }}</span>
         </div>
-        <span class="st" :style="{ color: STATUS_COLOR[m.status] }">{{ STATUS_LABEL[m.status] }}</span>
+        <span class="st" style="color: var(--ath-ok)">En ligne</span>
       </div>
     </div>
+    <span v-else class="empty">{{ net.online ? 'Aucun autre joueur connecté dans ton équipe.' : 'Partie solo : pas d’autre joueur.' }}</span>
   </div>
 </template>
 
 <style scoped>
+.empty {
+  font-size: 12px;
+  color: var(--ath-dim);
+}
 .team {
   font-size: 12px;
   color: var(--ath-accent);

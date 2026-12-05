@@ -91,6 +91,8 @@ export type ServerMsg =
   | { t: 'effect'; kind: 'notify'; team: TeamId | null; roles: RoleId[] | null; text: string; icon: IconName }
   | { t: 'rpc:res'; id: number; ok: boolean; result?: unknown; error?: string }
   | { t: 'avatars'; list: AvatarView[] }
+  /** Joueurs de la partie (panneau équipe), renvoyé quand la liste ou les connexions changent. */
+  | { t: 'roster'; list: PlayerView[] }
   | { t: 'ended' }
 
 /** Code de partie : 6 caractères sans ambiguïté (pas de O/0, I/1). */

@@ -7,7 +7,7 @@ import type { WebSocket } from 'ws'
 import { normalizeSlot, shuffleSlots } from '@/logic/lobby'
 import { ROLES, type RoleId } from '@/data/roles'
 import { TEAM_IDS, type TeamId } from '@/data/teams'
-import { CODE_ALPHABET, normalizeCode, type AvatarView, type ClientMsg, type LobbyView, type MyLobby, type Pose, type ServerMsg } from '@/net/protocol'
+import { CODE_ALPHABET, normalizeCode, type AvatarView, type ClientMsg, type LobbyView, type MyLobby, type PlayerView, type Pose, type ServerMsg } from '@/net/protocol'
 import type { Seat } from '@/net/shared'
 import { World } from '@/net/world'
 import { nodePhp } from '@/php/nodeRunner'
@@ -54,6 +54,9 @@ export class Hub {
   /** Une position a changé depuis le dernier envoi des avatars. */
   private posesDirty = false
   private lastAvatars = 0
+  /** Dernière liste de joueurs envoyée (JSON) et connexions qui l'ont reçue. */
+  private lastRoster = ''
+  private rosterSent = new WeakSet<Conn>()
 
   constructor(private password: string) {
     setInterval(() => this.tick(), 200)
@@ -335,6 +338,22 @@ export class Hub {
     for (const c of this.conns) {
       const p = this.player(c)
       if (p && !p.started) this.send(c, { t: 'me', me: { ...this.myLobby(p), count } })
+    }
+    this.pushRoster(lobby?.players ?? [])
+  }
+
+  /** Liste des joueurs pour le panneau équipe, envoyée seulement quand elle change. */
+  private pushRoster(players: PlayerView[]) {
+    const json = JSON.stringify(players)
+    const changed = json !== this.lastRoster
+    this.lastRoster = json
+    for (const c of this.conns) {
+      const p = this.player(c)
+      if (!p?.started) continue
+      if (changed || !this.rosterSent.has(c)) {
+        this.rosterSent.add(c)
+        this.send(c, { t: 'roster', list: players })
+      }
     }
   }
 

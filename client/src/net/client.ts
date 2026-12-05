@@ -9,7 +9,7 @@ import type { RoleId } from '@/data/roles'
 import type { TeamId } from '@/data/teams'
 import { localEffects } from './effects'
 import { setReplica } from './mode'
-import type { AvatarView, ClientMsg, LobbyView, MyLobby, Pose, ServerMsg } from './protocol'
+import type { AvatarView, ClientMsg, LobbyView, MyLobby, PlayerView, Pose, ServerMsg } from './protocol'
 import { byEntry, DRAFT_ROLE, isDict, SHARED, sharedSpec, sharedStores, snap, type AnyStore } from './shared'
 
 const PLAYER_KEY = 'oss-player-token'
@@ -27,6 +27,8 @@ export const net = reactive({
   error: '',
   me: null as MyLobby | null,
   lobby: null as LobbyView | null,
+  /** Joueurs de la partie en cours (panneau équipe). */
+  roster: [] as PlayerView[],
   profToken: sessionStorage.getItem(PROF_KEY),
 })
 
@@ -164,6 +166,9 @@ function onMessage(m: ServerMsg) {
       else p.reject(new Error(m.error ?? 'Action refusée'))
       break
     }
+    case 'roster':
+      net.roster = m.list
+      break
     case 'avatars':
       peers.list = m.list
       break
