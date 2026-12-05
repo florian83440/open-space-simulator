@@ -83,7 +83,8 @@ function pot(b: Builder, p: TransformNode, rng: Rng, h: number, d: number) {
       : pick < 0.75
         ? b.mat('#3b4046', { specular: 0.3, gloss: 56 })
         : texturedMat(b, 'paint', { tint: '#b46a4a' })
-  b.cyl('pot', { h, dTop: d, dBottom: d * 0.76, t: 24 }, [0, h / 2, 0], body, p).checkCollisions = true
+  b.cyl('pot', { h, dTop: d, dBottom: d * 0.76, t: 24 }, [0, h / 2, 0], body, p)
+  b.blocker([d, Math.max(h, 1.2), d], [0, 0, 0], p)
   b.cyl('potrim', { h: 0.04, d: d + 0.03, t: 24 }, [0, h - 0.02, 0], body, p)
   b.cyl('soil', { h: 0.01, d: d - 0.03, t: 20 }, [0, h - 0.025, 0], texturedMat(b, 'soil', { uScale: 2, vScale: 2 }), p)
 }

@@ -87,8 +87,11 @@ export class PlayerController {
     const k = 1 - Math.exp(-ACCEL * dt)
     this.velocity.addInPlace(wish.subtract(this.velocity).scale(k))
     const speed = this.velocity.length()
-    if (speed > 0.02) this.collider.moveWithCollisions(this.velocity.scale(dt))
-    else this.velocity.setAll(0)
+    if (speed > 0.02) {
+      this.collider.moveWithCollisions(this.velocity.scale(dt))
+      // Le glissement de l'ellipsoïde sur une arête peut le soulever : on reste au sol.
+      this.collider.position.y = COLLIDER_Y
+    } else this.velocity.setAll(0)
 
     // Balancement de tête proportionnel à la vitesse
     this.bobAmount += (Math.min(1, speed / WALK_SPEED) - this.bobAmount) * Math.min(1, dt * 8)

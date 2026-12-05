@@ -13,6 +13,11 @@ import {
   type TransformNode,
 } from '@/game/babylon'
 
+/** Hauteur des bloqueurs invisibles : au-dessus du centre de l'ellipsoïde du joueur (0,85 m). */
+const BLOCKER_H = 1.2
+/** Au-dessus, un objet ne gêne pas le passage (linteaux, suspensions). */
+const BODY_TOP = 1.7
+
 /** Couleurs de base du décor. */
 export const COL = {
   wall: '#e7e3db', wall2: '#d5dbe0', baseboard: '#5a5f66',
@@ -98,10 +103,27 @@ export class Builder {
     return this.finish(m, pos, paint, parent)
   }
 
-  /** Boîte qui bloque le joueur. */
+  /**
+   * Boîte qui bloque le joueur. L'ellipsoïde du joueur glisse vers le haut sur l'arête d'un objet
+   * bas ou fin (plateau de bureau, table basse, caisson) et passe par-dessus : ces objets bloquent
+   * donc par un bloqueur invisible qui va du sol au-dessus du centre de l'ellipsoïde (contact
+   * horizontal). Parent supposé au niveau du sol.
+   */
   solid(name: string, size: Vec3, pos?: Vec3, paint?: Paint, parent?: TransformNode | null): Mesh {
     const m = this.box(name, size, pos, paint, parent)
+    const bottom = (pos?.[1] ?? 0) - size[1] / 2
+    const top = bottom + size[1]
+    if (bottom < BODY_TOP && (bottom > 0.3 || top < BLOCKER_H)) this.blocker([size[0], Math.max(top, BLOCKER_H), size[2]], pos, parent)
+    else m.checkCollisions = true
+    return m
+  }
+
+  /** Volume invisible qui bloque le joueur, du sol à la hauteur `size[1]` (fusionné avec les autres). */
+  blocker(size: Vec3, pos?: Vec3, parent?: TransformNode | null): Mesh {
+    const m = this.box('blocker', size, [pos?.[0] ?? 0, size[1] / 2, pos?.[2] ?? 0], undefined, parent)
+    m.isVisible = false
     m.checkCollisions = true
+    m.metadata = { blocker: true }
     return m
   }
 

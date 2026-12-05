@@ -26,6 +26,17 @@ export function mergeStaticMeshes(scene: Scene) {
     merged.isPickable = false
     merged.metadata = meta
   }
+  // Bloqueurs invisibles (Builder.blocker) : un seul mesh de collision.
+  const blockers = scene.meshes.filter((m): m is Mesh => m instanceof Mesh && m.metadata?.blocker === true)
+  if (blockers.length > 1) {
+    const merged = Mesh.MergeMeshes(blockers, true, true)
+    if (merged) {
+      merged.isVisible = false
+      merged.isPickable = false
+      merged.checkCollisions = true
+      merged.metadata = { blocker: true }
+    }
+  }
   for (const m of scene.meshes) if (!m.metadata?.keep) m.freezeWorldMatrix()
 }
 
