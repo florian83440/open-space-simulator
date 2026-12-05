@@ -106,9 +106,10 @@ export const TOOL_BASICS: Record<PcAppId, ToolHowTo> = {
     steps: ['Trie les alertes par gravité.', 'Ouvre un événement pour lire la source, la cible et le détail.'],
   },
   cmd: {
-    usage: 'L’invite de commandes de Windows : vérifier que le poste a bien du réseau.',
+    usage: 'L’invite de commandes de Windows, ou le Terminal sur les postes Linux (Admin, Support, Cyber) : vérifier que le poste a bien du réseau.',
     steps: [
-      'ipconfig : l’adresse IP du poste, son masque et sa passerelle (ipconfig /all pour le détail).',
+      'Windows : ipconfig donne l’adresse IP du poste, son masque et sa passerelle (ipconfig /all pour le détail).',
+      'Linux : ip a donne l’adresse des cartes réseau, ip r la passerelle par défaut.',
       'ping <adresse ou nom> : tester si une machine répond (la passerelle, un serveur, Internet).',
       'Tape help pour la liste des commandes.',
     ],

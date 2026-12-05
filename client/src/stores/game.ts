@@ -4,9 +4,10 @@ import type { IconName } from '@/data/icons'
 import { personForRole } from '@/data/people'
 import { getRole, type RoleId } from '@/data/roles'
 import { concerns, zoneOf, ZONES, type TeamId, type ZoneId } from '@/data/teams'
-import { canUseApp, type PcAppId } from '@/data/workstation'
+import { canUseApp, osFor, type PcAppId, type PcOs } from '@/data/workstation'
+import { ISLANDS } from '@/game/world/layout'
 
-/** Appareil qui affiche le bureau Windows : le poste fixe ou le portable du joueur. */
+/** Appareil qui affiche le bureau du poste : le poste fixe ou le portable du joueur. */
 export type Device = 'pc' | 'laptop'
 export type SeatKindName = 'desk' | 'meeting' | 'sofa' | 'stool' | 'booth'
 
@@ -47,6 +48,11 @@ export const useGameStore = defineStore('game', () => {
   /** Place où le joueur est assis (null debout). */
   const seat = ref<{ kind: SeatKindName; place: string; /** Îlot du poste fixe (réseau de l'open space). */ island?: number } | null>(null)
   const device = ref<Device>('pc')
+  /** Système du poste ouvert : Linux pour l'Admin, le Support et la Cyber (sauf sur un poste d'équipe). */
+  const pcOs = computed<PcOs>(() => {
+    const i = device.value === 'pc' ? seat.value?.island : undefined
+    return osFor(roleId.value, i === undefined ? undefined : ISLANDS[i]?.zone)
+  })
   const phoneOpen = ref(false)
   /** Sac (inventaire complet) ouvert. */
   const inventoryOpen = ref(false)
@@ -124,7 +130,7 @@ export const useGameStore = defineStore('game', () => {
 
   return {
     loaded, roleId, role, teamId, zoneId, team, concernsMe, selectTeam, me, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen, dailyOpen, equipment, fieldPanel, deskDiag,
-    seat, device, phoneOpen, inventoryOpen, toasts, hasServerAccess,
+    seat, device, pcOs, phoneOpen, inventoryOpen, toasts, hasServerAccess,
     selectRole, addPoints, setPrompt, openPC, openLaptop, closePC, openApp, openChat, closeChat, openPhone, closePhone, toggleInventory, toast,
   }
 })

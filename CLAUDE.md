@@ -89,7 +89,12 @@ par `game.openApp`) — un PO n'a pas le code :
 
 Tous les rôles ont aussi le **Guide du métier** (`ui/pc/apps/guide/Guide.vue`, contenu `data/guides.ts`) : le
 métier, les étapes du projet, l'usage de chaque outil du rôle, avec qui travailler, les pièges et un glossaire.
-On peut aussi y lire le guide des autres rôles. Comme le guide F1, il explique la forme, **jamais les réponses**.
+On peut aussi y lire le guide des autres rôles.
+
+**Postes Linux** (décision du 05/12/2026) : Admin, Support et Cyber (`LINUX_ROLES`, `osFor` dans `data/workstation.ts`,
+`game.pcOs`) ont un bureau façon GNOME (`ui/pc/LinuxPanel.vue`, dock, vue d'ensemble, fenêtres arrondies) et un
+**Terminal** bash (`logic/network/shell.ts` : `ip a`, `ip r`, `ping`, `nslookup`, `host`, `sudo dhclient`, réponses
+tirées du vrai réseau comme `cmd.ts`). Sur un poste d'îlot d'équipe (où le support vient tester), le poste reste Windows. Comme le guide F1, il explique la forme, **jamais les réponses**.
 Le travail réel de chaque rôle passe par ces outils (voir « Projet d'équipe en PHP » plus bas). Les fenêtres du poste sont **carrées façon Windows** (réduire / agrandir / fermer).
 
 ## Tâches par rôle et guide (décision du 03/12/2026, cf. `docs/parcours-roles.md`)
@@ -433,3 +438,13 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   d'autre modifié, délai) via `effects.rolePoints`. Appli **Invite de commandes** (`cmd`) sur tous les postes.
 - En ligne : store `incident` partagé (actions réservées au rôle, `INCIDENT_ROLES` dans `net/world.ts`),
   message `prof:incident`, suivi dans `GameStats`. En solo : bouton « Réseau (test) » du sélecteur de rôle.
+
+## Mode Campagne (décision du 05/12/2026, cf. `docs/campagne.md`)
+
+- Suite de **missions guidées** à 1 ou 2 rôles jouables, **dans l'ordre de la chaîne** (M1 BA + PO phase client,
+  M2 SM + PO sprint, puis Dev/DBA, QA, DevOps, Support/Admin, Cyber, finale à tous), toutes sur le même lot
+  **TS-70 « Remise étudiante »**. Même open space, mêmes outils ; les rôles non joués sont tenus par leurs PNJ.
+- Chaque mission = **script de tâches dans un ordre imposé**, en actes ; validée quand toutes les tâches
+  obligatoires sont faites ; score /100 et 1 à 3 étoiles, **jamais la correction**. Duo ou solo (bascule de rôle).
+- `docs/campagne.md` contient les réponses : ne jamais l'afficher aux joueurs. Pas encore implémenté (pistes en
+  fin de document : `logic/campaign.ts` pur, `stores/campaign.ts`, validation sur les événements des stores).

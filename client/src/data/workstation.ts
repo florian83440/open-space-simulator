@@ -1,5 +1,6 @@
 import type { IconName } from './icons'
 import type { RoleId } from './roles'
+import type { ZoneId } from './teams'
 
 export type PcAppId = 'work' | 'outlook' | 'jira' | 'confluence' | 'code' | 'sql' | 'tests' | 'pipelines' | 'glpi' | 'ad' | 'supervision' | 'siem' | 'cmd' | 'guide'
 
@@ -53,4 +54,24 @@ export function canUseApp(role: RoleId, app: PcAppId): boolean {
 
 export function getPcApp(id: PcAppId | null): PcApp | undefined {
   return PC_APPS.find((a) => a.id === id)
+}
+
+/** Système du poste : Windows pour les équipes projet, Linux pour l'exploitation et la sécurité. */
+export type PcOs = 'windows' | 'linux'
+
+/** Rôles de l'exploitation et de la sécurité, qui travaillent sur un poste Linux. */
+export const LINUX_ROLES: readonly RoleId[] = ['admin', 'support', 'cyber']
+
+/**
+ * Système affiché : le portable et les postes du pôle sont ceux du joueur ; un poste d'îlot
+ * d'équipe (`zone` 'a' ou 'b', où le support vient tester) reste celui de ses utilisateurs, sous Windows.
+ */
+export function osFor(role: RoleId, zone?: ZoneId): PcOs {
+  if (!LINUX_ROLES.includes(role)) return 'windows'
+  return zone === 'a' || zone === 'b' ? 'windows' : 'linux'
+}
+
+/** Nom affiché de l'appli selon le système (l'invite de commandes devient le Terminal sous Linux). */
+export function appForOs(app: PcApp, os: PcOs): PcApp {
+  return os === 'linux' && app.id === 'cmd' ? { ...app, nom: 'Terminal' } : app
 }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { appsForRole, getPcApp, type PcAppId } from '@/data/workstation'
+import { appForOs, appsForRole, getPcApp, type PcAppId } from '@/data/workstation'
 import { useGameStore } from '@/stores/game'
 import Icon from '../Icon.vue'
+import LinuxPanel from './LinuxPanel.vue'
 import Taskbar from './Taskbar.vue'
 import Window from './Window.vue'
 import WorkApp from './apps/work/WorkApp.vue'
@@ -45,9 +46,14 @@ const NETWORK_APPS: readonly PcAppId[] = ['outlook', 'jira', 'confluence', 'pipe
 const game = useGameStore()
 const incident = useIncidentStore()
 const blocked = computed(() => !!app.value && incident.offline && NETWORK_APPS.includes(app.value.id))
-const app = computed(() => getPcApp(game.pcApp))
+/** Poste Linux (Admin, Support, Cyber) ou Windows (équipes projet). */
+const linux = computed(() => game.pcOs === 'linux')
+const app = computed(() => {
+  const a = getPcApp(game.pcApp)
+  return a && appForOs(a, game.pcOs)
+})
 /** Seuls les outils du métier du joueur sont installés sur son poste. */
-const apps = computed(() => appsForRole(game.roleId))
+const apps = computed(() => appsForRole(game.roleId).map((a) => appForOs(a, game.pcOs)))
 /** Même bureau sur le portable, présenté dans un cadre d'ordinateur portable. */
 const laptop = computed(() => game.device === 'laptop')
 </script>
@@ -62,7 +68,38 @@ const laptop = computed(() => game.device === 'laptop')
         </span>
         <span class="quit" @click="game.closePC()">{{ laptop ? 'Fermer le portable' : 'Quitter le poste' }}</span>
       </div>
-      <div class="os">
+      <div v-if="linux" class="os linux">
+        <LinuxPanel :app="app" :offline="incident.offline" @home="game.openApp(null)" />
+        <div class="desktop">
+          <div class="dock">
+            <span
+              v-for="a in apps"
+              :key="a.id"
+              class="dapp"
+              :class="{ on: app?.id === a.id }"
+              :data-app="a.id"
+              :title="a.nom"
+              @click="game.openApp(a.id)"
+            >
+              <span class="glyph" :style="{ background: a.tint }"><Icon :name="a.icon" :size="22" /></span>
+            </span>
+          </div>
+          <div class="stage">
+            <!-- Vue d'ensemble (Activités) quand aucune fenêtre n'est ouverte -->
+            <div v-if="!app" class="grid">
+              <div v-for="a in apps" :key="a.id" class="tile" @click="game.openApp(a.id)">
+                <span class="glyph" :style="{ background: a.tint }"><Icon :name="a.icon" :size="30" /></span>
+                <span class="label">{{ a.nom }}</span>
+              </div>
+            </div>
+            <Window v-else :title="app.nom" :icon="app.icon" linux @close="game.openApp(null)" @minimize="game.openApp(null)">
+              <NoNetwork v-if="blocked" :app="app.nom" />
+              <component :is="APP_COMPONENTS[app.id]" v-else />
+            </Window>
+          </div>
+        </div>
+      </div>
+      <div v-else class="os">
         <div class="desktop">
           <div class="icons">
             <div v-for="a in apps" :key="a.id" class="shortcut" :data-app="a.id" @click="game.openApp(a.id)">
@@ -207,5 +244,93 @@ const laptop = computed(() => game.device === 'laptop')
 .label {
   font-size: 0.68rem;
   text-shadow: 0 1px 2px #0009;
+}
+
+/* ---- Bureau Linux (façon GNOME) : barre du haut, dock à gauche, vue d'ensemble ---- */
+.linux .desktop {
+  display: flex;
+  background:
+    radial-gradient(circle at 78% 30%, rgba(18, 181, 166, 0.35), transparent 45%),
+    radial-gradient(circle at 20% 85%, rgba(53, 132, 228, 0.3), transparent 50%),
+    linear-gradient(160deg, #1d2127, #2d333b 60%, #22262b);
+}
+.dock {
+  flex: none;
+  width: 58px;
+  margin: 8px 0 8px 6px;
+  padding: 6px 0;
+  background: rgba(20, 22, 26, 0.82);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  overflow-y: auto;
+}
+.dapp {
+  position: relative;
+  padding: 3px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.dapp:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.dapp.on::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: #fff;
+}
+.linux .glyph {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: none;
+  color: #fff;
+}
+.stage {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+.grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 112px);
+  justify-content: center;
+  align-content: center;
+  gap: 18px 10px;
+  padding: 24px;
+  overflow-y: auto;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px;
+  border-radius: 14px;
+  cursor: pointer;
+  color: #fff;
+  text-align: center;
+}
+.tile:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.tile .glyph {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+}
+.tile .label {
+  font-size: 0.74rem;
 }
 </style>

@@ -3,11 +3,11 @@
 
 import type { NetStatus } from './floor'
 
-const SERVERS: Record<string, string> = {
+export const SERVERS: Record<string, string> = {
   'srv-intranet': '10.10.0.20', intranet: '10.10.0.20', 'srv-glpi': '10.10.0.30', glpi: '10.10.0.30',
   'srv-git': '10.10.0.40', git: '10.10.0.40', 'srv-db-01': '10.10.0.50', 'jira.techcorp.local': '10.10.0.60', jira: '10.10.0.60',
 }
-const INTERNET: Record<string, string> = { '8.8.8.8': '8.8.8.8', 'www.qwant.com': '194.187.168.99', 'qwant.com': '194.187.168.99' }
+export const INTERNET: Record<string, string> = { '8.8.8.8': '8.8.8.8', 'www.qwant.com': '194.187.168.99', 'qwant.com': '194.187.168.99' }
 
 export const CMD_HELP = [
   'Commandes disponibles :',
@@ -39,7 +39,7 @@ function ipconfig(st: NetStatus, all: boolean, host: string): string[] {
 }
 
 /** Le poste joint-il cette adresse ? */
-function reaches(st: NetStatus, ip: string): boolean {
+export function reaches(st: NetStatus, ip: string): boolean {
   if (st.symptom === 'cable' || st.symptom === 'apipa' || !st.gateway) return false
   if (ip === st.gateway || ip === st.ip) return true
   // Réseau d'une autre équipe : le pare-feu filtre l'accès aux serveurs internes.
