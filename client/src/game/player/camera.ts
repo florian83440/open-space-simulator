@@ -6,6 +6,12 @@ const KEY_TURN_SPEED = 2.2
 const PITCH_LIMIT = 1.45
 /** Champ de vision vertical (rad) : ~65°, confortable en vue subjective. */
 const FOV = 1.13
+/**
+ * Chrome/Edge sous Windows renvoient parfois en pointer lock un movementX/Y aberrant (centaines de
+ * px d'un coup) pendant un mouvement rapide : la vue « saute ». Un écart isolé au-delà de ce seuil,
+ * sans commune mesure avec le mouvement précédent, est ignoré.
+ */
+const SPIKE_PX = 200
 
 /**
  * Caméra subjective (vue à hauteur des yeux). Souris en pointer lock = regarder ; A/E tournent
@@ -17,6 +23,10 @@ export class FirstPersonCamera {
   yaw = 0
   /** Inclinaison (positif = regarde vers le bas). */
   pitch = 0
+  /** Amplitude du dernier mouvement souris accepté (filtre des pics). */
+  private lastMove = 0
+  /** Ignore le premier mouvement après la prise du pointeur (souvent un saut). */
+  private skipNext = false
 
   constructor(
     scene: Scene,
@@ -78,14 +88,43 @@ export class FirstPersonCamera {
   }
 
   private onClick = () => {
-    if (!this.isUiOpen() && !this.locked) this.canvas.requestPointerLock()
+    if (this.isUiOpen() || this.locked) return
+    // Entrée brute (sans accélération Windows) : évite les sauts de movementX de Chrome.
+    // Repli sur le pointer lock classique si le navigateur ou l'OS ne la gère pas.
+    const canvas = this.canvas as unknown as {
+      requestPointerLock(options?: { unadjustedMovement?: boolean }): Promise<void> | void
+    }
+    try {
+      const req = canvas.requestPointerLock({ unadjustedMovement: true })
+      if (req && typeof req.catch === 'function') req.catch(() => this.canvas.requestPointerLock())
+    } catch {
+      this.canvas.requestPointerLock()
+    }
   }
 
   private onPointerMove = (e: PointerEvent) => {
     if (!this.locked || this.isUiOpen()) return
-    this.yaw += e.movementX * MOUSE_SENSITIVITY
-    this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + e.movementY * MOUSE_SENSITIVITY))
+    const dx = e.movementX
+    const dy = e.movementY
+    if (this.skipNext) {
+      this.skipNext = false
+      return
+    }
+    const move = Math.max(Math.abs(dx), Math.abs(dy))
+    if (move > SPIKE_PX && move > this.lastMove * 4 + 40) {
+      this.lastMove = 0 // un vrai geste très rapide repasse dès le mouvement suivant
+      return
+    }
+    this.lastMove = move
+    this.yaw += dx * MOUSE_SENSITIVITY
+    this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + dy * MOUSE_SENSITIVITY))
   }
 
-  private onPointerLockChange = () => this.onLockChange(this.locked)
+  private onPointerLockChange = () => {
+    if (this.locked) {
+      this.skipNext = true
+      this.lastMove = 0
+    }
+    this.onLockChange(this.locked)
+  }
 }
