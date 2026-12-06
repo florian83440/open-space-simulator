@@ -113,7 +113,7 @@ Le travail réel de chaque rôle passe par ces outils (voir « Projet d'équipe 
   touches. Il dit quoi faire et où cliquer, **jamais la réponse**. Le sélecteur de rôle (test) est
   sous le panneau équipe.
 
-## ATH (décision du 03/12/2026, cf. `docs/ATH_specs.md` + `docs/ATH_maquette.html`)
+## ATH (décision du 03/12/2026, cf. `docs/Pack_maquettes_OpenSpace/` : `ATH_specs.md` + `ATH_maquette.html`)
 
 - Style carré / rétro : tokens `--ath-*` dans `styles/ath.css` (accent ambre `#F5B83D`, bordures 2 px,
   ombre dure), polices IBM Plex Mono + Chakra Petch embarquées (`@fontsource`). Le bureau Windows du
@@ -388,6 +388,22 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   requête de lecture → `sql/TS-xx.sql`, notée sur la base de dev + les **données du client (internes)**,
   jamais la correction. Sans requête publiée, le lot n'est pas mis en production ; une requête fausse sur
   les données du client → incident assigné au DBA. `logic/sql.test.ts` vérifie chaque lot en vrai SQL.
+
+## Écran de connexion et paramètres (décision du 06/12/2026, maquette `docs/Pack_maquettes_OpenSpace/Connexion_A_menu.html`)
+
+- **Accueil** `ui/lobby/Home.vue` (calque 1600×900 comme l'ATH) : menu de jeu à gauche (Rejoindre une partie / Jouer en
+  solo / Paramètres, ↑↓ Entrée Échap), panneau à droite (`JoinPanel` étudiant ou enseignant, `SoloPanel` rôle + équipe,
+  `SettingsPanel`), barre du bas (version `__APP_VERSION__`, état du serveur par `probeServer()` de `net/client.ts`).
+  Fond : capture fixe de l'open space (`assets/lobby-openspace.jpg`, lent panoramique CSS) plutôt qu'une scène 3D (RAM).
+- **Comptes : interface seulement** (`AccountBox`, `AccountModal` marqués « Bientôt ») : on joue en invité avec son prénom,
+  l'enseignant garde `OSS_PROF_PASSWORD`. Le serveur est en mémoire, sans volume : pas de comptes sans stockage.
+- **Paramètres** locaux (localStorage) : `stores/audio.ts` (général, effets, ambiance, couper en arrière-plan) et
+  `stores/settings.ts` (touches, sensibilité souris, inverser Y, aides de touches).
+- **Touches réaffectables** (`logic/keys.ts`, pur) : on lit `KeyboardEvent.code` (touche physique, AZERTY comme QWERTY),
+  défauts = touches du jeu (ZQSD, A/E caméra, G, H, I, T, M) ; une touche déjà prise est échangée ; Échap, F1, flèches
+  et 1–6 sont réservées. **Dans les textes, ne jamais écrire une touche en dur** : écrire `[[interact]]`, `[[phone]]`,
+  `[[fwd]]`… et afficher via `settings.text()` (ou `settings.label(action)`), qui met la touche choisie, nommée selon
+  la disposition du clavier.
 
 ## Partie en ligne (V4, décision du 04/12/2026)
 

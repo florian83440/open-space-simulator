@@ -1,0 +1,76 @@
+/* Écrans hors jeu (salle d'attente, espace enseignant) : même direction artistique que l'ATH. */
+.lobby-bg {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 20%, #1d2430, #0b0d11 70%);
+  color: var(--ath-text);
+  font-family: var(--ath-font);
+  overflow: auto;
+}
+.lobby-bg .card {
+  background: var(--ath-panel-strong);
+  border: 2px solid var(--ath-border);
+  box-shadow: var(--ath-shadow);
+  padding: 28px 32px;
+}
+.lobby-bg h1 {
+  font-family: var(--ath-font-title);
+  font-size: 1.7rem;
+  margin: 0;
+  letter-spacing: 0.06em;
+}
+.lobby-bg h1 span {
+  color: var(--ath-accent);
+}
+.lobby-bg .sub,
+.lobby-bg .muted {
+  color: var(--ath-muted);
+  margin: 4px 0 18px;
+  font-size: 0.8rem;
+}
+.lobby-bg button {
+  font: inherit;
+  cursor: pointer;
+}
+.lobby-bg button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.lobby-bg .go {
+  background: var(--ath-accent);
+  color: var(--ath-ink);
+  border: 2px solid var(--ath-accent);
+  padding: 9px 14px;
+  font-weight: 700;
+}
+.lobby-bg .ghost {
+  background: transparent;
+  color: var(--ath-text);
+  border: 2px solid var(--ath-border);
+  padding: 7px 12px;
+}
+.lobby-bg .danger {
+  background: transparent;
+  color: var(--ath-danger);
+  border: 2px solid var(--ath-danger);
+  padding: 7px 12px;
+}
+.lobby-bg .err {
+  color: var(--ath-danger);
+  margin: 12px 0 0;
+}
+.lobby-bg input,
+.lobby-bg select {
+  font: inherit;
+  background: #0b0d11;
+  color: var(--ath-text);
+  border: 2px solid var(--ath-border);
+  padding: 7px 9px;
+}
+.lobby-bg input:focus,
+.lobby-bg select:focus {
+  outline: none;
+  border-color: var(--ath-accent);
+}

@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Connexion A – Menu de jeu (maquette de référence)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--panel:rgba(12,14,17,.92);--border:#3A414B;--shadow:4px 4px 0 rgba(0,0,0,.45);--text:#E8EAED;--muted:#9AA3AE;--dim:#6B7480;--accent:#F5B83D;--ok:#4ADE80;--input:#0B0D10;--line:#2E343D;--body:'IBM Plex Mono',ui-monospace,monospace;--title:'Chakra Petch',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#111;display:flex;justify-content:center;align-items:center;min-height:100vh}
+button{font-family:inherit;cursor:pointer}input{font-family:inherit}input::placeholder{color:var(--dim)}
+a{color:var(--accent)}
+.screen{width:1600px;height:900px;position:relative;overflow:hidden;background:#2A2F36;font-family:var(--body);color:var(--text);font-size:13px}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:80px 80px}
+.veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,10,12,.92) 0%,rgba(8,10,12,.75) 38%,rgba(8,10,12,.2) 70%)}
+.scene{position:absolute;right:120px;top:420px;font-family:var(--title);font-size:14px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase}
+.panel{background:var(--panel);border:2px solid var(--border);box-shadow:var(--shadow)}
+.h{font-family:var(--title);font-weight:700;text-transform:uppercase}
+.label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:8px;color:var(--muted)}
+.field input{height:46px;padding:0 14px;border:2px solid var(--border);background:var(--input);color:var(--text);font-size:14px;outline:none}
+.field input:focus{border-color:var(--accent)}
+.code{height:60px!important;font-size:28px!important;letter-spacing:.4em;text-align:center;text-transform:uppercase}
+.seg{display:grid;grid-template-columns:1fr 1fr}
+.seg button{height:48px;border:2px solid var(--border);background:transparent;color:#C9CED4;font-family:var(--title);font-weight:700;font-size:17px}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#14171C}
+.cta{height:60px;border:none;background:var(--accent);color:#14171C;font-family:var(--title);font-weight:700;font-size:20px;text-transform:uppercase;letter-spacing:.04em;box-shadow:var(--shadow)}
+.ghost{height:40px;border:2px solid var(--border);background:transparent;color:var(--text);font-weight:600}
+.hidden{display:none!important}
+
+/* Compte */
+#account{position:absolute;right:32px;top:28px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px}
+#account .av{width:32px;height:32px;background:var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--muted)}
+#account button{height:36px;padding:0 14px;font-size:13px;font-weight:600}
+
+/* Menu */
+#left{position:absolute;left:72px;top:72px;width:440px;display:flex;flex-direction:column;gap:40px}
+.logo{font-family:var(--title);font-weight:700;font-size:64px;line-height:.95;letter-spacing:.02em}
+nav{display:flex;flex-direction:column;gap:6px}
+nav button{height:56px;padding:0 18px;display:flex;align-items:center;gap:14px;border:2px solid var(--border);background:rgba(12,14,17,.6);color:var(--text);font-family:var(--title);font-weight:700;font-size:20px;text-align:left;letter-spacing:.04em;text-transform:uppercase}
+nav button .mk{width:10px;height:10px}
+nav button .hint{margin-left:auto;font-family:var(--body);font-size:11px;font-weight:500;color:var(--dim);text-transform:none;letter-spacing:0}
+nav button.on,nav button:focus-visible{background:var(--accent);border-color:var(--accent);color:#14171C;outline:none}
+nav button.on .mk{background:#14171C}nav button.on .hint{color:#3A2A00}
+
+/* Panneaux droite */
+.side{position:absolute;left:600px;top:236px;width:440px;padding:28px;display:flex;flex-direction:column;gap:18px}
+.warn{display:flex;gap:10px;padding:10px 12px;background:rgba(245,184,61,.1);border:1px solid rgba(245,184,61,.35);line-height:1.5;color:#C9CED4}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.roles div{padding:12px;border:2px solid var(--border);color:var(--muted);cursor:pointer}
+.roles div.on{border-color:var(--accent);color:var(--text);font-weight:600}
+
+/* Paramètres */
+#settings{position:absolute;left:600px;top:120px;width:660px;height:640px;display:flex;flex-direction:column;padding:0;gap:0}
+.stabs{padding:16px 28px 0;display:flex;border-bottom:2px solid var(--border)}
+.stabs button{height:44px;padding:0 20px;margin-bottom:-2px;border:2px solid transparent;background:transparent;color:#C9CED4;font-family:var(--title);font-weight:700;font-size:16px;text-transform:uppercase}
+.stabs button.on{background:var(--accent);border-color:var(--accent);color:#14171C}
+.sbody{flex:1;min-height:0;overflow-y:auto;padding:24px 28px}
+.sfoot{padding:16px 28px;display:flex;justify-content:flex-end;gap:10px;border-top:2px solid var(--border)}
+.vol{display:grid;grid-template-columns:200px 1fr 56px;align-items:center;gap:16px;margin-bottom:20px}
+.vol input{width:100%;accent-color:var(--accent)}
+.vol .v{font-family:var(--title);font-weight:700;font-size:16px;text-align:right}
+.sub{font-size:11px;color:var(--dim)}
+.toggle{width:64px;height:30px;border:2px solid var(--border);background:transparent;color:var(--muted);font-weight:700;font-size:12px}
+.toggle.on{background:var(--accent);border-color:var(--accent);color:#14171C}
+.trow{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.bind{display:grid;grid-template-columns:1fr 140px;align-items:center;min-height:38px;padding-left:12px;margin-bottom:4px}
+.bind:nth-child(odd){background:rgba(255,255,255,.03)}
+.bind button{height:34px;border:2px solid var(--border);background:var(--input);color:var(--text);font-family:var(--title);font-weight:700;font-size:15px}
+.bind button.listen{border-color:var(--accent);background:rgba(245,184,61,.2);color:var(--accent)}
+
+/* Bas */
+.bottom{position:absolute;left:0;right:0;bottom:0;height:48px;padding:0 32px;display:flex;align-items:center;justify-content:space-between;background:rgba(8,10,12,.85);border-top:2px solid var(--border);font-size:12px;color:var(--muted)}
+.kbd{padding:2px 6px;background:rgba(255,255,255,.12);color:var(--text)}
+
+/* Modale */
+#modal{position:absolute;inset:0;background:rgba(5,6,8,.7);display:flex;align-items:center;justify-content:center}
+.dialog{width:460px;padding:28px;background:#0E1114;border:2px solid var(--accent);box-shadow:6px 6px 0 rgba(0,0,0,.6);display:flex;flex-direction:column;gap:16px}
+.dialog .field input{height:42px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="grid"></div><div class="veil"></div>
+  <div class="scene">[ Open space 3D en fond · caméra lente ]</div>
+
+  <!-- Compte -->
+  <div id="account" class="panel">
+    <div class="av" id="acc-av">?</div>
+    <div style="display:flex;flex-direction:column;margin-right:6px"><span class="label" id="acc-state">Non connecté</span><span style="font-weight:600" id="acc-name">Invité</span></div>
+    <button class="ghost" id="btn-login" style="border:2px solid var(--border)">Se connecter</button>
+    <button id="btn-signup" style="border:2px solid var(--accent);background:var(--accent);color:#14171C;font-weight:700">Créer un compte</button>
+    <button class="ghost hidden" id="btn-logout">Se déconnecter</button>
+  </div>
+
+  <!-- Titre + menu -->
+  <div id="left">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="logo">OPEN SPACE<br><span style="color:var(--accent)">SIMULATOR</span></div>
+      <div style="color:var(--muted)">TechCorp · projet TechShop · lycée Saint-Exupéry</div>
+    </div>
+    <nav aria-label="Menu principal" id="menu">
+      <button data-menu="join"><span class="mk"></span>Rejoindre une partie<span class="hint">code classe</span></button>
+      <button data-menu="solo"><span class="mk"></span>Jouer en solo<span class="hint">test, sans serveur</span></button>
+      <button data-menu="settings"><span class="mk"></span>Paramètres</button>
+      <button data-menu="quit"><span class="mk"></span>Quitter</button>
+    </nav>
+  </div>
+
+  <!-- Rejoindre -->
+  <div id="p-join" class="side panel">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:24px">Rejoindre une partie</span></div>
+    <div class="seg" id="role-seg"><button data-role="student" class="on">Étudiant</button><button data-role="teacher">Enseignant</button></div>
+    <div id="student-form" style="display:flex;flex-direction:column;gap:18px">
+      <label class="field">Code de la partie<input class="code" placeholder="ABC123" maxlength="6"></label>
+      <label class="field">Ton prénom<input id="firstname" placeholder="Prénom (et initiale si besoin)"></label>
+    </div>
+    <div id="teacher-form" class="hidden" style="display:flex;flex-direction:column;gap:12px;padding:14px;border:2px dashed var(--border)">
+      <span style="font-weight:600">Espace enseignant</span>
+      <span style="color:var(--muted);line-height:1.5">Crée une partie, partage le code à la classe et suis l'avancement des équipes. Un compte est nécessaire.</span>
+      <button class="ghost" data-open="login">Se connecter pour continuer</button>
+    </div>
+    <button class="cta" id="join-cta">Rejoindre l’entreprise</button>
+    <div class="warn" id="guest-warn"><b style="color:var(--accent)">!</b><span>En invité, ta progression n'est pas gardée. <a href="#" data-open="signup">Crée un compte</a> pour retrouver ton XP et ton inventaire.</span></div>
+  </div>
+
+  <!-- Solo -->
+  <div id="p-solo" class="side panel hidden">
+    <span class="h" style="font-size:24px">Jouer en solo</span>
+    <span style="color:var(--muted);line-height:1.5">Mode test, sans serveur. Les collègues sont joués par l'ordinateur.</span>
+    <span class="label">Rôle de départ</span>
+    <div class="roles" id="solo-roles"><div class="on">Développeur Front</div><div>Designer</div><div>Product Owner</div><div>Dev Back</div></div>
+    <button class="cta">Lancer la journée</button>
+  </div>
+
+  <!-- Paramètres -->
+  <div id="settings" class="panel hidden">
+    <div style="padding:24px 28px 0;display:flex;justify-content:space-between;align-items:baseline">
+      <span class="h" style="font-size:24px">Paramètres</span>
+      <button id="reset" style="border:none;background:transparent;color:var(--muted);font-size:12px;text-decoration:underline">Réinitialiser par défaut</button>
+    </div>
+    <div class="stabs" id="stabs"><button data-tab="audio">Audio</button><button data-tab="keys" class="on">Commandes</button><button data-tab="game">Jeu</button></div>
+    <div class="sbody">
+      <div id="t-audio" class="hidden"></div>
+      <div id="t-keys"></div>
+      <div id="t-game" class="hidden"></div>
+    </div>
+    <div class="sfoot">
+      <button class="ghost" style="height:46px;padding:0 20px" id="s-cancel">Annuler</button>
+      <button class="cta" style="height:46px;font-size:16px;padding:0 24px" id="s-apply">Appliquer</button>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div style="display:flex;gap:20px;align-items:center"><span>v0.3</span><span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;background:var(--ok)"></span>Serveur en ligne</span></div>
+    <div style="display:flex;gap:18px"><span><span class="kbd">Entrée</span> Valider</span><span><span class="kbd">↑ ↓</span> Naviguer</span><span><span class="kbd">Échap</span> Retour</span></div>
+  </div>
+
+  <!-- Modale compte -->
+  <div id="modal" class="hidden">
+    <div class="dialog" role="dialog" aria-label="Compte">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="h" style="font-size:24px">Ton compte</span><button class="ghost" style="width:36px;height:36px;padding:0" id="m-close" aria-label="Fermer">✕</button></div>
+      <div class="seg" id="auth-seg"><button data-auth="login">Connexion</button><button data-auth="signup">Inscription</button></div>
+      <div class="two" id="signup-extra"><label class="field">Prénom<input id="su-first"></label><label class="field">Classe<input placeholder="1re STI2D"></label></div>
+      <label class="field">Identifiant ou e-mail<input></label>
+      <label class="field">Mot de passe<input type="password"></label>
+      <a href="#" id="forgot" style="font-size:12px;align-self:flex-end">Mot de passe oublié ?</a>
+      <button class="cta" style="height:54px;font-size:18px" id="auth-cta">Se connecter</button>
+      <div style="display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.5">
+        <span style="color:var(--text);font-weight:600">Avec un compte, tu gardes :</span>
+        <span>■ ton niveau et ton XP · ■ ton rôle · ■ ton inventaire · ■ ton historique de parties</span>
+      </div>
+      <button id="m-guest" style="border:none;background:transparent;color:var(--muted);font-size:12px;text-decoration:underline">Continuer en invité</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Valeurs par défaut des paramètres (à brancher sur la sauvegarde du jeu) ===== */
+const DEF = {
+  vol: { master: 80, music: 45, sfx: 70, amb: 60, voice: 90 },
+  bgMute: true,
+  keys: { fwd: 'Z', back: 'S', left: 'Q', right: 'D', run: 'Maj', interact: 'E', inv: 'I', phone: 'T', tasks: 'Tab', pause: 'Échap' },
+  sens: 50,
+  opts: { invertY: false, subs: true, hints: true }
+};
+const VOL_DEFS = [
+  ['master', 'Volume général', 'Tout le jeu'], ['music', 'Musique', 'Menus et ambiance'], ['sfx', 'Effets', 'Objets, portes, clics'],
+  ['amb', 'Ambiance open space', 'Claviers, imprimante, café'], ['voice', 'Voix des collègues', 'Dialogues']
+];
+const KEY_DEFS = [
+  ['fwd', 'Avancer', 'Déplacement'], ['back', 'Reculer', 'Déplacement'], ['left', 'Gauche', 'Déplacement'], ['right', 'Droite', 'Déplacement'],
+  ['run', 'Courir', 'Déplacement'], ['interact', 'Interagir / parler', 'Actions'], ['inv', 'Inventaire', 'ATH'], ['phone', 'Téléphone', 'ATH'],
+  ['tasks', 'Suivi de tâches', 'ATH'], ['pause', 'Pause / menu', 'Système']
+];
+const OPT_DEFS = [['invertY', 'Inverser l’axe vertical'], ['subs', 'Sous-titres des dialogues'], ['hints', 'Afficher les aides de touches']];
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+const S = { menu: 'join', role: 'student', auth: null, logged: false, tab: 'keys', listening: null,
+  settings: clone(DEF), draft: clone(DEF) };
+const $ = (id) => document.getElementById(id);
+
+function keyName(e) {
+  const k = e.key;
+  const map = { ' ': 'Espace', Shift: 'Maj', Control: 'Ctrl', Alt: 'Alt', Tab: 'Tab', Enter: 'Entrée', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+  return map[k] || (k.length === 1 ? k.toUpperCase() : k);
+}
+
+function renderMenu() {
+  document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('on', b.dataset.menu === S.menu));
+  $('p-join').classList.toggle('hidden', !(S.menu === 'join' || S.menu === 'quit'));
+  $('p-solo').classList.toggle('hidden', S.menu !== 'solo');
+  $('settings').classList.toggle('hidden', S.menu !== 'settings');
+}
+function renderJoin() {
+  document.querySelectorAll('#role-seg button').forEach(b => b.classList.toggle('on', b.dataset.role === S.role));
+  $('student-form').classList.toggle('hidden', S.role !== 'student');
+  $('teacher-form').classList.toggle('hidden', S.role !== 'teacher');
+  $('join-cta').textContent = S.role === 'student' ? 'Rejoindre l’entreprise' : 'Créer une partie';
+  $('guest-warn').classList.toggle('hidden', S.logged);
+}
+function renderAccount() {
+  $('acc-state').textContent = S.logged ? 'Connecté' : 'Non connecté';
+  $('acc-name').textContent = S.logged ? 'Thomas M. · Niv. 4' : 'Invité';
+  $('acc-av').textContent = S.logged ? 'TM' : '?';
+  $('acc-av').style.background = S.logged ? 'var(--accent)' : '';
+  $('acc-av').style.color = S.logged ? '#14171C' : '';
+  $('btn-login').classList.toggle('hidden', S.logged);
+  $('btn-signup').classList.toggle('hidden', S.logged);
+  $('btn-logout').classList.toggle('hidden', !S.logged);
+  if (S.logged) $('firstname').value = 'Thomas M.';
+}
+function renderModal() {
+  $('modal').classList.toggle('hidden', !S.auth);
+  if (!S.auth) return;
+  document.querySelectorAll('#auth-seg button').forEach(b => b.classList.toggle('on', b.dataset.auth === S.auth));
+  $('signup-extra').classList.toggle('hidden', S.auth !== 'signup');
+  $('forgot').classList.toggle('hidden', S.auth !== 'login');
+  $('auth-cta').textContent = S.auth === 'signup' ? 'Créer mon compte' : 'Se connecter';
+}
+function renderSettings() {
+  const d = S.draft;
+  document.querySelectorAll('#stabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  ['audio', 'keys', 'game'].forEach(t => $('t-' + t).classList.toggle('hidden', S.tab !== t));
+
+  $('t-audio').innerHTML = VOL_DEFS.map(([id, l, sub]) => `
+    <label class="vol"><span style="display:flex;flex-direction:column;gap:2px"><b style="font-weight:600">${l}</b><span class="sub">${sub}</span></span>
+    <input type="range" min="0" max="100" value="${d.vol[id]}" data-vol="${id}"><span class="v" style="color:${d.vol[id] ? 'var(--text)' : 'var(--dim)'}">${d.vol[id]}%</span></label>`).join('') + `
+    <div class="trow" style="padding-top:16px;border-top:1px solid var(--line)"><b style="font-weight:600">Couper le son quand le jeu est en arrière-plan</b>
+    <button class="toggle ${d.bgMute ? 'on' : ''}" data-flip="bgMute" aria-pressed="${d.bgMute}">${d.bgMute ? 'OUI' : 'NON'}</button></div>`;
+
+  $('t-keys').innerHTML = `<div style="display:grid;grid-template-columns:1fr 140px;padding-bottom:8px" class="label"><span>Action</span><span style="text-align:center">Touche</span></div>` +
+    KEY_DEFS.map(([id, l, g]) => { const on = S.listening === id; return `
+    <div class="bind"><span>${l} <span class="sub">${g}</span></span>
+    <button class="${on ? 'listen' : ''}" data-bind="${id}" aria-label="Changer la touche : ${l}">${on ? '…' : d.keys[id]}</button></div>`; }).join('') +
+    `<div style="padding-top:10px;font-size:12px;color:var(--muted)">Clique sur une touche puis appuie sur la nouvelle. Échap pour annuler. Une touche déjà prise est échangée.</div>`;
+
+  $('t-game').innerHTML = `
+    <label class="vol"><b style="font-weight:600">Sensibilité souris</b><input type="range" min="1" max="100" value="${d.sens}" data-sens><span class="v">${d.sens}</span></label>` +
+    OPT_DEFS.map(([id, l]) => `<div class="trow"><b style="font-weight:600">${l}</b><button class="toggle ${d.opts[id] ? 'on' : ''}" data-opt="${id}" aria-pressed="${d.opts[id]}">${d.opts[id] ? 'OUI' : 'NON'}</button></div>`).join('');
+
+  if (S.listening) { const b = document.querySelector(`[data-bind="${S.listening}"]`); if (b) b.focus(); }
+}
+function render() { renderMenu(); renderJoin(); renderAccount(); renderModal(); renderSettings(); }
+
+/* ===== Événements ===== */
+$('menu').onclick = (e) => { const b = e.target.closest('[data-menu]'); if (!b) return;
+  S.menu = b.dataset.menu; if (S.menu === 'settings') { S.draft = clone(S.settings); S.listening = null; } render(); };
+$('role-seg').onclick = (e) => { const b = e.target.closest('[data-role]'); if (b) { S.role = b.dataset.role; renderJoin(); } };
+$('solo-roles').onclick = (e) => { if (e.target.parentNode.id !== 'solo-roles') return; [...e.target.parentNode.children].forEach(c => c.classList.toggle('on', c === e.target)); };
+document.addEventListener('click', (e) => { const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); S.auth = o.dataset.open; renderModal(); } });
+$('btn-login').onclick = () => { S.auth = 'login'; renderModal(); };
+$('btn-signup').onclick = () => { S.auth = 'signup'; renderModal(); };
+$('btn-logout').onclick = () => { S.logged = false; $('firstname').value = ''; render(); };
+$('auth-seg').onclick = (e) => { const b = e.target.closest('[data-auth]'); if (b) { S.auth = b.dataset.auth; renderModal(); } };
+$('auth-cta').onclick = () => { S.logged = true; S.auth = null; render(); };   // à remplacer par l'appel serveur
+$('m-close').onclick = $('m-guest').onclick = () => { S.auth = null; renderModal(); };
+
+$('stabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) { S.tab = b.dataset.tab; S.listening = null; renderSettings(); } };
+$('settings').addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.vol) { S.draft.vol[t.dataset.vol] = +t.value; t.nextElementSibling.textContent = t.value + '%'; }
+  if ('sens' in t.dataset) { S.draft.sens = +t.value; t.nextElementSibling.textContent = t.value; }
+});
+$('settings').addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.flip) { S.draft[t.dataset.flip] = !S.draft[t.dataset.flip]; renderSettings(); }
+  if (t.dataset.opt) { S.draft.opts[t.dataset.opt] = !S.draft.opts[t.dataset.opt]; renderSettings(); }
+  if (t.dataset.bind) { S.listening = t.dataset.bind; renderSettings(); }
+});
+$('reset').onclick = () => { S.draft = clone(DEF); S.listening = null; renderSettings(); };
+$('s-cancel').onclick = () => { S.draft = clone(S.settings); S.menu = 'join'; render(); };
+$('s-apply').onclick = () => { S.settings = clone(S.draft); S.menu = 'join'; render(); };   // à remplacer par la sauvegarde
+
+document.addEventListener('keydown', (e) => {
+  if (S.listening) {
+    e.preventDefault();
+    if (e.key !== 'Escape') {
+      const name = keyName(e), keys = S.draft.keys;
+      const taken = Object.keys(keys).find(k => keys[k] === name && k !== S.listening);
+      if (taken) keys[taken] = keys[S.listening];   // échange si déjà prise
+      keys[S.listening] = name;
+    }
+    S.listening = null; renderSettings(); return;
+  }
+  if (e.key === 'Escape') { if (S.auth) { S.auth = null; renderModal(); } else if (S.menu !== 'join') { S.menu = 'join'; render(); } }
+});
+render();
+</script>
+</body>
+</html>

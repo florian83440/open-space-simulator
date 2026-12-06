@@ -127,3 +127,97 @@ type HudState = {
 - Les glyphes d'objets (CAF, USB…) sont des placeholders : à remplacer par des icônes.
 - Le fond quadrillé « Vue 3D du jeu » représente la scène 3D existante : ne pas l'intégrer.
 - Toutes les données (noms, tâches, messages) sont des exemples.
+
+---
+
+# Écrans de connexion
+
+Deux propositions (choisir l'une des deux) :
+
+- `Connexion_A_menu.html` : **menu de jeu**. Titre + menu vertical à gauche, panneau contextuel au centre, encart compte en haut à droite, fenêtre modale Connexion/Inscription.
+- `Connexion_B_titre.html` : **écran titre**. Titre centré, deux blocs côte à côte « 01 · Jouer » et « 02 · Ton compte » (le bloc compte affiche le profil une fois connecté).
+
+Même direction artistique que l'ATH (tokens ci-dessus). Fond : la scène 3D de l'open space avec une caméra lente ; en version A, un voile sombre dégradé de gauche (92 %) à droite (20 %) garde le menu lisible.
+
+## Flux commun
+
+- **Étudiant** : code de partie (6 caractères, majuscules, affichage espacé) + prénom → « Rejoindre l'entreprise ».
+- **Enseignant** : compte obligatoire → « Créer une partie » (génère le code à partager).
+- **Solo** : mode test hors ligne, choix du rôle de départ → « Lancer la journée ».
+- **Compte (facultatif pour les élèves)** :
+  - Connexion : identifiant ou e-mail, mot de passe, lien « Mot de passe oublié ? ».
+  - Inscription : prénom, classe, identifiant ou e-mail, mot de passe.
+  - Une fois connecté : prénom pré-rempli, progression (niveau, XP, rôle, inventaire, historique) chargée à l'entrée dans la partie.
+  - En invité : avertissement « ta progression n'est pas gardée » avec lien vers l'inscription.
+- Barre du bas : version, état du serveur (pastille verte/rouge), aides de touches.
+
+## Version A – détails
+
+| Élément | Position (1600×900) |
+|---|---|
+| Titre + menu | x 72, y 72, largeur 440 ; boutons de menu 56 px de haut, écart 6 |
+| Panneau Rejoindre / Solo | x 600, y 236, largeur 440 |
+| Panneau Paramètres | x 600, y 120, **taille fixe 660×640**, contenu des onglets en défilement |
+| Encart compte | haut-droite, marge 32/28 |
+| Barre du bas | pleine largeur, 48 px |
+| Modale compte | centrée, largeur 460, voile noir 70 % |
+
+Menu : entrée active = fond accent, texte foncé, petit carré marqueur. Navigation ↑/↓ + Entrée, Échap = retour / fermer la modale.
+
+# Paramètres (dans la version A)
+
+Panneau à taille fixe (660×640) : en-tête et onglets fixes, **zone de contenu qui défile**, pied fixe avec « Annuler » (annule les changements) et « Appliquer » (enregistre). Lien « Réinitialiser par défaut » en haut à droite.
+
+## Onglet Audio
+Curseurs 0–100 % avec valeur affichée :
+
+| Réglage | Défaut |
+|---|---|
+| Volume général | 80 |
+| Musique | 45 |
+| Effets (objets, portes, clics) | 70 |
+| Ambiance open space (claviers, imprimante, café) | 60 |
+| Voix des collègues | 90 |
+
++ interrupteur OUI/NON « Couper le son quand le jeu est en arrière-plan » (défaut OUI). Volume effectif d'un canal = général × canal.
+
+## Onglet Commandes
+| Action | Groupe | Touche par défaut (AZERTY) |
+|---|---|---|
+| Avancer | Déplacement | Z |
+| Reculer | Déplacement | S |
+| Gauche | Déplacement | Q |
+| Droite | Déplacement | D |
+| Courir | Déplacement | Maj |
+| Interagir / parler | Actions | E |
+| Inventaire | ATH | I |
+| Téléphone | ATH | T |
+| Suivi de tâches | ATH | Tab |
+| Pause / menu | Système | Échap |
+
+Réaffectation : clic sur la touche → elle passe en état « écoute » (« … », bordure accent) → la touche suivante pressée est enregistrée. Échap annule. Si la touche est déjà utilisée par une autre action, **les deux actions échangent leurs touches** (jamais de doublon). Les touches 1–6 de la barre rapide restent fixes.
+
+Conseil d'implémentation : stocker les touches par code physique (`KeyboardEvent.code` / scancode) pour que la disposition marche en AZERTY et QWERTY, et n'afficher que le nom localisé.
+
+## Onglet Jeu
+| Réglage | Défaut |
+|---|---|
+| Sensibilité souris (1–100) | 50 |
+| Inverser l'axe vertical | NON |
+| Sous-titres des dialogues | OUI |
+| Afficher les aides de touches | OUI |
+
+## Modèle de données suggéré
+
+```ts
+type Settings = {
+  volume: { master: number; music: number; sfx: number; ambience: number; voice: number }; // 0..100
+  muteInBackground: boolean;
+  keys: Record<'fwd'|'back'|'left'|'right'|'run'|'interact'|'inv'|'phone'|'tasks'|'pause', string>;
+  mouseSensitivity: number; // 1..100
+  invertY: boolean; subtitles: boolean; keyHints: boolean;
+};
+type Account = { id: string; firstName: string; className: string; level: number; xp: number; role: string; gamesPlayed: number; tasksDone: number };
+```
+
+Les paramètres sont locaux à la machine ; la progression est liée au compte (serveur). Les données affichées (Thomas M., stats) sont des exemples.

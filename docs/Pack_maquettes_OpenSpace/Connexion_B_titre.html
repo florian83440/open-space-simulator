@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Connexion B – Écran titre + compte (maquette de référence)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--panel:rgba(12,14,17,.92);--border:#3A414B;--shadow:4px 4px 0 rgba(0,0,0,.45);--text:#E8EAED;--muted:#9AA3AE;--dim:#6B7480;--accent:#F5B83D;--ok:#4ADE80;--input:#0B0D10;--line:#2E343D;--body:'IBM Plex Mono',ui-monospace,monospace;--title:'Chakra Petch',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#111;display:flex;justify-content:center;align-items:center;min-height:100vh}
+button{font-family:inherit;cursor:pointer}input{font-family:inherit}input::placeholder{color:var(--dim)}
+.screen{width:1600px;height:900px;position:relative;overflow:hidden;background:#1E2228;font-family:var(--body);color:var(--text);font-size:13px}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:40px 40px}
+.panel{background:var(--panel);border:2px solid var(--border);box-shadow:var(--shadow);display:flex;flex-direction:column}
+.bar{height:44px;padding:0 20px;display:flex;align-items:center;justify-content:space-between}
+.bar .h{font-family:var(--title);font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.06em}
+.body{padding:24px;display:flex;flex-direction:column;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;color:var(--muted)}
+.field input{height:42px;padding:0 12px;border:2px solid var(--border);background:var(--input);color:var(--text);outline:none;font-size:14px}
+.field input:focus{border-color:var(--accent)}
+.seg{display:grid;grid-template-columns:1fr 1fr}
+.seg button{height:46px;border:2px solid var(--border);background:transparent;color:#C9CED4;font-family:var(--title);font-weight:700;font-size:16px}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#14171C}
+.cta{height:58px;border:none;background:var(--accent);color:#14171C;font-family:var(--title);font-weight:700;font-size:19px;text-transform:uppercase;letter-spacing:.04em;box-shadow:var(--shadow)}
+.ghost{height:44px;border:2px solid var(--border);background:transparent;color:#C9CED4;font-weight:600}
+.stat{padding:12px;border:2px solid var(--border);display:flex;flex-direction:column;gap:4px}
+.stat b{font-family:var(--title);font-size:22px}
+.stat span{font-size:11px;color:var(--muted)}
+.hidden{display:none!important}
+.bottom{position:absolute;left:0;right:0;bottom:0;height:48px;padding:0 32px;display:flex;align-items:center;justify-content:space-between;background:rgba(8,10,12,.85);border-top:2px solid var(--border);font-size:12px;color:var(--muted)}
+.kbd{padding:2px 6px;background:rgba(255,255,255,.12);color:var(--text)}
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="grid"></div>
+  <div style="position:absolute;left:0;right:0;top:64px;display:flex;flex-direction:column;align-items:center;gap:12px">
+    <div style="display:flex;align-items:center;gap:14px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)"><span style="width:40px;height:2px;background:var(--border)"></span>TechCorp · projet TechShop<span style="width:40px;height:2px;background:var(--border)"></span></div>
+    <div style="font-family:var(--title);font-weight:700;font-size:72px;line-height:1">OPEN SPACE <span style="color:var(--accent)">SIMULATOR</span></div>
+    <div style="color:var(--muted)">lycée Saint-Exupéry</div>
+  </div>
+
+  <div style="position:absolute;left:304px;top:246px;width:992px;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start">
+    <!-- Jouer -->
+    <section class="panel">
+      <div class="bar" style="background:var(--accent);color:#14171C"><span class="h">01 · Jouer</span><span style="font-size:11px;font-weight:600">Partie en classe</span></div>
+      <div class="body">
+        <div class="seg" id="role-seg"><button data-v="student" class="on">Étudiant</button><button data-v="teacher">Enseignant</button></div>
+        <label class="field">Code de la partie<input placeholder="ABC123" maxlength="6" style="height:58px;font-size:26px;letter-spacing:.4em;text-align:center;text-transform:uppercase"></label>
+        <label class="field">Ton prénom<input id="firstname" placeholder="Prénom (et initiale si besoin)" style="height:46px"></label>
+        <button class="cta">Rejoindre l’entreprise</button>
+        <div style="display:flex;align-items:center;gap:10px;color:var(--dim);font-size:11px"><span style="flex:1;height:1px;background:var(--line)"></span>OU<span style="flex:1;height:1px;background:var(--line)"></span></div>
+        <button class="ghost">Jouer en solo · test, sans serveur</button>
+      </div>
+    </section>
+
+    <!-- Compte -->
+    <section class="panel">
+      <div class="bar" style="background:var(--line)"><span class="h">02 · Ton compte</span><span style="font-size:11px;color:var(--muted)" id="tag">Facultatif</span></div>
+      <div class="body" id="guest">
+        <div class="seg" id="auth-seg"><button data-v="login">Connexion</button><button data-v="signup" class="on">Inscription</button></div>
+        <div id="signup-extra" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <label class="field">Prénom<input></label><label class="field">Classe<input placeholder="1re STI2D"></label>
+        </div>
+        <label class="field">Identifiant ou e-mail<input></label>
+        <label class="field">Mot de passe<input type="password"></label>
+        <button id="auth-cta" style="height:50px;border:2px solid var(--accent);background:transparent;color:var(--accent);font-family:var(--title);font-weight:700;font-size:17px;text-transform:uppercase">Créer mon compte</button>
+        <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;background:var(--input);border:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.5">
+          <span style="color:var(--text);font-weight:600">Pourquoi un compte ?</span>
+          <span>Ton niveau, ton XP, ton rôle et ton inventaire sont gardés d'une séance à l'autre. Sans compte, tu repars de zéro.</span>
+        </div>
+      </div>
+      <div class="body hidden" id="logged" style="gap:18px">
+        <div style="display:flex;gap:16px;align-items:center">
+          <div style="width:64px;height:64px;background:var(--accent);color:#14171C;display:flex;align-items:center;justify-content:center;font-family:var(--title);font-weight:700;font-size:26px">TM</div>
+          <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:var(--title);font-weight:700;font-size:22px">Thomas M.</span><span style="color:var(--muted)">1re STI2D · Niv. 4 · Développeur Front</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>XP</span><span>620 / 1000</span></div>
+          <div style="height:8px;background:rgba(255,255,255,.1)"><div style="width:62%;height:100%;background:var(--accent)"></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          <div class="stat"><b>7</b><span>parties jouées</span></div><div class="stat"><b>23</b><span>tâches finies</span></div><div class="stat"><b>9</b><span>objets</span></div>
+        </div>
+        <div style="padding:12px 14px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.35);font-size:12px;color:#C9CED4;line-height:1.5">Ta progression sera chargée en rejoignant la partie. Ton prénom est déjà rempli.</div>
+        <button class="ghost" id="logout" style="height:42px">Se déconnecter</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="bottom">
+    <div style="display:flex;gap:20px;align-items:center"><span>v0.3</span><span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;background:var(--ok)"></span>Serveur en ligne</span></div>
+    <div style="display:flex;gap:18px"><span><span class="kbd">Tab</span> Changer de champ</span><span><span class="kbd">Entrée</span> Valider</span><span>Paramètres</span><span>Quitter</span></div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const seg = (id, cb) => $(id).onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return;
+  [...$(id).children].forEach(c => c.classList.toggle('on', c === b)); cb && cb(b.dataset.v); };
+seg('role-seg');
+seg('auth-seg', (v) => { $('signup-extra').classList.toggle('hidden', v !== 'signup'); $('auth-cta').textContent = v === 'signup' ? 'Créer mon compte' : 'Se connecter'; });
+function setLogged(on) {
+  $('guest').classList.toggle('hidden', on); $('logged').classList.toggle('hidden', !on);
+  $('tag').textContent = on ? 'Connecté' : 'Facultatif'; $('firstname').value = on ? 'Thomas M.' : '';
+}
+$('auth-cta').onclick = () => setLogged(true);   // à remplacer par l'appel serveur
+$('logout').onclick = () => setLogged(false);
+</script>
+</body>
+</html>

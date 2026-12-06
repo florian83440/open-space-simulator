@@ -9,5 +9,6 @@ import '@fontsource/chakra-petch/600.css'
 import '@fontsource/chakra-petch/700.css'
 import './styles/theme.css'
 import './styles/ath.css'
+import './styles/lobby.css'
 
 createApp(Root).use(createPinia()).mount('#app')

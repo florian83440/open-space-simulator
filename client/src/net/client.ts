@@ -56,6 +56,33 @@ function send(m: ClientMsg) {
   else queue.push(m)
 }
 
+/**
+ * Le serveur de partie répond-il ? Petite connexion d'essai, refermée aussitôt (l'écran d'accueil
+ * affiche l'état sans ouvrir la vraie session).
+ */
+export function probeServer(timeoutMs = 4000): Promise<boolean> {
+  if (net.connected) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    let done = false
+    const finish = (ok: boolean) => {
+      if (done) return
+      done = true
+      clearTimeout(timer)
+      try {
+        sock.close()
+      } catch {
+        // déjà fermée
+      }
+      resolve(ok)
+    }
+    const sock = new WebSocket(url())
+    const timer = setTimeout(() => finish(false), timeoutMs)
+    sock.onopen = () => finish(true)
+    sock.onerror = () => finish(false)
+    sock.onclose = () => finish(false)
+  })
+}
+
 /** Ouvre la connexion (et la rouvre si elle tombe) ; reprend la session enregistrée. */
 export function connect() {
   if (ws) return
