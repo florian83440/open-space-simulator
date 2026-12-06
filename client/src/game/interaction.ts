@@ -112,7 +112,7 @@ export class Interactions {
       this.diag = seat.island
       return { label: 'Dépanner le réseau de ce poste', can: true }
     }
-    if (seat.place === ONBOARDING_PLACE && !useWelcomeStore().deskOpen) return { label: 'Écoute d’abord Claire (G pour la suite)', can: false }
+    if (seat.place === ONBOARDING_PLACE && !useWelcomeStore().deskOpen) return { label: 'Écoute d’abord Claire ([[interact]] pour la suite)', can: false }
     if (seat.occupied) return { label: seat.kind === 'desk' ? 'Poste occupé' : 'Place occupée', can: false }
     if (!this.mayUse(seat)) return { label: `Poste de l’espace ${ZONES[seat.zone!].nom} — installe-toi dans ton espace`, can: false }
     return { label: SIT_LABEL[seat.kind], can: true }

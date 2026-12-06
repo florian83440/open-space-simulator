@@ -10,6 +10,7 @@ import { useFieldworkStore } from '@/stores/fieldwork'
 import { linkStatus } from '@/logic/network/switch'
 import { useInventoryStore } from '@/stores/inventory'
 import { useVitalsStore } from '@/stores/vitals'
+import { useSettingsStore } from '@/stores/settings'
 import { useAudioStore } from '@/stores/audio'
 import { useColleaguesStore } from '@/stores/colleagues'
 import { sfx } from '@/audio/sfx'
@@ -62,6 +63,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   const calendar = useCalendarStore()
   const inventory = useInventoryStore()
   const vitals = useVitalsStore()
+  const settings = useSettingsStore()
   // doNotHandleContextLost : Babylon ne garde pas de copie des textures et de la géométrie pour
   // reconstruire la scène si la carte graphique perd le contexte (rare) : moins de RAM, recharger la page.
   const engine = new Engine(canvas, true, { stencil: true, doNotHandleContextLost: true })
@@ -87,7 +89,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   // Premier jour : chacun commence seul dans la salle d'intégration, puis rejoint l'open space.
   const start = welcome.active ? ONBOARDING_SPAWN : SPAWN
   const player = new PlayerController(scene, start.x, start.z)
-  const camera = new FirstPersonCamera(scene, canvas, isUiOpen, (locked) => (store.pointerLocked = locked))
+  const camera = new FirstPersonCamera(scene, canvas, isUiOpen, (locked) => (store.pointerLocked = locked), () => ({ factor: settings.mouseFactor(), invertY: settings.invertY }))
   camera.lookAt(start.yaw, 0.05)
 
   const sit = (s: Seat) => {
@@ -210,7 +212,8 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     onMute: () => {
       const audio = useAudioStore()
       audio.toggleMute()
-      store.toast(audio.muted ? 'Son coupé (M pour le remettre)' : 'Son activé (M pour le couper)', 'info')
+      const m = settings.label('mute')
+      store.toast(audio.muted ? `Son coupé (${m} pour le remettre)` : `Son activé (${m} pour le couper)`, 'info')
     },
     onInteract: () => {
       if (player.seated) standUp()
@@ -221,6 +224,8 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     onChat: () => store.openChat(),
     onItem: useItem,
     onMove: standUp,
+    bindings: () => settings.keys,
+    learn: (code, key) => settings.learn(code, key),
   })
 
   // Écrans de réservation des salles et horloge murale, à l'heure du jeu.

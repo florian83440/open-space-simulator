@@ -9,6 +9,9 @@ import { useJiraStore } from '@/stores/jira'
 import { useProjectStore } from '@/stores/project'
 import type { Stage } from '@/logic/project'
 import { useTasksStore } from '@/stores/tasks'
+import { useSettingsStore } from '@/stores/settings'
+
+const settings = useSettingsStore()
 
 interface Tracked {
   key: string
@@ -45,7 +48,7 @@ const items = computed<Tracked[]>(() => {
   if (!p.introSeen) {
     list.push({
       key: 'intro', title: 'Prendre ton poste', progress: 0,
-      desc: 'Installe-toi à un poste libre (vise-le et appuie sur G), puis ouvre « Mon poste » pour découvrir ton rôle.',
+      desc: 'Installe-toi à un poste libre (vise-le et appuie sur [[interact]]), puis ouvre « Mon poste » pour découvrir ton rôle.',
       from: manager, due: 'Ce matin', rewardLabel: 'Récompense', reward: 'Accès à tes tâches',
     })
   }
@@ -100,7 +103,7 @@ const items = computed<Tracked[]>(() => {
         </div>
         <div class="tooltip" role="tooltip">
           <span class="atitle" style="font-size: 15px">{{ k.title }}</span>
-          <span class="desc">{{ k.desc }}</span>
+          <span class="desc">{{ settings.text(k.desc) }}</span>
           <div class="row meta"><span>Demandé par {{ k.from }}</span><span>Échéance : {{ k.due }}</span></div>
           <span class="reward">{{ k.rewardLabel }} : {{ k.reward }}</span>
         </div>

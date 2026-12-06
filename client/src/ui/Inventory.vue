@@ -2,6 +2,9 @@
 import { BAG_SIZE, ITEMS, type ItemId } from '@/data/items'
 import { useInventoryStore } from '@/stores/inventory'
 import Icon from './Icon.vue'
+import { useSettingsStore } from '@/stores/settings'
+
+const settings = useSettingsStore()
 
 const inv = useInventoryStore()
 
@@ -29,7 +32,7 @@ function keyOf(id: ItemId): number | null {
         class="cell"
         :class="{ filled: !!s }"
         :draggable="!!s"
-        :title="s ? `${ITEMS[s.id].name} — ${ITEMS[s.id].use}` : ''"
+        :title="s ? `${ITEMS[s.id].name} — ${settings.text(ITEMS[s.id].use)}` : ''"
         @dragstart="s && onDrag(s.id, $event)"
       >
         <template v-if="s">

@@ -77,8 +77,8 @@ export const ROLE_TIP: Record<RoleId, string> = {
 
 /** Intégration du premier jour : objectif et action selon l'étape. */
 const ONBOARDING_HELP = {
-  ecoute: ['Écoute Claire, la directrice des projets', 'Elle t’explique ton rôle et l’organisation du projet : appuie sur G (ou « Suivant ») pour la suite. Le tableau derrière elle montre la chaîne d’un lot et ta place dedans.'],
-  poste: ['Installe-toi au poste de la salle', 'Vise la chaise du bureau avec le réticule (ZQSD pour marcher, souris pour regarder) et appuie sur G.'],
+  ecoute: ['Écoute Claire, la directrice des projets', 'Elle t’explique ton rôle et l’organisation du projet : appuie sur [[interact]] (ou « Suivant ») pour la suite. Le tableau derrière elle montre la chaîne d’un lot et ta place dedans.'],
+  poste: ['Installe-toi au poste de la salle', 'Vise la chaise du bureau avec le réticule ([[fwd]][[left]][[back]][[right]] pour marcher, souris pour regarder) et appuie sur [[interact]].'],
   depart: ['Rejoins l’open space', 'Écoute Claire jusqu’au bout, puis clique sur « Rejoindre l’open space » : tu seras installé à ta place, dans l’espace de ton équipe.'],
 } as const
 
@@ -109,12 +109,12 @@ export function guideFor(s: GuideInput): Guide {
   } else if (!s.pcOpen) {
     objectif = s.seatedAt ? 'Ouvre ton portable' : 'Installe-toi à un poste'
     action = s.seatedAt
-      ? `Tu es assis (${s.seatedAt}) : appuie sur 1 pour ouvrir ton portable, T pour ton téléphone, G pour te lever.`
+      ? `Tu es assis (${s.seatedAt}) : appuie sur 1 pour ouvrir ton portable, [[phone]] pour ton téléphone, [[interact]] pour te lever.`
       : s.prompt.label === 'Poste occupé'
         ? 'Ce poste est déjà occupé : cherches-en un autre dont l’écran est libre.'
         : s.prompt.can
-          ? 'Tu vises un poste libre : appuie sur G pour t’asseoir.'
-          : 'Approche-toi d’un bureau, vise son écran avec le réticule (ZQSD pour marcher, souris pour regarder) puis appuie sur G. Tu peux aussi t’asseoir ailleurs et sortir ton portable (touche 1).'
+          ? 'Tu vises un poste libre : appuie sur [[interact]] pour t’asseoir.'
+          : 'Approche-toi d’un bureau, vise son écran avec le réticule ([[fwd]][[left]][[back]][[right]] pour marcher, souris pour regarder) puis appuie sur [[interact]]. Tu peux aussi t’asseoir ailleurs et sortir ton portable (touche 1).'
   } else if (s.introSeen && s.todo) {
     // Travail du projet : on dit où aller et comment s'y prendre, jamais quoi répondre.
     objectif = s.todo.text

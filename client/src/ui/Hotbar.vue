@@ -4,6 +4,9 @@ import { HOTBAR_SIZE, ITEMS, type ItemId } from '@/data/items'
 import { useGameStore } from '@/stores/game'
 import { useInventoryStore } from '@/stores/inventory'
 import Icon from './Icon.vue'
+import { useSettingsStore } from '@/stores/settings'
+
+const settings = useSettingsStore()
 
 const game = useGameStore()
 const inv = useInventoryStore()
@@ -42,7 +45,7 @@ function onDrag(id: ItemId | null, e: DragEvent) {
         :key="s.i"
         class="slot"
         :class="{ active: s.i === inv.activeSlot, off: s.off, on: s.on }"
-        :title="s.item ? `${s.item.name} — ${s.item.use} (touche ${s.i + 1})` : `Emplacement vide (touche ${s.i + 1}) : glisse un objet du sac ici`"
+        :title="s.item ? `${s.item.name} — ${settings.text(s.item.use)} (touche ${s.i + 1})` : `Emplacement vide (touche ${s.i + 1}) : glisse un objet du sac ici`"
         :draggable="!!s.id"
         @click="press(String(s.i + 1))"
         @dragstart="onDrag(s.id, $event)"
@@ -60,7 +63,7 @@ function onDrag(id: ItemId | null, e: DragEvent) {
       </button>
     </div>
     <button class="btn" :class="{ on: game.inventoryOpen }" aria-label="Ouvrir le sac" @click="press('i')">
-      <Icon name="bag" :size="18" />Sac <span class="akbd">I</span>
+      <Icon name="bag" :size="18" />Sac <span class="akbd">{{ settings.label('bag') }}</span>
     </button>
   </div>
 </template>

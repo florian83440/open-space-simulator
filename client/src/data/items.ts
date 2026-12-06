@@ -17,7 +17,7 @@ export interface Item {
 
 export const ITEMS: Record<ItemId, Item> = {
   laptop: { id: 'laptop', name: 'Portable', icon: 'laptop', tint: '#93C5FD', stackable: false, use: 'Ouvrir le portable (assis seulement)' },
-  phone: { id: 'phone', name: 'Téléphone', icon: 'phone', tint: '#E8EAED', stackable: false, use: 'Sortir le téléphone (aussi touche T)' },
+  phone: { id: 'phone', name: 'Téléphone', icon: 'phone', tint: '#E8EAED', stackable: false, use: 'Sortir le téléphone (aussi touche [[phone]])' },
   badge: { id: 'badge', name: 'Badge', icon: 'badge', tint: '#4ADE80', stackable: false, use: 'Voir les accès du badge' },
   coffee: { id: 'coffee', name: 'Café', icon: 'coffee', tint: '#F5B83D', stackable: true, max: 3, use: 'Boire un café : +25 énergie (recharge à la cafétéria)' },
 }

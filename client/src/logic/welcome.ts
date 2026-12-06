@@ -93,7 +93,7 @@ export function welcomeLines(step: WelcomeStep, role: Role, zone: ZoneId = 'a'):
           : 'Deux équipes, Courrier Sud et Vol de Nuit, construisent l’API, et certains lots réutilisent le code de l’autre équipe : parlez-vous ! Le Pôle Aéropostale (DevOps, admin, support, cyber) vous sert toutes les deux.',
       ]
     case 'poste':
-      return ['Ce poste est le tien pour la découverte : vise la chaise et appuie sur G pour t’installer.']
+      return ['Ce poste est le tien pour la découverte : vise la chaise et appuie sur [[interact]] pour t’installer.']
     case 'decouverte':
       return [
         '« Mon poste » te dit ce que l’équipe attend de toi, et le « Guide du métier » explique ton rôle et chacun de tes outils. Fais le tour, puis referme le poste (Échap) pour me retrouver.',
@@ -101,7 +101,7 @@ export function welcomeLines(step: WelcomeStep, role: Role, zone: ZoneId = 'a'):
     case 'depart':
       return [
         `Très bien ! Ta place t’attend dans l’open space, dans ${spaceOf(zone)}. Tu y retrouveras exactement le même bureau.`,
-        'Là-bas : ton badge est dans la barre rapide (touche 3), le téléphone sur T, le sac sur I, et G pour interagir ou parler à quelqu’un. Perdu ? F1. Et surtout : parle à ton équipe !',
+        'Là-bas : ton badge est dans la barre rapide (touche 3), le téléphone sur [[phone]], le sac sur [[bag]], et [[interact]] pour interagir ou parler à quelqu’un. Perdu ? F1. Et surtout : parle à ton équipe !',
       ]
     case 'fini':
       return []

@@ -6,6 +6,9 @@ import { useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
 import { useMailStore } from '@/stores/mail'
 import Icon from './Icon.vue'
+import { useSettingsStore } from '@/stores/settings'
+
+const settings = useSettingsStore()
 
 const game = useGameStore()
 const mail = useMailStore()
@@ -16,7 +19,7 @@ const calendar = useCalendarStore()
 watch(
   () => [mail.unread, game.roleId] as const,
   ([n, role], [prev, prevRole]) => {
-    if (role === prevRole && n > prev) game.toast(`Nouveau mail (${n} non lu${n > 1 ? 's' : ''}) — touche T pour lire`, 'mail')
+    if (role === prevRole && n > prev) game.toast(`Nouveau mail (${n} non lu${n > 1 ? 's' : ''}) — touche [[phone]] pour lire`, 'mail')
   },
 )
 
@@ -33,7 +36,7 @@ watch(
 watch(
   () => game.loaded,
   (ok) => {
-    if (ok && mail.unread) game.toast(`${mail.unread} mails non lus sur ton téléphone (touche T)`, 'mail')
+    if (ok && mail.unread) game.toast(`${mail.unread} mails non lus sur ton téléphone (touche [[phone]])`, 'mail')
   },
 )
 </script>
@@ -42,7 +45,7 @@ watch(
   <TransitionGroup name="toast" tag="div" class="toasts">
     <div v-for="t in game.toasts" :key="t.id" class="toast">
       <Icon :name="t.icon" :size="16" />
-      <span>{{ t.text }}</span>
+      <span>{{ settings.text(t.text) }}</span>
     </div>
   </TransitionGroup>
 </template>

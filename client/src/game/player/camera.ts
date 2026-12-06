@@ -33,6 +33,8 @@ export class FirstPersonCamera {
     private readonly canvas: HTMLCanvasElement,
     private readonly isUiOpen: () => boolean,
     private readonly onLockChange: (locked: boolean) => void,
+    /** Réglages de la souris (paramètres) : facteur de sensibilité, axe vertical inversé. */
+    private readonly mouse: () => { factor: number; invertY: boolean } = () => ({ factor: 1, invertY: false }),
   ) {
     const cam = new FreeCamera('eye', Vector3.Zero(), scene)
     cam.inputs.clear() // déplacements gérés par le contrôleur du joueur
@@ -116,8 +118,10 @@ export class FirstPersonCamera {
       return
     }
     this.lastMove = move
-    this.yaw += dx * MOUSE_SENSITIVITY
-    this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + dy * MOUSE_SENSITIVITY))
+    const { factor, invertY } = this.mouse()
+    const k = MOUSE_SENSITIVITY * factor
+    this.yaw += dx * k
+    this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + (invertY ? -dy : dy) * k))
   }
 
   private onPointerLockChange = () => {

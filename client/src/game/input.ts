@@ -1,4 +1,6 @@
-/** Touches de déplacement maintenues (ZQSD / flèches, Maj pour courir). */
+import { actionFor, type KeyAction, type KeyBindings } from '@/logic/keys'
+
+/** Touches de déplacement maintenues (ZQSD / flèches, Maj pour courir : réaffectables). */
 export interface MoveKeys {
   f: boolean
   b: boolean
@@ -7,7 +9,7 @@ export interface MoveKeys {
   run: boolean
 }
 
-/** Touches de regard maintenues : A/E tournent à gauche / à droite. */
+/** Touches de regard maintenues : A/E (par défaut) tournent à gauche / à droite. */
 export interface CamKeys {
   a: boolean
   e: boolean
@@ -29,12 +31,16 @@ export interface InputHandlers {
   onMute(): void
   /** Touche de déplacement enfoncée (se lever si on est assis). */
   onMove(): void
+  /** Affectation des touches (paramètres), lue à chaque appui. */
+  bindings(): KeyBindings
+  /** Une touche a été pressée : retient son nom affiché (disposition du clavier). */
+  learn?(code: string, key: string): void
 }
 
-const MOVE_MAP: Record<string, keyof MoveKeys> = {
-  z: 'f', arrowup: 'f', s: 'b', arrowdown: 'b', q: 'l', arrowleft: 'l', d: 'r', arrowright: 'r', shift: 'run',
-}
-const CAM_MAP: Record<string, keyof CamKeys> = { a: 'a', e: 'e' }
+/** Flèches : déplacement fixe, en plus des touches réaffectables. */
+const ARROWS: Record<string, keyof MoveKeys> = { ArrowUp: 'f', ArrowDown: 'b', ArrowLeft: 'l', ArrowRight: 'r' }
+const MOVE_ACTIONS: Partial<Record<KeyAction, keyof MoveKeys>> = { fwd: 'f', back: 'b', left: 'l', right: 'r', run: 'run' }
+const CAM_ACTIONS: Partial<Record<KeyAction, keyof CamKeys>> = { turnLeft: 'a', turnRight: 'e' }
 
 /** Vrai si l'utilisateur tape dans un champ : aucun raccourci ne doit se déclencher. */
 export function isTyping(): boolean {
@@ -67,36 +73,40 @@ export class KeyboardInput {
   }
 
   private onKeyDown = (ev: KeyboardEvent) => {
-    const k = ev.key.toLowerCase()
-    if (k === 'escape') {
+    if (ev.key === 'Escape') {
       this.h.onEscape()
       return
     }
-    if (!isTyping()) {
-      if (k >= '1' && k <= '6' && k.length === 1) return this.h.onItem(Number(k))
-      if (k === 'i') return this.h.onBag()
-      if (k === 't') return this.h.onPhone()
-      if (k === 'm') return this.h.onMute()
+    const typing = isTyping()
+    const action = actionFor(this.h.bindings(), ev.code)
+    if (!typing) {
+      this.h.learn?.(ev.code, ev.key)
+      // Barre rapide : position physique (sur AZERTY, la rangée du haut donne « & é " … » sans Maj).
+      const slot = /^(?:Digit|Numpad)([1-6])$/.exec(ev.code)
+      if (slot) return this.h.onItem(Number(slot[1]))
+      if (action === 'bag') return this.h.onBag()
+      if (action === 'phone') return this.h.onPhone()
+      if (action === 'mute') return this.h.onMute()
     }
-    if (isTyping() || this.h.isUiOpen()) return
-    const m = MOVE_MAP[k]
+    if (typing || this.h.isUiOpen()) return
+    const m = ARROWS[ev.code] ?? (action ? MOVE_ACTIONS[action] : undefined)
     if (m) {
       this.move[m] = true
       if (m !== 'run') this.h.onMove()
-      if (k.startsWith('arrow')) ev.preventDefault()
+      if (ev.code.startsWith('Arrow')) ev.preventDefault()
       return
     }
-    const c = CAM_MAP[k]
+    const c = action ? CAM_ACTIONS[action] : undefined
     if (c) this.cam[c] = true
-    else if (k === 'g') this.h.onInteract()
-    else if (k === 'h') this.h.onChat()
+    else if (action === 'interact') this.h.onInteract()
+    else if (action === 'chat') this.h.onChat()
   }
 
   private onKeyUp = (ev: KeyboardEvent) => {
-    const k = ev.key.toLowerCase()
-    const m = MOVE_MAP[k]
+    const action = actionFor(this.h.bindings(), ev.code)
+    const m = ARROWS[ev.code] ?? (action ? MOVE_ACTIONS[action] : undefined)
     if (m) this.move[m] = false
-    const c = CAM_MAP[k]
+    const c = action ? CAM_ACTIONS[action] : undefined
     if (c) this.cam[c] = false
   }
 }

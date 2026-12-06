@@ -7,25 +7,31 @@ import { useGameStore } from '@/stores/game'
 import { useProjectStore } from '@/stores/project'
 import { useTasksStore } from '@/stores/tasks'
 import { useWelcomeStore } from '@/stores/welcome'
+import { useSettingsStore } from '@/stores/settings'
 
 const game = useGameStore()
 const tasks = useTasksStore()
 const project = useProjectStore()
 const welcome = useWelcomeStore()
+const settings = useSettingsStore()
 const open = ref(false)
 
-const SHORTCUTS = [
-  ['ZQSD', 'se déplacer'],
-  ['Maj', 'courir'],
-  ['Souris / A E', 'regarder'],
-  ['G', 'interagir · parler · se lever'],
-  ['1–6', 'barre rapide'],
-  ['I', 'sac'],
-  ['T', 'téléphone'],
-  ['H', 'chat'],
-  ['M', 'couper le son'],
-  ['F1', 'que faire ?'],
-] as const
+/** Raccourcis, avec les touches choisies dans les paramètres. */
+const SHORTCUTS = computed(() => {
+  const k = settings.label
+  return [
+    [`${k('fwd')}${k('left')}${k('back')}${k('right')}`, 'se déplacer'],
+    [k('run'), 'courir'],
+    [`Souris / ${k('turnLeft')} ${k('turnRight')}`, 'regarder'],
+    [k('interact'), 'interagir · parler · se lever'],
+    ['1–6', 'barre rapide'],
+    [k('bag'), 'sac'],
+    [k('phone'), 'téléphone'],
+    [k('chat'), 'chat'],
+    [k('mute'), 'couper le son'],
+    ['F1', 'que faire ?'],
+  ]
+})
 
 const guide = computed(() => {
   const t = tasks.task
@@ -66,17 +72,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   <div class="guide">
     <button class="apanel row pill" :title="open ? 'Masquer l’aide (F1)' : 'Que faire ? (F1)'" @click="open = !open">
       <span class="q">?</span>
-      <span class="obj">{{ guide.objectif }}</span>
+      <span class="obj">{{ settings.text(guide.objectif) }}</span>
       <span class="akbd">{{ open ? '▲' : 'F1' }}</span>
     </button>
     <div v-if="open" class="col bubble">
-      <p class="action">{{ guide.action }}</p>
+      <p class="action">{{ settings.text(guide.action) }}</p>
       <ol>
         <li v-for="(s, i) in guide.etapes" :key="i" :class="{ done: s.done, cur: s.current }">
-          <span class="mark">{{ s.done ? '✓' : i + 1 }}</span>{{ s.t }}
+          <span class="mark">{{ s.done ? '✓' : i + 1 }}</span>{{ settings.text(s.t) }}
         </li>
       </ol>
-      <p class="tip"><b>Où trouver l’info ?</b> {{ guide.astuce }}</p>
+      <p class="tip"><b>Où trouver l’info ?</b> {{ settings.text(guide.astuce) }}</p>
       <div class="keys">
         <span v-for="[k, l] in SHORTCUTS" :key="k"><span class="akbd">{{ k }}</span> {{ l }}</span>
       </div>
