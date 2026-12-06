@@ -5,6 +5,7 @@ import { useCalendarStore } from '@/stores/calendar'
 import { useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
 import { useAdStore } from '@/stores/ad'
+import { useEnvConfigStore } from '@/stores/envconfig'
 import { useNetworkStore } from '@/stores/network'
 import { useFieldworkStore } from '@/stores/fieldwork'
 import { linkStatus } from '@/logic/network/switch'
@@ -134,6 +135,8 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
   const network = useNetworkStore()
   // Missions d'annuaire : le ticket arrive dans GLPI dès qu'on prend le rôle Admin ou Support.
   useAdStore()
+  // Demandes d'environnement : la première arrive dès qu'on prend le rôle DevOps.
+  useEnvConfigStore()
   const colleagues = useColleaguesStore()
   const fieldwork = useFieldworkStore()
   const interactions = new Interactions(scene, seats, sit, () => store.hasServerAccess, (d) => network.open(d), (id) => {

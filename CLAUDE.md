@@ -222,6 +222,18 @@ circulation (BA→PO→Dev→QA→Admin), **V6** IA & events (appels d'offres, r
   dont les jobs `lint-php` et `tests-recette` **exécutent vraiment** `php -l` et les recettes de la QA sur
   le code commité (le bug TS-44 de `src/Panier.php` rend le pipeline #409 rouge tant que le Dev ne l'a pas corrigé). Les Devs voient les pipelines mais ne
   déploient pas en production.
+- **Environnements** (décision du 06/12/2026) : Pipelines › Environnements (`ui/pc/apps/pipelines/EnvConfig.vue`) tient la
+  configuration de chaque environnement : variables, secrets (références au **coffre**, valeurs jamais affichées), règles de
+  déploiement (approbation, branche, réplicas), création (vide ou copie) et suppression (pas la production). Logique pure
+  `logic/envconfig.ts` : **démarrage simulé** qui lit la config comme l'appli et rend le vrai message d'erreur (SQLSTATE,
+  clé révoquée, hôte inconnu…), zones production / hors production (`crossZone`). Infra et config saine `data/envconfig.ts`
+  (bases, Redis, capteur de mails / relais SMTP, paiement bac à sable / réel, coffre, `.env.example`).
+- **Demandes DevOps** `data/interventions/devops.ts` (2 tuto + 7, store `stores/envconfig.ts`, local au joueur comme l'AD) :
+  recette en panne après rotation, debug en production, mails de recette chez les clients, branches non protégées, recette
+  sur la base de prod, clé de paiement exposée et révoquée, paiement en bac à sable en prod, créer la préproduction, Black
+  Friday (réplicas + sessions). Une à la fois, clôture **unique** → « n / m points de contrôle » sémantiques (`allowed` borne
+  ce qu'on a le droit de changer), points du rôle. `logic/envconfig.test.ts` : rien faire < 100 %, solution de référence = 100 %.
+  Seul le DevOps modifie ; les autres consultent. Pas encore relié au pipeline partagé (les jobs de déploiement ignorent la config).
 
 ## Temps de jeu et daily (décision du 03/12/2026)
 

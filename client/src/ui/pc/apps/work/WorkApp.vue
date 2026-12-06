@@ -4,6 +4,7 @@ import { DEVICE_LABEL } from '@/logic/network/interventions'
 import { useGameStore } from '@/stores/game'
 import { useNetworkStore } from '@/stores/network'
 import { useAdStore } from '@/stores/ad'
+import { useEnvConfigStore } from '@/stores/envconfig'
 import { useProjectStore } from '@/stores/project'
 import { useTasksStore } from '@/stores/tasks'
 import Intro from './Intro.vue'
@@ -15,6 +16,7 @@ const game = useGameStore()
 const tasks = useTasksStore()
 const net = useNetworkStore()
 const adm = useAdStore()
+const envc = useEnvConfigStore()
 const project = useProjectStore()
 const p = computed(() => tasks.current)
 /** Revoir la présentation sans perdre la tâche en cours. */
@@ -74,6 +76,14 @@ function startTraining() {
           <b>{{ adm.current.titre }}</b>
           <small>Ticket GLPI n° {{ adm.mine.ticketId }} · {{ adm.mine.result ? 'clôturée' : 'à faire' }}</small>
           <small>Où : appli Active Directory de ce poste</small>
+        </div>
+      </template>
+      <template v-if="envc.current">
+        <div class="group">Demande d’environnement</div>
+        <div class="onsite" :class="{ done: !!envc.mine.result }">
+          <b>{{ envc.current.titre }}</b>
+          <small>De {{ envc.current.requester }} · {{ envc.mine.result ? 'clôturée' : 'à faire' }}</small>
+          <small>Où : appli Pipelines › Environnements</small>
         </div>
       </template>
       <span class="spacer" />

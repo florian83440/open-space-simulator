@@ -81,7 +81,7 @@ export const TOOL_BASICS: Record<PcAppId, ToolHowTo> = {
     steps: [
       'La liste montre chaque pipeline (vert, rouge, en cours, en attente de production).',
       'Ouvre un pipeline pour voir ses étapes et le journal de chaque job.',
-      'Environnements : ce qui tourne en recette et en production, avec l’historique et le retour arrière.',
+      'Environnements : la configuration de chaque environnement (variables, secrets du coffre, règles de déploiement), le redémarrage avec contrôle de santé, ce qui y tourne et l’historique.',
     ],
   },
   glpi: {
@@ -335,6 +335,7 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
       'Surveille les pipelines : un rouge bloque tout, lis le journal pour savoir qui doit agir.',
       'Quand la QA a validé la recette d’un lot, déclenche le job manuel de mise en production.',
       'Le client vérifie alors chaque lot livré. Anomalie en production : retour arrière possible, puis correction par le Dev.',
+      'Tu tiens aussi la configuration des environnements : des demandes arrivent dans Pipelines › Environnements (panne, fuite de secret, nouvel environnement). Une seule clôture, notée en points de contrôle.',
     ],
     collabore: [
       { avec: 'qa', pourquoi: 'Son feu vert conditionne ta mise en production.' },
@@ -342,19 +343,34 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
       { avec: 'admin', pourquoi: 'Il tient les serveurs sur lesquels tu déploies.' },
     ],
     outils: {
-      pipelines: { usage: 'Ton outil principal ; toi seul peux déclencher la production.', steps: ['Ouvre le pipeline vert, puis le job « deploy-production ».'] },
+      pipelines: {
+        usage: 'Ton outil principal ; toi seul peux déclencher la production et modifier les environnements.',
+        steps: [
+          'Ouvre le pipeline vert, puis le job « deploy-production ».',
+          'Environnements : lis la demande, compare la configuration aux « Ressources et coffre » et au .env.example, modifie, puis « Redémarrer et tester ».',
+          'Lis le journal du démarrage : le message d’erreur dit quelle connexion échoue. Clôture quand tout est conforme à la demande.',
+        ],
+      },
       supervision: { usage: 'Vérifie la santé des serveurs avant et après un déploiement.', steps: [] },
       code: { usage: 'Lire le code et la configuration du dépôt.', steps: [] },
     },
     pieges: [
       'Mettre en production une version que la QA n’a pas validée.',
       'Relancer un pipeline rouge sans lire pourquoi il a échoué.',
+      'Laisser un environnement hors production utiliser une ressource de production (base, mails, paiement réel), ou l’inverse.',
+      'Écrire un mot de passe ou une clé en clair dans une variable : il finit dans les journaux.',
+      'Corriger plus que ce que demande le ticket : chaque changement en production est un risque.',
     ],
     glossaire: [
       ['CI/CD', 'Intégration et déploiement continus : chaque modification est testée et livrée automatiquement.'],
       ['Pipeline', 'Suite d’étapes automatiques lancée à chaque commit.'],
       ['Environnement de recette', 'Copie de la production où l’on vérifie avant de livrer.'],
       ['Retour arrière (rollback)', 'Remettre en production la version précédente.'],
+      ['Préproduction', 'Environnement le plus proche possible de la production, pour une répétition générale avant de livrer.'],
+      ['Variable d’environnement', 'Réglage lu par l’application au démarrage (adresse de la base, mode debug…) : le même code tourne partout, seule la configuration change.'],
+      ['Coffre de secrets', 'Stockage protégé des mots de passe et clés ; les variables y font référence au lieu de contenir la valeur.'],
+      ['Contrôle de santé (health check)', 'Adresse que l’on appelle après un démarrage pour vérifier que l’application et ses connexions fonctionnent.'],
+      ['Réplica', 'Copie de l’application qui tourne en parallèle pour absorber la charge.'],
     ],
   },
   admin: {

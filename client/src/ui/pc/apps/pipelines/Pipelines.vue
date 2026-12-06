@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { fmtDuration, pipelineDuration, STAGES, type JobStatus, type JobView, type PipelineStatus } from '@/logic/pipelines'
-import { usePipelinesStore, type EnvId } from '@/stores/pipelines'
+import { useEnvConfigStore } from '@/stores/envconfig'
+import { usePipelinesStore } from '@/stores/pipelines'
 import Icon from '../../../Icon.vue'
+import EnvConfig from './EnvConfig.vue'
 
 const ci = usePipelinesStore()
+const envs = useEnvConfigStore()
 type Tab = 'pipelines' | 'environnements'
 const tab = ref<Tab>('pipelines')
 const openId = ref<number | null>(null)
@@ -48,12 +51,6 @@ async function retry(id: number) {
   busy.value = false
   if (nid) show(nid)
 }
-
-const ENVS: { id: EnvId; label: string; url: string }[] = [
-  { id: 'recette', label: 'Recette', url: 'https://recette.techshop.local' },
-  { id: 'production', label: 'Production', url: 'https://www.techshop.local' },
-]
-const history = (env: EnvId) => [...ci.deployments].filter((d) => d.env === env).reverse()
 </script>
 
 <template>
@@ -61,7 +58,7 @@ const history = (env: EnvId) => [...ci.deployments].filter((d) => d.env === env)
     <aside class="nav">
       <div class="proj"><span class="logo">T</span><div><b>techshop</b><small>techcorp / web</small></div></div>
       <button :class="{ on: tab === 'pipelines' }" @click="tab = 'pipelines'; openId = null"><Icon name="git" :size="15" />Pipelines</button>
-      <button :class="{ on: tab === 'environnements' }" @click="tab = 'environnements'"><Icon name="server" :size="15" />Environnements</button>
+      <button :class="{ on: tab === 'environnements' }" @click="tab = 'environnements'"><Icon name="server" :size="15" />Environnements<span v-if="envs.canSubmit" class="todo" title="Demande en cours">1</span></button>
       <span class="spacer" />
       <small class="hint">Chaque commit sur <code>main</code> lance un pipeline. La production se déclenche à la main{{ ci.canDeployProd ? '' : ' (DevOps uniquement)' }}.</small>
     </aside>
@@ -128,28 +125,7 @@ const history = (env: EnvId) => [...ci.deployments].filter((d) => d.env === env)
       </template>
 
       <!-- Environnements -->
-      <template v-else>
-        <div class="head"><h2>Environnements</h2></div>
-        <div class="envs">
-          <section v-for="e in ENVS" :key="e.id" class="env" :data-env="e.id">
-            <header>
-              <b>{{ e.label }}</b><a>{{ e.url }}</a>
-            </header>
-            <div v-if="ci.current(e.id)" class="cur">
-              <span class="badge" :style="{ '--c': '#2f9e44' }">● En ligne</span>
-              <div><code>{{ ci.current(e.id)!.hash }}</code> {{ ci.current(e.id)!.message }}</div>
-              <small>Pipeline #{{ ci.current(e.id)!.pipelineId }} · {{ ci.current(e.id)!.at }} · {{ ci.current(e.id)!.by }}</small>
-            </div>
-            <h4>Historique des déploiements</h4>
-            <div v-for="(d, k) in history(e.id)" :key="k" class="dep">
-              <span :class="d.kind">{{ d.kind === 'retour-arriere' ? 'Retour arrière' : 'Déploiement' }}</span>
-              <code>{{ d.hash }}</code><span class="msg">{{ d.message }}</span><small>{{ d.at }} · {{ d.by }}</small>
-              <button v-if="e.id === 'production' && k > 0 && d.hash !== ci.current('production')?.hash" class="small"
-                :disabled="!ci.canDeployProd" :title="ci.canDeployProd ? '' : 'Réservé au DevOps'" @click="ci.rollback(d.pipelineId)">Revenir à cette version</button>
-            </div>
-          </section>
-        </div>
-      </template>
+      <EnvConfig v-else />
     </main>
   </div>
 </template>
@@ -207,6 +183,14 @@ const history = (env: EnvId) => [...ci.deployments].filter((d) => d.env === env)
 .nav button.on {
   background: #e7ebf2;
   font-weight: 700;
+}
+.todo {
+  margin-left: auto;
+  background: #e8590c;
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0 6px;
 }
 .spacer {
   flex: 1;
@@ -426,78 +410,5 @@ code {
   50% {
     opacity: 0;
   }
-}
-.envs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 14px;
-}
-.env {
-  border: 1px solid #e3e8ef;
-  padding: 12px;
-}
-.env header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 10px;
-}
-.env header a {
-  color: #1f6feb;
-  font-size: 0.76rem;
-}
-.cur {
-  background: #f6f8fb;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 12px;
-}
-.cur small {
-  color: #64748b;
-}
-.env h4 {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  color: #64748b;
-  margin-bottom: 6px;
-}
-.dep {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  padding: 6px 0;
-  border-bottom: 1px solid #eef1f5;
-  font-size: 0.78rem;
-}
-.dep .msg {
-  flex: 1;
-  min-width: 120px;
-}
-.dep small {
-  color: #64748b;
-  width: 100%;
-}
-.deploiement {
-  color: #2f9e44;
-  font-weight: 700;
-}
-.retour-arriere {
-  color: #e8590c;
-  font-weight: 700;
-}
-.small {
-  border: 1px solid #c3ccd9;
-  background: #fff;
-  font: inherit;
-  font-size: 0.72rem;
-  padding: 2px 8px;
-  cursor: pointer;
-}
-.small:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 </style>
