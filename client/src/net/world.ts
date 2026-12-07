@@ -14,12 +14,16 @@ import { useProjectStore } from '@/stores/project'
 import { useClockStore } from '@/stores/clock'
 import { useIncidentStore } from '@/stores/incident'
 import { panneDef, targetLabel } from '@/logic/network/pannes'
+import { attackDef } from '@/logic/attacks'
+import { useAttackStore } from '@/stores/attack'
 import { setEffects, type Effects } from './effects'
 import type { GameStats, ServerMsg } from './protocol'
 import { byEntry, DRAFT_ROLE, isDict, SHARED, sharedSpec, sharedStores, snap, visibleValue, type AnyStore, type Seat } from './shared'
 
 /** Rôle requis pour les actions d'incident réseau. */
 const INCIDENT_ROLES: Record<string, RoleId> = { cli: 'admin', patch: 'admin', takeOver: 'admin', close: 'admin', tested: 'support', escalate: 'support' }
+/** Rôle requis pour les actions de cyberattaque. */
+const ATTACK_ROLES: Record<string, RoleId> = { respond: 'cyber' }
 
 /** Rôle requis pour chaque action de projet portant sur un lot (premier argument = id du lot). */
 const LOT_ACTIONS: Record<string, RoleId | null> = {
@@ -65,6 +69,7 @@ export class World {
       if (need && need !== seat.role) throw new Error('Cette action n’est pas celle de ton rôle')
     }
     if (storeId === 'incident' && INCIDENT_ROLES[action] !== seat.role) throw new Error('Cette action n’est pas celle de ton rôle')
+    if (storeId === 'attack' && ATTACK_ROLES[action] !== seat.role) throw new Error('Cette action n’est pas celle de ton rôle')
     setActivePinia(this.pinia)
     const game = useGameStore()
     game.selectRole(seat.role)
@@ -81,6 +86,15 @@ export class World {
     if (action === 'trigger') inc.trigger(panne ?? null)
     else if (action === 'resolve') inc.forceResolve()
     else inc.setAuto(!!autoOn)
+  }
+
+  /** Action de l'enseignant : cyberattaques. */
+  attack(action: 'trigger' | 'resolve' | 'auto', attack?: string | null, autoOn?: boolean) {
+    setActivePinia(this.pinia)
+    const att = useAttackStore()
+    if (action === 'trigger') att.trigger(attack ?? null)
+    else if (action === 'resolve') att.forceResolve()
+    else att.setAuto(!!autoOn)
   }
 
   /** Brouillon d'équipe écrit par un joueur (une entrée = un lot). */
@@ -175,6 +189,7 @@ export class World {
     const project = useProjectStore()
     const clock = useClockStore()
     const inc = useIncidentStore()
+    const att = useAttackStore()
     return {
       teamScore: { ...project.teamScore },
       teamRevenue: { ...project.teamRevenue },
@@ -185,6 +200,11 @@ export class World {
         ? { id: inc.current.id, cause: panneDef(inc.current.panne)?.titre ?? '', cible: targetLabel(inc.current.target), since: inc.current.startedAt, escalated: !!inc.current.diagnosis, restored: !!inc.current.restoredAt }
         : null,
       autoIncidents: inc.auto,
+      attack: att.current
+        ? { id: att.current.id, cause: attackDef(att.current.attack)?.titre ?? '', since: att.current.startedAt, alerted: att.current.alerted }
+        : null,
+      autoAttacks: att.auto,
+      attacks: att.history.slice(0, 6).map((r) => ({ id: r.id, cause: attackDef(r.attack)?.titre ?? '', closedBy: r.closed?.by ?? '', detail: r.closed?.result.detail ?? '' })),
       incidents: inc.history.slice(0, 6).map((r) => ({ id: r.id, cause: panneDef(r.panne)?.titre ?? '', cible: targetLabel(r.target), closedBy: r.closed?.by ?? '', detail: r.closed?.result.detail ?? '' })),
     }
   }

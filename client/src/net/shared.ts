@@ -7,6 +7,7 @@
 
 import type { RoleId } from '@/data/roles'
 import { isTeamRole, type TeamId } from '@/data/teams'
+import { useAttackStore } from '@/stores/attack'
 import { useCalendarStore } from '@/stores/calendar'
 import { useClockStore } from '@/stores/clock'
 import { useCodeStore } from '@/stores/code'
@@ -50,7 +51,7 @@ export const SHARED: readonly SharedSpec[] = [
   },
   {
     id: 'project', use: useProjectStore,
-    keys: ['stages', 'specs', 'stories', 'published', 'qaRuns', 'qaBusy', 'validations', 'bugs', 'everDelivered', 'teamScore', 'teamRevenue', 'contribByKey', 'allFeed', 'sqlPublished', 'lastIncident'],
+    keys: ['stages', 'specs', 'stories', 'published', 'qaRuns', 'qaBusy', 'validations', 'bugs', 'everDelivered', 'teamScore', 'teamRevenue', 'contribByKey', 'allFeed', 'sqlPublished', 'lastIncident', 'baselines'],
     drafts: ['specDrafts', 'storyDrafts', 'suites', 'sqlDrafts'],
     actions: ['publishSpec', 'publishStory', 'runQa', 'publishTests', 'validate', 'reportBug', 'publishSql'],
   },
@@ -58,6 +59,7 @@ export const SHARED: readonly SharedSpec[] = [
     id: 'incident', use: useIncidentStore, keys: ['sw', 'current', 'history', 'auto', 'autoFired'],
     actions: ['cli', 'patch', 'takeOver', 'close', 'tested', 'escalate'],
   },
+  { id: 'attack', use: useAttackStore, keys: ['current', 'history', 'auto', 'autoFired'], actions: ['respond'] },
   { id: 'pipelines', use: usePipelinesStore, keys: ['pipelineList', 'deployments'], actions: ['run', 'retry', 'deployProd', 'rollback'] },
 ]
 

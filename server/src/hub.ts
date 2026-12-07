@@ -173,6 +173,14 @@ export class Hub {
         this.tick()
         return this.pushLobby()
       }
+      case 'prof:attack': {
+        const world = this.game?.world
+        if (!world) return this.send(c, { t: 'error', message: 'La partie n’est pas lancée.' })
+        if (!['trigger', 'resolve', 'auto'].includes(m.action)) return
+        world.attack(m.action, typeof m.attack === 'string' ? m.attack : null, !!m.auto)
+        this.tick()
+        return this.pushLobby()
+      }
     }
   }
 

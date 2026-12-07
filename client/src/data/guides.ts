@@ -456,7 +456,14 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
       { avec: 'dev', pourquoi: 'Une faille dans le code se corrige avec lui.' },
     ],
     outils: {
-      siem: { usage: 'Ton outil principal : toutes les alertes de sécurité.', steps: [] },
+      siem: {
+        usage: 'Ton outil principal : toutes les alertes de sécurité.',
+        steps: [
+          'Quand une alerte de corrélation s’ouvre (bandeau rouge), remonte le flux : filtre par gravité, par IP, par compte.',
+          'Ouvre le détail des événements pour relier la source, le compte et l’hôte touchés.',
+          '« Répondre à l’incident » : qualifie l’attaque, désigne ce que tu as trouvé, choisis tes mesures et écris ton rapport. Une seule clôture.',
+        ],
+      },
       glpi: { usage: 'Le suivi des incidents de sécurité.', steps: [] },
     },
     pieges: ['Traiter les alertes dans l’ordre d’arrivée plutôt que par gravité.', 'Bloquer sans vérifier : on peut couper un service légitime.'],

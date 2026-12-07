@@ -27,6 +27,10 @@ export interface GameStats {
   incident: { id: string; cause: string; cible: string; since: string; escalated: boolean; restored: boolean } | null
   autoIncidents: boolean
   incidents: { id: string; cause: string; cible: string; closedBy: string; detail: string }[]
+  /** Cyberattaque en cours (vue enseignant : le scénario est indiqué). */
+  attack: { id: string; cause: string; since: string; alerted: boolean } | null
+  autoAttacks: boolean
+  attacks: { id: string; cause: string; closedBy: string; detail: string }[]
 }
 
 export interface LobbyView {
@@ -71,6 +75,7 @@ export type ClientMsg =
   | { t: 'prof:kick'; playerId: string }
   | { t: 'prof:end' }
   | { t: 'prof:incident'; action: 'trigger' | 'resolve' | 'auto'; panne?: string | null; auto?: boolean }
+  | { t: 'prof:attack'; action: 'trigger' | 'resolve' | 'auto'; attack?: string | null; auto?: boolean }
   | { t: 'join'; code: string; name: string }
   | { t: 'rejoin'; token: string }
   | { t: 'leave' }

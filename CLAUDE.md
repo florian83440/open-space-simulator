@@ -471,6 +471,21 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
 - En ligne : store `incident` partagé (actions réservées au rôle, `INCIDENT_ROLES` dans `net/world.ts`),
   message `prof:incident`, suivi dans `GameStats`. En solo : bouton « Réseau (test) » du sélecteur de rôle.
 
+## Cyberattaques (décision du 07/12/2026)
+
+- Pendant de la panne réseau pour l'analyste **Cyber**. Logique pure `logic/attacks.ts` : 5 scénarios (force brute SSH,
+  hameçonnage, rançongiciel, injection SQL, exfiltration par un compte de service), indicateurs tirés à graine (IP source,
+  compte, hôte), événements scriptés injectés dans le flux du SIEM au milieu du bruit (signes faibles puis **alerte de
+  corrélation** à `alertDt`, puis un événement répété tant que l'incident est ouvert).
+- Store **partagé** `stores/attack.ts` (`SHARED`, action `respond` réservée au Cyber, `ATTACK_ROLES` dans `net/world.ts`).
+  Déclenchement par l'**enseignant** (tableau de bord : scénario ou hasard, arrêter, option automatique une par jour entre
+  11 h et 16 h, message `prof:attack`) ou en solo (« Sécurité (test) » du sélecteur de rôle).
+- SIEM (`ui/pc/apps/siem/AttackResponse.vue`) : bandeau d'incident, fiche de réponse (type d'attaque, IP, compte, hôte
+  parmi ce que montre le flux, mesures mélangées dont des nuisibles, rapport). **Clôture unique** → « n / m points de
+  contrôle » (qualification, indicateurs, chaque mesure attendue — groupes « l'une ou l'autre » —, rien de nuisible, délai),
+  jamais la correction. `logic/attacks.test.ts` : réponse de référence = 100 %, rien faire < 100 %.
+- Pas encore : effet dans le monde (postes chiffrés, mails d'hameçonnage reçus), mesures appliquées par l'Admin (pare-feu, AD).
+
 ## Mode Campagne (décision du 05/12/2026, cf. `docs/campagne.md`)
 
 - Suite de **missions guidées** à 1 ou 2 rôles jouables, **dans l'ordre de la chaîne** (M1 BA + PO phase client,

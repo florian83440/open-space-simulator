@@ -3,10 +3,12 @@ import { ROLES } from '@/data/roles'
 import { isTeamRole, TEAM_IDS, ZONES } from '@/data/teams'
 import { net } from '@/net/client'
 import { useGameStore } from '@/stores/game'
+import { useAttackStore } from '@/stores/attack'
 import { useIncidentStore } from '@/stores/incident'
 
 const game = useGameStore()
 const incident = useIncidentStore()
+const attack = useAttackStore()
 </script>
 
 <template>
@@ -47,6 +49,14 @@ const incident = useIncidentStore()
       <template v-else>
         <span class="chip on" :title="incident.targetLabel(incident.current.target)">{{ incident.current.id }} en cours</span>
         <button class="chip" @click="incident.forceResolve()">Rétablir</button>
+      </template>
+    </div>
+    <span class="alabel">Sécurité (test)</span>
+    <div class="row chips">
+      <button v-if="!attack.current" class="chip" @click="attack.trigger()">Lancer une cyberattaque</button>
+      <template v-else>
+        <span class="chip on">{{ attack.current.id }} {{ attack.current.alerted ? 'en cours' : '(signes faibles)' }}</span>
+        <button class="chip" @click="attack.forceResolve()">Arrêter</button>
       </template>
     </div>
   </div>

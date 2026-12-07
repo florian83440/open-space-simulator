@@ -18,6 +18,8 @@ export interface SecurityEvent {
 }
 
 const INTERVAL = 6
+/** Temps du SIEM au lancement de la partie (secondes) : t = SIEM_T0 + secondes écoulées. */
+export const SIEM_T0 = 3600
 
 interface Template {
   weight: number
@@ -30,15 +32,15 @@ interface Template {
 }
 
 const TEMPLATES: Template[] = [
-  { weight: 30, severity: 'info', rule: '5501', title: 'Ouverture de session réussie', external: false, users: ['l.bernard', 'h.petit', 'k.benali', 'j.roux', 'i.moreau'], hosts: ['SRV-AD-01'] },
-  { weight: 14, severity: 'info', rule: '5715', title: 'Connexion VPN établie', external: true, users: ['k.benali', 'j.roux'], hosts: ['FW-01'] },
+  { weight: 30, severity: 'info', rule: '5501', title: 'Ouverture de session réussie', external: false, users: ['lea.bernard', 'hugo.petit', 'karim.benali', 'julie.roux', 'ines.moreau'], hosts: ['SRV-AD-01'] },
+  { weight: 14, severity: 'info', rule: '5715', title: 'Connexion VPN établie', external: true, users: ['karim.benali', 'julie.roux'], hosts: ['FW-01'] },
   { weight: 18, severity: 'medium', rule: '5710', title: 'Échec d’authentification SSH (utilisateur inexistant)', external: true, users: ['root', 'admin', 'test', 'oracle'], hosts: ['SRV-WEB-01'] },
   { weight: 8, severity: 'low', rule: '31101', title: 'Erreur 404 répétée sur le site web', external: true, users: ['-'], hosts: ['SRV-WEB-01'] },
   { weight: 6, severity: 'high', rule: '40111', title: 'Scan de ports détecté', external: true, users: ['-'], hosts: ['FW-01'] },
-  { weight: 5, severity: 'medium', rule: '18152', title: 'Connexion administrateur en dehors des horaires', external: false, users: ['t.girard', 'svc_backup'], hosts: ['SRV-DB-01', 'SRV-AD-01'] },
-  { weight: 4, severity: 'high', rule: '87105', title: 'Pièce jointe malveillante bloquée (antivirus)', external: true, users: ['h.petit', 'l.bernard', 'c.martin'], hosts: ['SRV-MAIL'] },
+  { weight: 5, severity: 'medium', rule: '18152', title: 'Connexion administrateur en dehors des horaires', external: false, users: ['thomas.girard', 'svc_backup'], hosts: ['SRV-DB-01', 'SRV-AD-01'] },
+  { weight: 4, severity: 'high', rule: '87105', title: 'Pièce jointe malveillante bloquée (antivirus)', external: true, users: ['hugo.petit', 'lea.bernard', 'claire.martin'], hosts: ['SRV-MAIL'] },
   { weight: 3, severity: 'high', rule: '31151', title: 'Tentative d’injection SQL sur /api/products', external: true, users: ['-'], hosts: ['SRV-WEB-01'] },
-  { weight: 1, severity: 'critical', rule: '100201', title: 'Volume anormal de données sortantes', external: false, users: ['svc_backup'], hosts: ['SRV-FILE-01'] },
+  { weight: 1, severity: 'critical', rule: '100201', title: 'Volume anormal de données sortantes', external: false, users: ['svc_backup'], hosts: ['SRV-FICHIERS'] },
 ]
 const TOTAL = TEMPLATES.reduce((s, t) => s + t.weight, 0)
 

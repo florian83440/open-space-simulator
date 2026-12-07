@@ -7,6 +7,7 @@ import { stageInfo, type Stage } from '@/logic/project'
 import { net, prof } from '@/net/client'
 import type { PlayerView } from '@/net/protocol'
 import { PANNES } from '@/logic/network/pannes'
+import { ATTACKS } from '@/logic/attacks'
 
 // Espace enseignant : créer la partie (code), répartir les étudiants, lancer, suivre l'avancement.
 
@@ -67,6 +68,16 @@ function triggerIncident() {
 }
 function resolveIncident() {
   if (confirm('Rétablir le réseau sans dépannage (aucun point attribué) ?')) prof.incident('resolve')
+}
+
+/** Cyberattaques : scénario choisi (vide = au hasard). */
+const attaque = ref('')
+function triggerAttack() {
+  if (confirm('Lancer une cyberattaque maintenant ? Ses traces arriveront dans le SIEM de l’analyste cybersécurité.'))
+    prof.attack('trigger', { attack: attaque.value || null })
+}
+function resolveAttack() {
+  if (confirm('Arrêter l’attaque sans réponse de l’analyste (aucun point attribué) ?')) prof.attack('resolve')
 }
 
 const stageLabel = (s: string) => stageInfo(s as Stage).label
@@ -205,6 +216,31 @@ const stageLabel = (s: string) => stageInfo(s as Stage).label
             <ul v-if="lobby.stats.incidents.length" class="feed">
               <li v-for="h in lobby.stats.incidents" :key="h.id">
                 <span class="muted">{{ h.id }}</span> {{ h.cause }} ({{ h.cible }}) — clos par {{ h.closedBy }} : {{ h.detail }}
+              </li>
+            </ul>
+          </div>
+          <h3>Cyberattaques</h3>
+          <div class="incidents">
+            <label class="auto">
+              <input type="checkbox" :checked="lobby.stats.autoAttacks" @change="prof.attack('auto', { auto: ($event.target as HTMLInputElement).checked })" />
+              Attaques automatiques (une par jour au plus, heure tirée entre 11 h et 16 h)
+            </label>
+            <div v-if="lobby.stats.attack" class="inc-now">
+              <b>{{ lobby.stats.attack.id }} en cours depuis {{ lobby.stats.attack.since }}</b>
+              <span>Scénario : {{ lobby.stats.attack.cause }}</span>
+              <span class="muted">{{ lobby.stats.attack.alerted ? 'Alerte levée dans le SIEM, en attente de la réponse de l’analyste' : 'Premiers signes dans le SIEM, alerte pas encore levée' }}</span>
+              <button class="danger" @click="resolveAttack">Arrêter l’attaque</button>
+            </div>
+            <div v-else class="inc-new">
+              <select v-model="attaque">
+                <option value="">Scénario au hasard</option>
+                <option v-for="a in ATTACKS" :key="a.id" :value="a.id">{{ a.titre }}</option>
+              </select>
+              <button class="go" @click="triggerAttack">Lancer une attaque</button>
+            </div>
+            <ul v-if="lobby.stats.attacks.length" class="feed">
+              <li v-for="h in lobby.stats.attacks" :key="h.id">
+                <span class="muted">{{ h.id }}</span> {{ h.cause }} — clos par {{ h.closedBy }} : {{ h.detail }}
               </li>
             </ul>
           </div>

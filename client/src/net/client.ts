@@ -137,6 +137,7 @@ export const prof = {
   kick: (playerId: string) => send({ t: 'prof:kick', playerId }),
   end: () => send({ t: 'prof:end' }),
   incident: (action: 'trigger' | 'resolve' | 'auto', opts: { panne?: string | null; auto?: boolean } = {}) => send({ t: 'prof:incident', action, ...opts }),
+  attack: (action: 'trigger' | 'resolve' | 'auto', opts: { attack?: string | null; auto?: boolean } = {}) => send({ t: 'prof:attack', action, ...opts }),
   logout() {
     sessionStorage.removeItem(PROF_KEY)
     net.profToken = null

@@ -6,6 +6,11 @@ import type { ServerMsg } from './protocol'
 import { World } from './world'
 import { newSession } from '@/logic/network/cli'
 import { allRestored } from '@/logic/network/floor'
+import { setActivePinia } from 'pinia'
+import { nextTick } from 'vue'
+import { useClockStore } from '@/stores/clock'
+import { attackDef } from '@/logic/attacks'
+import type { AttackRun } from '@/stores/attack'
 
 describe('monde d’une partie en ligne (serveur)', () => {
   it('exécute les actions au nom du joueur, contrôle les droits et n’envoie à chacun que sa boîte', async () => {
@@ -75,5 +80,32 @@ describe('monde d’une partie en ligne (serveur)', () => {
     expect(effects.some((e) => e.startsWith('role:admin:'))).toBe(true)
     expect(world.stats().incident).toBeNull()
     expect(world.stats().incidents[0]!.closedBy).toBeTruthy()
+  }, 60_000)
+
+  it('cyberattaque : lancée par l’enseignant, alerte dans le SIEM, close une fois par l’analyste', async () => {
+    const effects: string[] = []
+    const world = new World(nodePhp, {
+      points: () => {},
+      notify: (_t, roles, text) => effects.push(`notify:${roles?.join('+')}:${text}`),
+      rolePoints: (role, pts) => effects.push(`role:${role}:${pts}`),
+    })
+    world.attack('trigger', 'sqli')
+    expect(world.stats().attack?.alerted).toBe(false)
+    const cyber = { role: 'cyber' as const, team: 'a' as const }
+    const run = world.snapshotFor(cyber).attack!.current as AttackRun
+    const answer = { kind: 'sqli', ip: run.ind.ip, user: run.ind.user, host: run.ind.host, actions: attackDef('sqli')!.expected.map((g) => g[0]) }
+    // Pas de réponse avant l'alerte, et seulement par l'analyste.
+    expect(await world.call(cyber, 'attack', 'respond', [answer, 'rapport'])).toBeNull()
+    setActivePinia(world.pinia)
+    useClockStore().advance(120)
+    await nextTick()
+    expect(world.stats().attack?.alerted).toBe(true)
+    expect(effects.some((e) => e.startsWith('notify:cyber'))).toBe(true)
+    await expect(world.call({ role: 'admin', team: 'a' }, 'attack', 'respond', [answer, 'x'])).rejects.toThrow(/rôle/)
+    const r = (await world.call(cyber, 'attack', 'respond', [answer, 'Injection SQL bloquée'])) as { ok: number; total: number }
+    expect(r.ok).toBe(r.total)
+    expect(effects.some((e) => e.startsWith('role:cyber:40'))).toBe(true)
+    expect(world.stats().attack).toBeNull()
+    expect(world.stats().attacks[0]!.detail).toMatch(/points de contrôle/)
   }, 60_000)
 })

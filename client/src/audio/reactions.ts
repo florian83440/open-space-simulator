@@ -1,4 +1,5 @@
 import { watch } from 'vue'
+import { useAttackStore } from '@/stores/attack'
 import { useGameStore } from '@/stores/game'
 import { usePipelinesStore } from '@/stores/pipelines'
 import { useProjectStore } from '@/stores/project'
@@ -11,6 +12,7 @@ export function startSoundReactions() {
   const game = useGameStore()
   const project = useProjectStore()
   const pipes = usePipelinesStore()
+  const attack = useAttackStore()
 
   // Un son important (alarme, réussite) masque les petites notifications qui l'accompagnent.
   let quietUntil = 0
@@ -38,6 +40,14 @@ export function startSoundReactions() {
       const changed = Object.keys(now).filter((id) => now[id] !== before[id])
       if (changed.some((id) => now[id] === 'incident')) big('alarm', 4000)
       else if (changed.some((id) => now[id] === 'livre')) big('success')
+    },
+  )
+
+  // Alerte critique du SIEM : alarme pour l'analyste cybersécurité.
+  watch(
+    () => attack.current?.alerted && attack.current.id,
+    (id, prev) => {
+      if (id && id !== prev && game.roleId === 'cyber') big('alarm', 4000)
     },
   )
 

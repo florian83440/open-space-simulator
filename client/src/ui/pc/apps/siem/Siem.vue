@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { recentEvents, type SecurityEvent, type Severity } from '@/logic/securityEvents'
+import { attackDef, attackEvents } from '@/logic/attacks'
+import { recentEvents, SIEM_T0 as T0, type SecurityEvent, type Severity } from '@/logic/securityEvents'
+import { useAttackStore } from '@/stores/attack'
 import { formatTime, useClockStore } from '@/stores/clock'
 import Icon from '../../../Icon.vue'
+import AttackResponse from './AttackResponse.vue'
 
 const clock = useClockStore()
-const T0 = 3600
+const attack = useAttackStore()
 const t = computed(() => T0 + clock.elapsed)
 /** Heure murale d'un événement (t en secondes de jeu). */
 const at = (e: SecurityEvent) => {
@@ -32,7 +35,15 @@ function togglePause() {
   paused.value = !paused.value
 }
 
-const all = computed(() => recentEvents(now.value, 200))
+/** Flux ordinaire + événements des cyberattaques (en cours et récentes), plus récent en premier. */
+const all = computed(() => {
+  const runs = [attack.current, ...attack.history.slice(0, 3)].filter((r) => !!r)
+  const extra = runs.flatMap((r) => {
+    const def = attackDef(r.attack)
+    return def ? attackEvents(def, r.ind, r.no, r.startT, now.value, r.endT) : []
+  })
+  return [...recentEvents(now.value, 200), ...extra].sort((a, b) => b.t - a.t).slice(0, 200)
+})
 const events = computed(() =>
   all.value.filter((e) => {
     if (SEV[e.severity].level < SEV[minSev.value].level) return false
@@ -78,6 +89,7 @@ const selected = computed(() => all.value.find((e) => e.id === selectedId.value)
       <span class="live" :class="{ off: paused }"><i />{{ paused ? 'En pause' : 'Flux en direct' }}</span>
     </header>
     <div class="page">
+      <AttackResponse :events="all" @filter="(q) => (query = q)" />
       <div class="counters">
         <div v-for="s in [...SEVS].reverse()" :key="s" class="counter" :style="{ '--c': SEV[s].color }">
           <span>{{ SEV[s].label }}</span><b>{{ counts[s] }}</b>
