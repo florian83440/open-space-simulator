@@ -1,30 +1,41 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import type { IconName } from '@/data/icons'
+import type { PcAppId } from '@/data/workstation'
+import AppTips from './AppTips.vue'
 import Icon from '../Icon.vue'
 
 /** Fenêtre du poste : carrée façon Windows, ou barre d'en-tête façon GNOME si `linux`. */
-defineProps<{ title: string; icon: IconName; linux?: boolean }>()
+/** `app` : affiche le bouton « Astuces » de cet outil. */
+const props = defineProps<{ title: string; icon: IconName; linux?: boolean; app?: PcAppId }>()
 defineEmits<{ close: []; minimize: [] }>()
 /** Fenêtre agrandie (plein bureau) ou légèrement en retrait. */
 const maximized = ref(true)
+/** Panneau « Astuces » ouvert (refermé quand on change d'appli). */
+const tips = ref(false)
+watch(() => props.app, () => (tips.value = false))
 </script>
 
 <template>
   <div class="win" :class="{ max: maximized, linux }">
     <div v-if="linux" class="wbar" @dblclick="maximized = !maximized">
       <span class="wt"><Icon :name="icon" :size="15" />{{ title }}</span>
+      <span v-if="app" class="tipbtn g" :class="{ on: tips }" title="Astuces : quoi faire ici et à qui demander" @click="tips = !tips">💡 Astuces</span>
       <span class="gctl" title="Réduire" @click="$emit('minimize')"><i class="min" /></span>
       <span class="gctl" :title="maximized ? 'Restaurer' : 'Maximiser'" @click="maximized = !maximized"><i :class="maximized ? 'restore' : 'max'" /></span>
       <span class="gctl" title="Fermer" @click="$emit('close')">✕</span>
     </div>
     <div v-else class="wbar" @dblclick="maximized = !maximized">
       <span class="wt"><Icon :name="icon" :size="15" />{{ title }}</span>
+      <span v-if="app" class="tipbtn" :class="{ on: tips }" title="Astuces : quoi faire ici et à qui demander" @click="tips = !tips">💡 Astuces</span>
       <span class="ctl" title="Réduire" @click="$emit('minimize')"><i class="min" /></span>
       <span class="ctl" :title="maximized ? 'Niveau inférieur' : 'Agrandir'" @click="maximized = !maximized"><i :class="maximized ? 'restore' : 'max'" /></span>
       <span class="ctl close" title="Fermer" @click="$emit('close')">✕</span>
     </div>
-    <div class="wbody"><slot /></div>
+    <div class="wmain">
+      <div class="wbody"><slot /></div>
+      <AppTips v-if="app && tips" :app="app" @close="tips = false" />
+    </div>
   </div>
 </template>
 <style scoped>
@@ -151,6 +162,31 @@ const maximized = ref(true)
 .gctl .restore {
   width: 7px;
   height: 7px;
+}
+.tipbtn {
+  align-self: center;
+  margin-right: 8px;
+  padding: 3px 10px;
+  font-size: 0.74rem;
+  cursor: pointer;
+  border: 1px solid #d9c46a;
+  background: #fff6cf;
+  color: #5c4a00;
+}
+.tipbtn:hover,
+.tipbtn.on {
+  background: #ffe98a;
+}
+.tipbtn.g {
+  border-radius: 12px;
+  margin-right: 4px;
+}
+.wmain {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .wbody {
   flex: 1;

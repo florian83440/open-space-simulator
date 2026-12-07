@@ -92,7 +92,7 @@ const laptop = computed(() => game.device === 'laptop')
                 <span class="label">{{ a.nom }}</span>
               </div>
             </div>
-            <Window v-else :title="app.nom" :icon="app.icon" linux @close="game.openApp(null)" @minimize="game.openApp(null)">
+            <Window v-else :title="app.nom" :app="app.id" :icon="app.icon" linux @close="game.openApp(null)" @minimize="game.openApp(null)">
               <NoNetwork v-if="blocked" :app="app.nom" />
               <component :is="APP_COMPONENTS[app.id]" v-else />
             </Window>
@@ -107,7 +107,7 @@ const laptop = computed(() => game.device === 'laptop')
               <span class="label">{{ a.nom }}</span>
             </div>
           </div>
-          <Window v-if="app" :title="app.nom" :icon="app.icon" @close="game.openApp(null)" @minimize="game.openApp(null)">
+          <Window v-if="app" :title="app.nom" :app="app.id" :icon="app.icon" @close="game.openApp(null)" @minimize="game.openApp(null)">
             <NoNetwork v-if="blocked" :app="app.nom" />
             <component :is="APP_COMPONENTS[app.id]" v-else />
           </Window>

@@ -91,6 +91,12 @@ Tous les rôles ont aussi le **Guide du métier** (`ui/pc/apps/guide/Guide.vue`,
 métier, les étapes du projet, l'usage de chaque outil du rôle, avec qui travailler, les pièges et un glossaire.
 On peut aussi y lire le guide des autres rôles.
 
+**Bouton « 💡 Astuces »** (décision du 07/12/2026) dans la barre de titre de chaque fenêtre du poste (`Window.vue` prop `app`,
+panneau `ui/pc/AppTips.vue`, logique pure `logic/appTips.ts`) : à quoi sert l'outil pour ce rôle, ce qui l'y attend
+(`todoFor`, ou dans quel outil aller), comment s'y prendre (`TOOL_BASICS` + `ROLE_GUIDES[r].outils`) et **à qui demander**
+(`data/appTips.ts`, `APP_ASK` : une *situation* par personne, jamais ce qu'elle répondrait ; nom du joueur connecté qui tient
+le rôle, sinon le collègue PNJ). Même règle que F1 : la forme, jamais la réponse.
+
 **Postes Linux** (décision du 05/12/2026) : Admin, Support et Cyber (`LINUX_ROLES`, `osFor` dans `data/workstation.ts`,
 `game.pcOs`) ont un bureau façon GNOME (`ui/pc/LinuxPanel.vue`, dock, vue d'ensemble, fenêtres arrondies) et un
 **Terminal** bash (`logic/network/shell.ts` : `ip a`, `ip r`, `ping`, `nslookup`, `host`, `sudo dhclient`, réponses
