@@ -95,8 +95,9 @@ export function buildStockRoom(b: Builder): StockRoom {
   rack(b, r.x1 - 0.36, cz, 0, 'pc')
   rack(b, cx - 0.15, r.z1 - 0.36, -Math.PI / 2, 'ecran')
   rack(b, cx - 0.15, r.z0 + 0.36, Math.PI / 2, 'petit')
-  // Panneau à côté de la porte, côté allée.
-  sign(b, 'stock-door', [0.9, 0.32], [r.x0 - 0.01, 1.6, d1 + 0.6], Math.PI / 2, (ctx, cw, ch) => {
+  // Panneau à côté de la porte, côté allée : centré sur le pan de mur libre entre le cadre de la porte et
+  // l'angle (la cloison de la salle serveurs commence juste après, à z1).
+  sign(b, 'stock-door', [0.66, 0.24], [r.x0 - 0.01, 1.6, (d1 + 0.03 + r.z1) / 2], Math.PI / 2, (ctx, cw, ch) => {
     ctx.fillStyle = '#22262b'
     ctx.fillRect(0, 0, cw, ch)
     ctx.fillStyle = '#12b5a6'
