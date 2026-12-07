@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { DEFAULT_KEYS, FIXED_KEYS, isReservedCode, KEY_ACTIONS, keyLabel, normalizeCode, rebind, type KeyAction } from '@/logic/keys'
 import { DEFAULT_AUDIO, useAudioStore } from '@/stores/audio'
-import { DEFAULT_SETTINGS, useSettingsStore } from '@/stores/settings'
+import { DEFAULT_SETTINGS, FPS_CHOICES, useSettingsStore } from '@/stores/settings'
 
 // Paramètres (maquette A) : réglages locaux au poste. On modifie un brouillon ; « Appliquer »
 // l'enregistre, « Annuler » le jette.
@@ -77,7 +77,7 @@ function cancel() {
 }
 function apply() {
   audio.apply({ master: draft.master / 100, sfx: draft.sfx / 100, ambience: draft.ambience / 100, bgMute: draft.bgMute })
-  settings.apply({ keys: draft.keys, mouseSensitivity: draft.mouseSensitivity, invertY: draft.invertY, keyHints: draft.keyHints })
+  settings.apply({ keys: draft.keys, mouseSensitivity: draft.mouseSensitivity, invertY: draft.invertY, keyHints: draft.keyHints, maxFps: draft.maxFps })
   emit('close')
 }
 
@@ -140,6 +140,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
         <div class="trow">
           <span class="lbl"><b>Afficher les aides de touches</b><span class="sub">Rappels « téléphone · se lever » quand on est assis, raccourcis du guide F1</span></span>
           <button type="button" class="toggle" :class="{ on: draft.keyHints }" :aria-pressed="draft.keyHints" @click="draft.keyHints = !draft.keyHints">{{ draft.keyHints ? 'OUI' : 'NON' }}</button>
+        </div>
+        <div class="trow">
+          <span class="lbl"><b>Images par seconde maximum</b><span class="sub">30 soulage les PC chargés (autres logiciels ouverts)</span></span>
+          <span class="fps">
+            <button v-for="f in FPS_CHOICES" :key="f" type="button" class="toggle" :class="{ on: draft.maxFps === f }" :aria-pressed="draft.maxFps === f" @click="draft.maxFps = f">{{ f || 'MAX' }}</button>
+          </span>
         </div>
       </template>
     </div>
@@ -329,5 +335,9 @@ b {
 }
 .note.err {
   color: var(--ath-danger);
+}
+.fps {
+  display: flex;
+  gap: 6px;
 }
 </style>

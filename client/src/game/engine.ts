@@ -391,9 +391,11 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     sendPose(pose)
   }
 
+  /** Temps écoulé depuis la dernière image dessinée (ms) : la boucle saute des images quand on limite les fps. */
+  let frameDt = 16
   let time = 0
   scene.onBeforeRenderObservable.add(() => {
-    const dt = Math.min(engine.getDeltaTime() / 1000, MAX_DT)
+    const dt = Math.min(frameDt / 1000, MAX_DT)
     time += dt
     const uiOpen = store.uiOpen
     if (!uiOpen) camera.applyKeys(dt, input.cam)
@@ -432,9 +434,17 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
 
   let frames = 0
   let acc = 0
+  let last = performance.now()
   engine.runRenderLoop(() => {
+    const now = performance.now()
+    // Limite d'images : derrière le poste (plein écran), 10 i/s suffisent, sinon le réglage du joueur.
+    // Marge de 2 ms pour ne pas tomber à 30 sur un écran 60 Hz quand on demande 60.
+    const cap = store.pcOpen ? 10 : settings.maxFps
+    if (cap > 0 && now - last < 1000 / cap - 2) return
+    frameDt = now - last
+    last = now
     scene.render()
-    acc += engine.getDeltaTime()
+    acc += frameDt
     frames++
     if (acc > 500) {
       store.fps = Math.round((1000 * frames) / acc)

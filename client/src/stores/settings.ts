@@ -12,9 +12,13 @@ export interface GameSettings {
   invertY: boolean
   /** Touches affichées dans l'ATH (prompt « assis », raccourcis). */
   keyHints: boolean
+  /** Images par seconde maximum de la scène 3D (0 = sans limite). Moins = moins de charge pour la machine. */
+  maxFps: number
 }
 
-export const DEFAULT_SETTINGS: GameSettings = { keys: { ...DEFAULT_KEYS }, mouseSensitivity: 50, invertY: false, keyHints: true }
+export const FPS_CHOICES = [30, 60, 0] as const
+
+export const DEFAULT_SETTINGS: GameSettings = { keys: { ...DEFAULT_KEYS }, mouseSensitivity: 50, invertY: false, keyHints: true, maxFps: 30 }
 
 function load(): GameSettings {
   try {
@@ -25,6 +29,7 @@ function load(): GameSettings {
       mouseSensitivity: Number.isFinite(sens) ? Math.min(100, Math.max(1, Math.round(sens))) : 50,
       invertY: s.invertY === true,
       keyHints: s.keyHints !== false,
+      maxFps: (FPS_CHOICES as readonly number[]).includes(Number(s.maxFps)) ? Number(s.maxFps) : DEFAULT_SETTINGS.maxFps,
     }
   } catch {
     return structuredClone(DEFAULT_SETTINGS)
@@ -37,6 +42,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const mouseSensitivity = ref(s.mouseSensitivity)
   const invertY = ref(s.invertY)
   const keyHints = ref(s.keyHints)
+  const maxFps = ref(s.maxFps)
   /** Noms des touches selon la disposition réelle du clavier (navigateur, ou relevés à l'appui). */
   const layout = ref<Record<string, string>>({})
 
@@ -47,10 +53,10 @@ export const useSettingsStore = defineStore('settings', () => {
     .catch(() => {})
 
   watch(
-    [keys, mouseSensitivity, invertY, keyHints],
+    [keys, mouseSensitivity, invertY, keyHints, maxFps],
     () => {
       try {
-        localStorage.setItem(KEY, JSON.stringify({ keys: keys.value, mouseSensitivity: mouseSensitivity.value, invertY: invertY.value, keyHints: keyHints.value }))
+        localStorage.setItem(KEY, JSON.stringify({ keys: keys.value, mouseSensitivity: mouseSensitivity.value, invertY: invertY.value, keyHints: keyHints.value, maxFps: maxFps.value }))
       } catch {
         // stockage indisponible (navigation privée) : réglages pour la session seulement
       }
@@ -73,8 +79,9 @@ export const useSettingsStore = defineStore('settings', () => {
     mouseSensitivity.value = next.mouseSensitivity
     invertY.value = next.invertY
     keyHints.value = next.keyHints
+    maxFps.value = next.maxFps
   }
-  const snapshot = (): GameSettings => ({ keys: { ...keys.value }, mouseSensitivity: mouseSensitivity.value, invertY: invertY.value, keyHints: keyHints.value })
+  const snapshot = (): GameSettings => ({ keys: { ...keys.value }, mouseSensitivity: mouseSensitivity.value, invertY: invertY.value, keyHints: keyHints.value, maxFps: maxFps.value })
 
-  return { keys, mouseSensitivity, invertY, keyHints, layout, label, text, learn, mouseFactor, apply, snapshot }
+  return { keys, mouseSensitivity, invertY, keyHints, maxFps, layout, label, text, learn, mouseFactor, apply, snapshot }
 })
