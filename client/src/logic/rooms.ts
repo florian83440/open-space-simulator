@@ -1,8 +1,11 @@
 // Réservation des salles : ce qu'affiche l'écran à l'entrée de chaque salle (pur, portable serveur).
 
+import { occursOn, type Repeat } from './recurrence'
+
 export interface BookingEvent {
   title: string
   day: number
+  repeat?: Repeat
   /** Minutes depuis minuit. */
   start: number
   duration: number
@@ -20,7 +23,7 @@ export function hhmm(min: number): string {
 
 /** Réunion en cours et prochaine réunion de la journée dans `room`. */
 export function roomStatus(events: readonly BookingEvent[], room: string, day: number, minutes: number): RoomStatus {
-  const today = events.filter((e) => e.room === room && e.day === day).sort((a, b) => a.start - b.start)
+  const today = events.filter((e) => e.room === room && occursOn(e, day)).sort((a, b) => a.start - b.start)
   const cur = today.find((e) => e.start <= minutes && minutes < e.start + e.duration)
   const nxt = today.find((e) => e.start > minutes)
   return {
@@ -31,5 +34,5 @@ export function roomStatus(events: readonly BookingEvent[], room: string, day: n
 
 /** Réunions qui commencent dans exactement `lead` minutes (rappel de notification). */
 export function upcoming<T extends BookingEvent>(events: readonly T[], day: number, minutes: number, lead = 5): T[] {
-  return events.filter((e) => e.day === day && e.start - minutes === lead)
+  return events.filter((e) => occursOn(e, day) && e.start - minutes === lead)
 }

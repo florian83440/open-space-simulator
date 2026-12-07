@@ -1,6 +1,7 @@
 // Logique de l'ATH (pure, portable serveur) : niveaux d'XP, statut des collègues, énergie / stress.
 
 import type { RoleId } from '@/data/roles'
+import { occursOn, type Repeat } from './recurrence'
 
 /* ---------- Niveaux ---------- */
 
@@ -33,6 +34,7 @@ export const STATUS_LABEL: Record<MemberStatus, string> = {
 
 export interface MeetingSlot {
   day: number
+  repeat?: Repeat
   start: number
   duration: number
   attendees: readonly RoleId[]
@@ -63,7 +65,7 @@ export function memberStatus(
   meetings: readonly MeetingSlot[],
   seed = 0,
 ): MemberStatus {
-  if (role && meetings.some((e) => e.day === day && e.attendees.includes(role) && minutes >= e.start && minutes < e.start + e.duration))
+  if (role && meetings.some((e) => occursOn(e, day) && e.attendees.includes(role) && minutes >= e.start && minutes < e.start + e.duration))
     return 'reunion'
   const r = hash01(`${seed}:${id}:${day}:${Math.floor(minutes / SLOT)}`)
   // Pause déjeuner : beaucoup sont sortis.

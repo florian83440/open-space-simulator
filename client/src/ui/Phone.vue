@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { occursOn } from '@/logic/recurrence'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { IconName } from '@/data/icons'
 import { initials } from '@/data/people'
@@ -33,7 +34,7 @@ const inbox = computed(() => mail.inFolder('inbox'))
 const current = computed(() => (readId.value ? mail.find(readId.value) : undefined))
 const today = computed(() =>
   calendar.events
-    .filter((e) => e.day === clock.day && isInvited(e, game.roleId, game.teamId))
+    .filter((e) => occursOn(e, clock.day) && isInvited(e, game.roleId, game.teamId))
     .sort((a, b) => a.start - b.start),
 )
 const nextMeeting = computed(() => today.value.find((e) => e.start + e.duration > clock.minutes))

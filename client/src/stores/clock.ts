@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { occursOn } from '@/logic/recurrence'
 import { computed, ref } from 'vue'
 import { DAILY_REAL_SECONDS, DAY_REAL_SECONDS, gameClock, secondsAt, type TimeWindow } from '@/logic/clock'
 import { useCalendarStore } from './calendar'
@@ -34,7 +35,7 @@ export const useClockStore = defineStore('clock', () => {
   /** Créneaux à durée réelle imposée du jour : les dailies du calendrier (1 min 30 chacun). */
   function windowsFor(d: number): TimeWindow[] {
     return calendar.events
-      .filter((e) => e.type === 'daily' && e.day === d)
+      .filter((e) => e.type === 'daily' && occursOn(e, d))
       .map((e) => ({ start: e.start, duration: e.duration, real: DAILY_REAL_SECONDS }))
   }
   const game = computed(() => gameClock(realSeconds.value, windowsFor))

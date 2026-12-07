@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { occursOn } from '@/logic/recurrence'
 import { computed, ref, watch } from 'vue'
 import { personForRole } from '@/data/people'
 import type { RoleId } from '@/data/roles'
@@ -29,7 +30,7 @@ export const useDailyStore = defineStore('daily', () => {
 
   /** Daily du jour auquel le joueur est invité. */
   const event = computed(
-    () => calendar.events.find((e) => e.type === 'daily' && e.day === clock.day && isInvited(e, game.roleId, game.teamId)) ?? null,
+    () => calendar.events.find((e) => e.type === 'daily' && occursOn(e, clock.day) && isInvited(e, game.roleId, game.teamId)) ?? null,
   )
   const startReal = computed(() => (event.value ? clock.realAt(clock.day, event.value.start) : null))
   /** Secondes écoulées depuis le début du daily (négatif avant). */

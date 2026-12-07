@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { occursOn } from '@/logic/recurrence'
 import { computed, ref } from 'vue'
 import { personForRole } from '@/data/people'
 import { isInvited, useCalendarStore, meetingType, type CalendarEvent } from '@/stores/calendar'
@@ -33,7 +34,7 @@ const showNow = computed(() => clock.minutes >= FIRST_HOUR * 60 && clock.minutes
 
 /** Disposition côte à côte des réunions qui se chevauchent le même jour. */
 function layout(day: number) {
-  const evs = visible.value.filter((e) => e.day === day).sort((a, b) => a.start - b.start || b.duration - a.duration)
+  const evs = visible.value.filter((e) => occursOn(e, day)).sort((a, b) => a.start - b.start || b.duration - a.duration)
   const cols: CalendarEvent[][] = []
   const placed: { e: CalendarEvent; col: number }[] = []
   for (const e of evs) {
@@ -100,7 +101,7 @@ const color = (e: CalendarEvent) => meetingType(e.type).color
             }"
             @click="dialog = { event: e }"
           >
-            <b>{{ e.title }}</b>
+            <b><span v-if="e.repeat === 'daily'" class="rep" title="Se répète tous les jours">↻</span>{{ e.title }}</b>
             <span>{{ formatTime(e.start) }} – {{ formatTime(e.start + e.duration) }} · {{ e.room }}</span>
             <span class="who">{{ personForRole(e.organizer, e.team ?? game.teamId).name }}</span>
           </div>
@@ -114,6 +115,10 @@ const color = (e: CalendarEvent) => meetingType(e.type).color
 </template>
 
 <style scoped>
+.rep {
+  margin-right: 4px;
+  font-weight: 400;
+}
 .calendar {
   flex: 1;
   display: flex;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { occursOn } from '@/logic/recurrence'
 import { computed } from 'vue'
 import { initials } from '@/data/people'
 import { levelOf } from '@/logic/hud'
@@ -32,14 +33,14 @@ const roleTasks = computed<RoleTask[]>(() => {
   const p = tasks.current
   const list: RoleTask[] = [{ label: 'Découvrir ton rôle', meta: p.introSeen ? 'Fait' : 'Mon poste', done: p.introSeen }]
   const meetings = calendar.events
-    .filter((e) => e.day === clock.day && isInvited(e, game.roleId, game.teamId))
+    .filter((e) => occursOn(e, clock.day) && isInvited(e, game.roleId, game.teamId))
     .sort((a, b) => a.start - b.start)
   for (const e of meetings) {
     const done = clock.minutes >= e.start + e.duration
     list.push({ label: e.title, meta: done ? 'Fait' : hhmm(e.start), done })
   }
   // Le SM planifie lui-même le daily (il n'est pas dans l'agenda de départ).
-  if (game.roleId === 'sm' && !calendar.events.some((e) => e.type === 'daily' && e.day >= clock.day))
+  if (game.roleId === 'sm' && !calendar.events.some((e) => e.type === 'daily' && game.concernsMe(e.team) && (e.repeat === 'daily' || e.day >= clock.day)))
     list.push({ label: 'Planifier le daily stand-up', meta: 'Outlook', done: false })
   // Demande du jour d'un collègue, du client ou de la direction.
   for (const q of requests.openFor(game.roleId)) {

@@ -194,7 +194,7 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
     projet: [
       'Regarde souvent le tableau du projet (« Mon poste › Projet de l’équipe ») : où ça coince ?',
       'Une spec attend depuis longtemps ? Une anomalie reste ouverte ? Va voir les personnes concernées.',
-      'Le daily n’est pas dans l’agenda : c’est à toi de le planifier (Outlook › Calendrier, type « Daily stand-up »), puis de l’animer. Les invités y sont connectés automatiquement à l’heure dite.',
+      'Le daily n’est pas dans l’agenda : c’est à toi de le planifier (Outlook › Calendrier, type « Daily stand-up », répétition « Tous les jours »), puis de l’animer. Les invités y sont connectés automatiquement à l’heure dite.',
       'Après un incident en production, organise un point avec le Dev, la QA et le DevOps.',
     ],
     collabore: [

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { personForRole } from '@/data/people'
 import { ROLES, type RoleId } from '@/data/roles'
 import { isTeamRole } from '@/data/teams'
+import { REPEATS, type Repeat } from '@/logic/recurrence'
 import { MEETING_TYPES, ROOMS, useCalendarStore, type CalendarEvent, type MeetingType } from '@/stores/calendar'
 import { formatTime, WEEK_DAYS } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
@@ -20,6 +21,7 @@ const form = reactive({
   title: props.event?.title ?? '',
   type: (props.event?.type ?? 'daily') as MeetingType,
   day: props.event?.day ?? props.day ?? 0,
+  repeat: (props.event?.repeat ?? (props.event ? 'none' : 'daily')) as Repeat,
   start: props.event?.start ?? props.start ?? 9 * 60,
   duration: props.event?.duration ?? 30,
   room: props.event?.room ?? ROOMS[0],
@@ -29,7 +31,17 @@ const form = reactive({
 const STARTS = Array.from({ length: (19 - 8) * 4 }, (_, i) => 8 * 60 + i * 15)
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180]
 
-const conflict = computed(() => cal.roomConflict(form.day, form.start, form.duration, form.room, props.event?.id))
+const conflict = computed(() => cal.roomConflict(form.day, form.start, form.duration, form.room, props.event?.id, form.repeat))
+
+// Nouvel événement : un daily se répète par défaut, les autres réunions non (tant qu'on n'a pas choisi soi-même).
+let repeatTouched = !!props.event
+watch(
+  () => form.type,
+  (t) => {
+    if (!repeatTouched) form.repeat = t === 'daily' ? 'daily' : 'none'
+  },
+)
+const recurring = computed(() => editing && props.event!.repeat === 'daily')
 const valid = computed(() => form.title.trim() && form.attendees.length && !conflict.value)
 
 function toggle(r: RoleId) {
@@ -81,12 +93,19 @@ function remove() {
           </select>
         </div>
         <div class="row">
+          <label>Répétition</label>
+          <select v-model="form.repeat" @change="repeatTouched = true">
+            <option v-for="r in REPEATS" :key="r.id" :value="r.id">{{ r.label }}</option>
+          </select>
+          <small v-if="form.repeat === 'daily'" class="hint">à partir du {{ WEEK_DAYS[form.day]!.toLowerCase() }}</small>
+        </div>
+        <div class="row">
           <label>Lieu</label>
           <select v-model="form.room">
             <option v-for="r in ROOMS" :key="r">{{ r }}</option>
           </select>
         </div>
-        <p v-if="conflict" class="warn">⚠ {{ form.room }} est déjà réservée sur ce créneau (« {{ conflict.title }} »).</p>
+        <p v-if="conflict" class="warn">⚠ {{ form.room }} est déjà réservée sur ce créneau{{ form.repeat === 'daily' ? ' un des jours' : '' }} (« {{ conflict.title }} »).</p>
         <div class="row top">
           <label>Participants</label>
           <div class="people">
@@ -99,7 +118,7 @@ function remove() {
       </fieldset>
       <p v-if="editing" class="org">Organisateur : {{ personForRole(event!.organizer, event!.team ?? game.teamId).name }}</p>
       <footer>
-        <button v-if="editing && !readOnly" type="button" class="danger" @click="remove">Supprimer</button>
+        <button v-if="editing && !readOnly" type="button" class="danger" @click="remove">{{ recurring ? 'Supprimer la série' : 'Supprimer' }}</button>
         <span class="spacer" />
         <button type="button" class="ghost" @click="emit('close')">{{ readOnly ? 'Fermer' : 'Annuler' }}</button>
         <button v-if="!readOnly" type="submit" class="primary" :disabled="!valid">Enregistrer</button>
@@ -192,6 +211,9 @@ select {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+}
+.hint {
+  color: #707070;
 }
 .warn {
   color: #c50f1f;

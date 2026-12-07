@@ -114,7 +114,7 @@ Sarah`,
     subject: 'Rituels de l’équipe à planifier',
     body: `Bonjour Inès,
 
-Le daily stand-up n’est pas encore dans l’agenda de l’équipe. Peux-tu le planifier (Outlook › Calendrier, type « Daily stand-up ») et inviter les bonnes personnes ? Choisis un créneau et une salle qui conviennent à tous.
+Le daily stand-up n’est pas encore dans l’agenda de l’équipe. Peux-tu le planifier (Outlook › Calendrier, type « Daily stand-up », répété tous les jours) et inviter les bonnes personnes ? Choisis un créneau et une salle qui conviennent à tous.
 
 Une fois dans l’agenda, chacun y sera connecté automatiquement à l’heure dite, et c’est toi qui distribueras la parole.
 

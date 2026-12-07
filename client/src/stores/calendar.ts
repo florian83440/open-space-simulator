@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { RoleId } from '@/data/roles'
 import { concerns, type TeamId } from '@/data/teams'
+import { shareADay, type Repeat } from '@/logic/recurrence'
 
 export const MEETING_TYPES = [
   { id: 'daily', label: 'Daily stand-up', color: '#0f6cbd' },
@@ -20,8 +21,10 @@ export interface CalendarEvent {
   id: string
   title: string
   type: MeetingType
-  /** 0 = lundi … 4 = vendredi. */
+  /** 0 = lundi … 4 = vendredi (premier jour si la réunion se répète). */
   day: number
+  /** Répétition (absent = une seule fois). */
+  repeat?: Repeat
   /** Minutes depuis minuit. */
   start: number
   duration: number
@@ -73,12 +76,12 @@ export const useCalendarStore = defineStore('calendar', () => {
     events.value = events.value.filter((e) => e.id !== id)
   }
 
-  /** Salle déjà prise sur ce créneau ? (hors visio et hors l'événement lui-même) */
-  function roomConflict(day: number, start: number, duration: number, room: string, ignoreId?: string) {
+  /** Salle déjà prise sur ce créneau, un des jours où la réunion a lieu ? (hors visio et hors l'événement lui-même) */
+  function roomConflict(day: number, start: number, duration: number, room: string, ignoreId?: string, repeat?: Repeat) {
     if (room === 'Visio') return null
     return (
       events.value.find(
-        (e) => e.id !== ignoreId && e.day === day && e.room === room && e.start < start + duration && start < e.start + e.duration,
+        (e) => e.id !== ignoreId && e.room === room && shareADay(e, { day, repeat }) && e.start < start + duration && start < e.start + e.duration,
       ) ?? null
     )
   }

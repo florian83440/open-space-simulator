@@ -249,6 +249,10 @@ circulation (BA→PO→Dev→QA→Admin), **V6** IA & events (appels d'offres, r
   haute en classe. Écran de fin avec le compte rendu.
 - **Le daily n'est pas dans l'agenda au départ** : c'est le Scrum Master qui le planifie (Outlook ›
   Calendrier, type « Daily stand-up ») ; mail de Claire au SM et rappel dans sa carte de rôle.
+- **Réunions récurrentes** (décision du 07/12/2026) : `repeat: 'daily'` sur un événement = chaque jour ouvré à partir de
+  son `day` (un daily est répété par défaut à la création). Ne jamais tester `e.day === jour` : passer par `occursOn(e, jour)`
+  (`logic/recurrence.ts`), utilisé par l'horloge, le daily, les écrans de salle, les rappels, l'agenda, la carte de rôle et
+  les conflits de salle (`shareADay`). Modifier ou supprimer une occurrence agit sur toute la série.
 
 ## Interventions physiques de l'Admin (décision du 03/12/2026)
 
