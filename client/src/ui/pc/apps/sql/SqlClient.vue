@@ -101,7 +101,9 @@ const cell = (v: unknown) => (v === null ? 'NULL' : String(v))
       <div v-if="lot" class="need">
         <h2>{{ lot.key }} — {{ lot.titre }}</h2>
         <p>{{ lot.sql!.besoin }}</p>
+        <p v-if="lot.sql!.usage" class="usage"><b>Utilisée par</b> {{ lot.sql!.usage }}</p>
         <p class="cols">Colonnes attendues, dans cet ordre : <code v-for="c in lot.sql!.colonnes" :key="c">{{ c }}</code></p>
+        <p class="usage">Le lot ne part pas en production sans ta requête. Une fois publiée, le pipeline l’exécute à chaque commit (job <code>requetes-sql</code>) : en erreur ou hors contrat de colonnes, il passe au rouge.</p>
       </div>
       <div v-else class="need">
         <h2>Brouillon libre</h2>
@@ -233,6 +235,9 @@ const cell = (v: unknown) => (v === null ? 'NULL' : String(v))
 }
 .need p {
   margin: 0 0 4px;
+}
+.usage {
+  color: #495057;
 }
 .cols code {
   margin-right: 4px;

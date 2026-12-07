@@ -217,7 +217,9 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
     metier:
       'Le développeur construit le produit. Il lit le besoin, écrit le code, le teste lui-même, le versionne et corrige les anomalies remontées par la QA ou par la production.',
     projet: [
-      'Une story entre dans le sprint : ticket Jira assigné au Dev, squelette de fonction dans le dépôt.',
+      'Au daily, l’équipe se répartit les stories du sprint (écrites par le PO d’après la spec du BA) : ticket Jira assigné au Dev.',
+      'Premiers lots : un squelette de fonction t’attend dans le dépôt. Ensuite, c’est à toi de créer le fichier indiqué par la story.',
+      'Évolution d’un lot déjà livré (le client change une règle) : modifie la fonction existante sans casser le reste.',
       'Lis la story (Jira : fichier et signature à respecter) et les règles dans la spec (Confluence).',
       'Écris la fonction en PHP dans VS Code, enregistre (Ctrl+S).',
       'Essaie-la dans le terminal avec php -r, avec les exemples de la spec.',
@@ -236,6 +238,8 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
         steps: [
           'Exemple : php -r "var_dump(totalAvecCode([[\'prix\' => 10, \'qte\' => 2]], \'PROMO10\'));"',
           'Les fonctions des autres fichiers de src/ sont disponibles partout : réutilise-les.',
+          'Explorateur › « + Fichier » : crée un fichier (chemin complet, ex. src/MonFichier.php) ; ✎ renomme ou déplace, 🗑 supprime.',
+          'Terminal : ni, mv et rm font la même chose. Un fichier créé, déplacé ou supprimé part sur main au prochain commit.',
         ],
       },
       jira: { usage: 'Tes stories et les anomalies qui te sont assignées.', steps: [] },
@@ -246,6 +250,8 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
       'Oublier d’enregistrer (Ctrl+S) avant de tester : le terminal travaille sur les fichiers enregistrés.',
       'Oublier de commiter : la QA et le pipeline ne voient que le code commité.',
       'Recopier un calcul au lieu d’appeler la fonction qui existe déjà.',
+      'Créer le fichier ailleurs que là où la story l’indique, ou changer la signature demandée.',
+      'Sur une évolution, réécrire toute la fonction et casser une règle qui marchait (régression).',
     ],
     glossaire: [
       ['Commit', 'Enregistrement d’une version du code dans l’historique git.'],
@@ -295,16 +301,18 @@ export const ROLE_GUIDES: Record<RoleId, RoleGuide> = {
   },
   dba: {
     metier:
-      'Le développeur base de données conçoit la structure des données (tables, clés, contraintes) et écrit les requêtes SQL dont l’application a besoin. Il garantit que les données restent justes, cohérentes, rapides à lire et protégées.',
+      'Le développeur base de données écrit les requêtes SQL dont l’application a besoin (et, dans une vraie équipe, conçoit aussi les tables, les clés et les contraintes). Il garantit que les données restent justes, cohérentes, rapides à lire et protégées.',
     projet: [
-      'Quand une spec est publiée, le lot a un besoin de données : lis-le dans Base de données (et les règles dans la spec Confluence).',
+      'Quand une spec est publiée, le lot a un besoin de données : lis-le dans Base de données (et les règles dans la spec Confluence). « Utilisée par » dit qui se sert de ta liste dans l’application.',
       'Explore les tables, écris la requête et essaie-la sur la base de développement.',
       'Vérifie les cas limites : lignes absentes (LEFT JOIN), valeurs NULL, statuts à exclure, égalité pile sur un seuil.',
-      'Publie la requête dans le dépôt (sql/). En production, le client la vérifie sur ses propres données : une requête fausse déclenche une anomalie.',
+      'Publie la requête dans le dépôt (sql/). Le lot ne part pas en production sans elle. Le pipeline l’exécute à chaque commit (job requetes-sql) : une requête en erreur ou sans les bonnes colonnes le met au rouge pour toute l’équipe.',
+      'En production, le client la vérifie sur ses propres données : une requête qui rend de mauvaises lignes déclenche une anomalie à ton nom.',
     ],
     collabore: [
       { avec: 'ba', pourquoi: 'Ses règles disent quelles données compter ou exclure.' },
-      { avec: 'dev', pourquoi: 'Son code PHP appelle tes requêtes ; mettez-vous d’accord sur les colonnes.' },
+      { avec: 'dev', pourquoi: 'Ta requête et sa fonction PHP sont deux pièces du même lot : il calcule, tu fournis les lignes. Les règles de la spec valent pour les deux.' },
+      { avec: 'devops', pourquoi: 'Il ne peut mettre le lot en production que si ta requête est publiée et que le pipeline est vert.' },
       { avec: 'qa', pourquoi: 'Elle connaît les cas limites qui font tomber une requête.' },
     ],
     outils: {

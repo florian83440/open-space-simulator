@@ -7,10 +7,10 @@ import {
   referenceFiles, specComplete, stubSource, testFileSource,
 } from './project'
 
-const ref = referenceFiles(LOTS)
-
 describe('lots du projet (vérifiés en PHP)', () => {
   for (const lot of LOTS) {
+    // Chaque lot est vérifié sur la référence de tous les lots d'origine, son fichier dans sa propre version.
+    const ref = referenceFiles(LOTS, lot)
     describe(`${lot.key} ${lot.titre}`, () => {
       it('la référence passe les tests du client et les exemples de la spec', async () => {
         const acc = await runSuite(nodePhp, ref, acceptanceCases(lot))
@@ -32,11 +32,22 @@ describe('lots du projet (vérifiés en PHP)', () => {
         }
       })
 
-      it('le squelette échoue et ne casse pas les autres fichiers', async () => {
+      it.skipIf(!!lot.evolves)('le squelette échoue et ne casse pas les autres fichiers', async () => {
         const files = { ...ref, [lot.code.file]: stubSource(lot) }
         const r = await runSuite(nodePhp, files, acceptanceCases(lot))
         expect(r.load).toBeNull()
         expect(r.cases.every((c) => !c.ok && c.error?.includes('À implémenter'))).toBe(true)
+      })
+
+      it.runIf(!!lot.evolves)('évolution : même contrat que le lot d’origine, et le code d’avant échoue aux tests du client', async () => {
+        const parent = LOTS.find((l) => l.id === lot.evolves)!
+        expect(parent, lot.evolves).toBeTruthy()
+        expect(parent.evolves).toBeUndefined()
+        expect(lot.code).toEqual(parent.code)
+        expect(lot.team).toBe(parent.team)
+        const r = await runSuite(nodePhp, referenceFiles(LOTS), acceptanceCases(lot))
+        expect(r.load).toBeNull()
+        expect(r.cases.some((c) => !c.ok)).toBe(true)
       })
 
       it('une spec parfaite vaut 100 % et la story juste aussi', () => {

@@ -250,7 +250,8 @@ function startReplica(serverNow: number, snapshot: Record<string, Record<string,
   const code = useCodeStore()
   stores.code!.commit = async (message: string, author: string, at: string) => {
     if (!code.modified.length || !message.trim()) return false
-    const changes = Object.fromEntries(code.modified.map((f) => [f, code.files[f]!]))
+    // Fichiers ajoutés ou modifiés avec leur contenu, fichiers supprimés à null.
+    const changes = Object.fromEntries(code.modified.map((f) => [f, code.files[f] ?? null]))
     return (await rpc('code', 'commitFiles', [changes, message.trim(), author, at])) !== null
   }
   for (const [store, keys] of Object.entries(snapshot)) for (const [key, value] of Object.entries(keys)) applyState(store, key, { value })
@@ -286,6 +287,8 @@ function applyCommitted(next: Record<string, string>) {
   const code = useCodeStore()
   const prev = code.committed
   for (const [path, text] of Object.entries(next)) if (code.files[path] === prev[path] || !(path in code.files)) code.files[path] = text
+  // Fichier supprimé sur main : il disparaît aussi chez soi, sauf si on l'a modifié.
+  for (const path of Object.keys(prev)) if (!(path in next) && code.files[path] === prev[path]) delete code.files[path]
   code.committed = next
 }
 

@@ -90,7 +90,7 @@ async function run(raw: string) {
     case '':
       break
     case 'help':
-      print('Commandes : ls, cat <fichier>, pwd, whoami, git status, git log, clear')
+      print('Commandes : ls, cat <fichier>, ni <fichier>, mv <ancien> <nouveau>, rm <fichier>, pwd, whoami, git status, git log, clear')
       print('PHP : php -v, php -l <fichier>, php -r "<code>", php <fichier>, composer test')
       break
     case 'clear':
@@ -114,13 +114,37 @@ async function run(raw: string) {
       else code.files[f]!.split('\n').forEach((l) => print(l))
       break
     }
+    case 'ni':
+    case 'touch':
+    case 'New-Item': {
+      const f = norm(args.find((a) => !a.startsWith('-')) ?? '')
+      const err = code.create(f)
+      print(err ?? `Fichier créé : ${f}`, err ? 'err' : 'ok')
+      break
+    }
+    case 'mv':
+    case 'move':
+    case 'ren': {
+      const [from, to] = [norm(args[0] ?? ''), norm(args[1] ?? '')]
+      const err = !to ? 'Usage : mv <ancien> <nouveau>' : !(from in code.files) ? `mv : fichier introuvable « ${args[0]} »` : code.rename(from, to)
+      if (err) print(err, 'err')
+      break
+    }
+    case 'rm':
+    case 'del': {
+      const f = norm(args[0] ?? '')
+      if (!(f in code.files)) print(`rm : fichier introuvable « ${args[0] ?? ''} »`, 'err')
+      else code.remove(f)
+      break
+    }
     case 'git':
       if (args[0] === 'status') {
         print('Sur la branche main')
         if (!code.modified.length) print('rien à valider, la copie de travail est propre')
         else {
           print('Modifications qui ne seront pas validées :')
-          code.modified.forEach((f) => print(`        modifié :         ${f}`, 'err'))
+          const label = { A: 'nouveau fichier', M: 'modifié', D: 'supprimé' } as const
+          code.modified.forEach((f) => print(`        ${label[code.changes[f]!]} :  ${f}`, 'err'))
         }
       } else if (args[0] === 'log') {
         code.log.forEach((c) => {

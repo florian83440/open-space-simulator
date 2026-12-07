@@ -33,7 +33,7 @@ export const PROJECT_HELP: Partial<Record<RoleId, string>> = {
   po: 'Dans « Mon poste › Mon travail » : relis la spec, compose la story, coche les critères, estime, puis envoie-la dans le sprint.',
   dev: 'Lis la story (Jira) et la spec (Confluence), écris la fonction dans le fichier du lot, Ctrl+S, essaie-la avec php -r dans le terminal, puis valide (commit) dans le panneau Git.',
   qa: 'Dans Tests › Recette des lots : ajoute des cas (entrées → résultat attendu) d’après la spec, publie-les, exécute-les sur main, puis valide la recette ou déclare une anomalie.',
-  dba: 'Dans Base de données : choisis le lot, lis son besoin de données, écris ta requête, exécute-la (Ctrl+Entrée) sur la base de développement, puis publie-la dans le dépôt.',
+  dba: 'Dans Base de données : choisis le lot, lis son besoin de données, écris ta requête, exécute-la (Ctrl+Entrée) sur la base de développement, puis publie-la dans le dépôt. Sans elle, le lot ne part pas en production.',
   devops: 'Dans Pipelines : ouvre le dernier pipeline vert de main et déclenche le job manuel « deploy-production ».',
 }
 

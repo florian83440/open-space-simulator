@@ -16,6 +16,7 @@ const HOW: Partial<Record<RoleId, string[]>> = {
   dev: [
     'Lis la story dans Jira (contrat : fichier et signature) et les règles dans la spec Confluence. Un doute ? Va voir le BA.',
     'Écris la fonction en PHP dans VS Code, enregistre (Ctrl+S), essaie-la dans le terminal : php -r "var_dump(maFonction(…));"',
+    'Pas de squelette ? Crée le fichier de la story (Explorateur › « + Fichier »). Une évolution ? Modifie la fonction existante sans casser ce qui marchait.',
     'composer test joue les recettes publiées par la QA. Valide (commit) sur main : le pipeline se lance tout seul.',
   ],
   qa: [
@@ -26,10 +27,10 @@ const HOW: Partial<Record<RoleId, string[]>> = {
   dba: [
     'Dès qu’une spec est publiée, ouvre Base de données : chaque lot a un besoin de données (quelles lignes, quelles colonnes, dans quel ordre).',
     'Explore les tables, écris ta requête et exécute-la sur la base de développement (Ctrl+Entrée). Pense aux cas limites : NULL, lignes absentes, statuts.',
-    'Publie la requête dans le dépôt (sql/). En production, le client la vérifie sur ses propres données.',
+    'Publie la requête dans le dépôt (sql/) : le lot ne part pas en production sans elle, et le pipeline l’exécute à chaque commit (job requetes-sql). En production, le client vérifie les lignes sur ses propres données.',
   ],
   devops: [
-    'Surveille les pipelines : chaque commit lance php -l et les recettes de la QA.',
+    'Surveille les pipelines : chaque commit lance php -l, les recettes de la QA et les requêtes SQL du DBA.',
     'Ne mets en production qu’une version dont la recette est validée par la QA : le client vérifie chaque lot livré.',
     'Une anomalie en production ? Retour arrière possible depuis les environnements, puis correction par le Dev.',
   ],

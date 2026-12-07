@@ -291,6 +291,13 @@ montent avec l'avancement réel.
 - **Dev** : écrit **à la main** la fonction PHP du lot dans VS Code (`php -r`, `php -l`, `composer test`).
   Les lots se réutilisent (TS-63 appelle `totalAvecCode()` de TS-44 et `fraisDePort()` de TS-61) ; tout
   `src/*.php` est chargé (autoload Composer).
+- **Fichiers et évolutions** (décision du 07/12/2026) : pas de file de tickets Dev à part, les stories se répartissent au
+  daily. Les premiers lots arrivent avec un squelette ; ceux marqués `scaffold: false` non : le Dev **crée le fichier**
+  (VS Code : « + Fichier », ✎ renommer/déplacer, 🗑 supprimer, ↶ annuler ; terminal `ni`, `mv`, `rm` ; état A/M/D,
+  `stores/code.ts` `create`/`rename`/`remove`/`discard`, un `null` dans `commitFiles` supprime). La fonction est cherchée
+  dans tout `src/` (`lotFile`, `lotSource`). Une **évolution** (`evolves: <lot parent>`, même `code`) arrive quand le
+  parent est livré : le client change une règle, le Dev **modifie le code existant** (`baselines` : il doit différer de
+  la version livrée), la recette part des cas du parent, et l'évolution remplace le parent (`superseded`) dès qu'elle est prête.
 - **QA** (Tests › « Recette des lots », `tests/Recette.vue`) : tableau de cas entrées → attendu, écrit en
   parallèle depuis la spec, généré en vrai PHPUnit (`tests/XxxTest.php`), joué sur main ; anomalie Jira
   au Dev ou validation. La qualité de la recette est mesurée **sans la montrer** : cas conformes à la

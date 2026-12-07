@@ -22,19 +22,95 @@ const cursor = ref({ line: 1, col: 1 })
 const term = ref<InstanceType<typeof Terminal>>()
 onMounted(warmUpPhp)
 
-/** Arborescence à un niveau de dossier (suffisant pour ce dépôt). */
-const tree = computed(() => {
-  const dirs: Record<string, string[]> = {}
-  const root: string[] = []
-  for (const f of Object.keys(code.files).sort()) {
-    const i = f.indexOf('/')
-    if (i < 0) root.push(f)
-    else (dirs[f.slice(0, i)] ??= []).push(f)
-  }
-  return { dirs, root }
-})
+interface Row {
+  kind: 'dir' | 'file'
+  path: string
+  name: string
+  depth: number
+}
 const collapsed = ref<Record<string, boolean>>({})
+/** Arborescence du dépôt à plat (dossiers d'abord, puis fichiers), en sautant les dossiers repliés. */
+const rows = computed<Row[]>(() => {
+  type Node = { dirs: Record<string, Node>; files: string[] }
+  const root: Node = { dirs: {}, files: [] }
+  for (const f of Object.keys(code.files)) {
+    const parts = f.split('/')
+    let n = root
+    for (const d of parts.slice(0, -1)) n = n.dirs[d] ??= { dirs: {}, files: [] }
+    n.files.push(f)
+  }
+  const out: Row[] = []
+  const walk = (n: Node, prefix: string, depth: number) => {
+    for (const d of Object.keys(n.dirs).sort()) {
+      const path = prefix + d
+      out.push({ kind: 'dir', path, name: d, depth })
+      if (!collapsed.value[path]) walk(n.dirs[d]!, `${path}/`, depth + 1)
+    }
+    for (const f of n.files.sort()) out.push({ kind: 'file', path: f, name: baseName(f), depth })
+  }
+  walk(root, '', 0)
+  return out
+})
 const baseName = (p: string) => p.split('/').pop()!
+const dirOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '')
+
+/** Saisie en cours dans l'explorateur : nouveau fichier ou renommage. */
+const naming = ref<{ mode: 'new' | 'rename'; from: string; value: string } | null>(null)
+const nameError = ref('')
+const nameInput = ref<HTMLInputElement[]>()
+/** Dossier sélectionné (pour créer un fichier dedans). */
+const selectedDir = ref('src')
+
+async function startNaming(mode: 'new' | 'rename', from = '') {
+  nameError.value = ''
+  const dir = selectedDir.value ? `${selectedDir.value}/` : ''
+  naming.value = { mode, from, value: mode === 'new' ? dir : from }
+  await nextTick()
+  const el = nameInput.value?.[0]
+  el?.focus()
+  if (el && mode === 'rename') {
+    const s = from.lastIndexOf('/') + 1
+    const e = from.lastIndexOf('.')
+    el.setSelectionRange(s, e > s ? e : from.length)
+  }
+}
+function confirmNaming() {
+  const n = naming.value
+  if (!n) return
+  const err = n.mode === 'new' ? code.create(n.value) : code.rename(n.from, n.value)
+  if (err) {
+    nameError.value = err
+    return
+  }
+  const dir = dirOf(n.value.trim()).replace(/\/$/, '')
+  // Déplier le dossier du fichier créé ou déplacé.
+  for (let p = dir; p; p = dirOf(p).replace(/\/$/, '')) collapsed.value[p] = false
+  naming.value = null
+}
+function cancelNaming() {
+  naming.value = null
+  nameError.value = ''
+}
+function clickRow(r: Row) {
+  if (r.kind === 'dir') {
+    selectedDir.value = r.path
+    collapsed.value[r.path] = !collapsed.value[r.path]
+  } else {
+    selectedDir.value = dirOf(r.path).replace(/\/$/, '')
+    code.open(r.path)
+  }
+}
+/** Suppression à confirmer (second clic sur la corbeille). */
+const pendingDelete = ref<string | null>(null)
+function removeFile(path: string) {
+  if (pendingDelete.value !== path) {
+    pendingDelete.value = path
+    return
+  }
+  pendingDelete.value = null
+  code.remove(path)
+}
+const CHANGE_LABEL = { A: 'ajouté', M: 'modifié', D: 'supprimé' } as const
 
 const query = ref('')
 const hits = computed(() => {
@@ -86,30 +162,54 @@ async function runTests() {
       <aside class="side">
         <template v-if="panel === 'explorer'">
           <div class="sh">EXPLORATEUR</div>
-          <div class="repo">⌄ {{ REPO_NAME.toUpperCase() }}</div>
-          <template v-for="(files, dir) in tree.dirs" :key="dir">
-            <div class="item dir" @click="collapsed[dir] = !collapsed[dir]">{{ collapsed[dir] ? '›' : '⌄' }} {{ dir }}</div>
-            <template v-if="!collapsed[dir]">
-              <div
-                v-for="f in files"
-                :key="f"
-                class="item file sub"
-                :class="{ on: code.active === f, mod: code.modified.includes(f) }"
-                @click="code.open(f)"
-              >
-                <i :style="{ background: fileColor(f) }" />{{ baseName(f) }}<span v-if="code.modified.includes(f)" class="m">M</span>
-              </div>
-            </template>
-          </template>
-          <div
-            v-for="f in tree.root"
-            :key="f"
-            class="item file"
-            :class="{ on: code.active === f, mod: code.modified.includes(f) }"
-            @click="code.open(f)"
-          >
-            <i :style="{ background: fileColor(f) }" />{{ f }}<span v-if="code.modified.includes(f)" class="m">M</span>
+          <div class="repo">
+            <span @click="selectedDir = ''">⌄ {{ REPO_NAME.toUpperCase() }}</span>
+            <button class="tool" title="Nouveau fichier (chemin libre, ex. src/Facture.php)" @click="startNaming('new')">+ Fichier</button>
           </div>
+          <div v-if="naming?.mode === 'new'" class="naming">
+            <input
+              ref="nameInput"
+              v-model="naming.value"
+              class="field"
+              placeholder="src/MonFichier.php"
+              @keydown.enter="confirmNaming"
+              @keydown.esc.stop="cancelNaming"
+            />
+            <div v-if="nameError" class="err">{{ nameError }}</div>
+          </div>
+          <template v-for="r in rows" :key="r.kind + r.path">
+            <div v-if="naming?.mode === 'rename' && naming.from === r.path" class="naming" :style="{ paddingLeft: 8 + r.depth * 14 + 'px' }">
+              <input
+                ref="nameInput"
+                v-model="naming.value"
+                class="field"
+                @keydown.enter="confirmNaming"
+                @keydown.esc.stop="cancelNaming"
+                @blur="!nameError && cancelNaming()"
+              />
+              <div v-if="nameError" class="err">{{ nameError }}</div>
+            </div>
+            <div
+              v-else
+              class="item"
+              :class="[r.kind, { on: code.active === r.path, mod: code.changes[r.path] === 'M', added: code.changes[r.path] === 'A', sel: r.kind === 'dir' && selectedDir === r.path }]"
+              :style="{ paddingLeft: 10 + r.depth * 14 + 'px' }"
+              @click="clickRow(r)"
+              @mouseleave="pendingDelete === r.path && (pendingDelete = null)"
+            >
+              <template v-if="r.kind === 'dir'">{{ collapsed[r.path] ? '›' : '⌄' }} {{ r.name }}</template>
+              <template v-else>
+                <i :style="{ background: fileColor(r.path) }" />{{ r.name }}
+                <span class="acts">
+                  <button title="Renommer ou déplacer" @click.stop="startNaming('rename', r.path)">✎</button>
+                  <button :class="{ warn: pendingDelete === r.path }" :title="pendingDelete === r.path ? 'Cliquer encore pour supprimer' : 'Supprimer'" @click.stop="removeFile(r.path)">
+                    {{ pendingDelete === r.path ? 'Supprimer ?' : '🗑' }}
+                  </button>
+                </span>
+                <span v-if="r.path in code.changes" class="m">{{ code.changes[r.path] }}</span>
+              </template>
+            </div>
+          </template>
         </template>
 
         <template v-else-if="panel === 'search'">
@@ -126,8 +226,17 @@ async function runTests() {
           <textarea v-model="message" class="field" rows="2" placeholder="Message (Ctrl+Entrée pour valider sur « main »)" @keydown.ctrl.enter="commit" />
           <button class="commit" :disabled="!code.modified.length || !message.trim()" @click="commit">✓ Valider</button>
           <div class="hint">Modifications ({{ code.modified.length }})</div>
-          <div v-for="f in code.modified" :key="f" class="item file mod" @click="code.open(f)">
-            <i :style="{ background: fileColor(f) }" />{{ baseName(f) }} <small>{{ f }}</small><span class="m">M</span>
+          <div
+            v-for="f in code.modified"
+            :key="f"
+            class="item file"
+            :class="{ mod: code.changes[f] === 'M', gone: code.changes[f] === 'D', added: code.changes[f] === 'A' }"
+            :title="`${f} (${CHANGE_LABEL[code.changes[f]!]})`"
+            @click="code.open(f)"
+          >
+            <i :style="{ background: fileColor(f) }" />{{ baseName(f) }} <small>{{ f }}</small>
+            <span class="acts"><button title="Annuler les modifications (revenir à main)" @click.stop="code.discard(f)">↶</button></span>
+            <span class="m">{{ code.changes[f] }}</span>
           </div>
           <div class="hint">Historique</div>
           <div v-for="c in code.log.slice(0, 6)" :key="c.hash" class="logline">
@@ -262,6 +371,39 @@ async function runTests() {
   font-weight: 700;
   font-size: 11px;
   padding: 3px 8px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.tool {
+  margin-left: auto;
+  background: none;
+  border: 1px solid #3c3c3c;
+  color: #cccccc;
+  font: inherit;
+  font-weight: 400;
+  padding: 1px 6px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.tool:hover {
+  background: #2a2d2e;
+}
+.naming {
+  padding: 2px 8px 2px 10px;
+}
+.naming .field {
+  margin: 0;
+  box-sizing: border-box;
+  width: 100%;
+}
+.err {
+  margin-top: 3px;
+  padding: 4px 6px;
+  background: #5a1d1d;
+  border: 1px solid #be1100;
+  font-size: 11px;
+  white-space: normal;
 }
 .item {
   padding: 2px 8px 2px 18px;
@@ -271,17 +413,52 @@ async function runTests() {
   gap: 6px;
   white-space: nowrap;
 }
-.item.sub {
-  padding-left: 32px;
+.item.sel {
+  background: #2a2d2e;
+}
+.item.mod {
+  color: #e2c08d;
+}
+.item.gone {
+  color: #c74e39;
+  text-decoration: line-through;
+}
+.item.added {
+  color: #73c991;
+}
+.acts {
+  margin-left: auto;
+  display: none;
+  gap: 2px;
+}
+.item:hover .acts + .m {
+  margin-left: 4px;
+}
+.item:hover .acts {
+  display: flex;
+}
+.acts button {
+  background: none;
+  border: none;
+  color: #cccccc;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 0 3px;
+  border-radius: 3px;
+}
+.acts button:hover {
+  background: #3c3c3c;
+}
+.acts button.warn {
+  background: #be1100;
+  color: #fff;
 }
 .item:hover {
   background: #2a2d2e;
 }
 .item.on {
   background: #37373d;
-}
-.item.mod {
-  color: #e2c08d;
 }
 .item i,
 .tab i {
@@ -302,6 +479,7 @@ async function runTests() {
 .field {
   margin: 0 12px 8px 20px;
   width: calc(100% - 32px);
+  box-sizing: border-box;
   background: #313131;
   border: 1px solid #3c3c3c;
   color: #cccccc;

@@ -9,7 +9,7 @@ import { concerns, isTeamRole, TEAM_IDS, ZONES, type TeamId } from '@/data/teams
 import type { PcAppId } from '@/data/workstation'
 import type { SuiteRun } from '@/logic/phpunit'
 import {
-  acceptanceCases, buildSpec, buildStory, emptySpec, emptyStory, fileBase, formatValue, implemented, incomePerMinute, mutantFiles,
+  acceptanceCases, buildSpec, buildStory, emptySpec, emptyStory, fileBase, formatValue, implemented, incomePerMinute, lotSource, mutantFiles,
   perfectSpecDraft, POINTS, progressOf, qaCaseToPhp, recetteScore, referenceFiles, specComplete, specHtml, stageInfo, storyComplete,
   storyDescription, stubSource, testFile, testFileSource, type LotDef, type PublishedSpec, type PublishedStory, type QaCase,
   type SpecDraft, type Stage, type StoryDraft,
@@ -115,6 +115,14 @@ export const useProjectStore = defineStore('project', () => {
   const sqlRuns = ref<Record<string, SqlResult>>({})
   const sqlPublished = ref<Record<string, SqlPublication>>({})
   const sqlBusy = ref(false)
+  /** Évolutions : contenu du fichier du lot quand l'évolution est entrée dans le sprint (pour savoir si le Dev l'a modifié). */
+  const baselines = ref<Record<string, string>>({})
+
+  /** Le Dev a-t-il écrit (ou, pour une évolution, modifié) le code du lot ? */
+  const isImplemented = (lot: LotDef, files: Files) => implemented(lot, files, baselines.value[lot.id])
+  /** Évolution qui remplace le lot dans le sprint : ses règles prennent la place des anciennes. */
+  const evolutionOf = (id: string) => LOTS.find((l) => l.evolves === id && ['pret', 'valide', 'livre', 'incident'].includes(stages.value[l.id] ?? ''))
+  const superseded = (id: string) => !!evolutionOf(id)
 
   const teamScore = ref(perTeam(() => 0))
   const teamRevenue = ref(perTeam(() => 0))
@@ -159,16 +167,23 @@ export const useProjectStore = defineStore('project', () => {
 
   function requestMail(lot: LotDef) {
     const lines = lot.mail.sentences.map((s) => s.text).join('\n')
+    const parent = lot.evolves ? byId(lot.evolves) : null
     mail.deliver({
       from: 'client', to: ['ba', 'po'], team: lot.team, important: true,
       subject: `[${lot.key}] ${lot.mail.subject}`,
-      body: `Bonjour ${personForRole('ba', lot.team).name.split(' ')[0]},\n\nVoici notre demande pour le lot « ${lot.titre} » :\n\n${lines}\n\nMerci de nous envoyer la spec dès qu’elle est prête.\n\nCordialement,\nMarc Lefèvre\nResponsable digital — TechShop`,
+      body: parent
+        ? `Bonjour ${personForRole('ba', lot.team).name.split(' ')[0]},\n\n« ${parent.titre} » (${parent.key}) tourne en production. Nous souhaitons le faire évoluer (« ${lot.titre} ») :\n\n${lines}\n\nCe qui marche aujourd’hui doit continuer à marcher. Merci de nous envoyer la spec de l’évolution dès qu’elle est prête.\n\nCordialement,\nMarc Lefèvre\nResponsable digital — TechShop`
+        : `Bonjour ${personForRole('ba', lot.team).name.split(' ')[0]},\n\nVoici notre demande pour le lot « ${lot.titre} » :\n\n${lines}\n\nMerci de nous envoyer la spec dès qu’elle est prête.\n\nCordialement,\nMarc Lefèvre\nResponsable digital — TechShop`,
     })
   }
 
-  /** Le client envoie à l'équipe sa demande suivante (un lot à la fois, dans l'ordre du projet). */
+  /**
+   * Le client envoie à l'équipe sa demande suivante (un lot à la fois, dans l'ordre du projet). Une
+   * évolution n'arrive qu'une fois son lot d'origine en production.
+   */
   function unlockNext(team: TeamId) {
-    const next = lotsOf(team).find((l) => stages.value[l.id] === 'attente')
+    if (lotsOf(team).some((l) => stages.value[l.id] === 'besoin')) return
+    const next = lotsOf(team).find((l) => stages.value[l.id] === 'attente' && (!l.evolves || stages.value[l.evolves] === 'livre'))
     if (!next) return
     stages.value[next.id] = 'besoin'
     requestMail(next)
@@ -217,7 +232,9 @@ export const useProjectStore = defineStore('project', () => {
       priority: lot.valeur >= 4 ? 'highest' : lot.valeur >= 3 ? 'high' : 'medium', assignee: 'dev', reporter: 'po',
       points: story.estimation, epic: null, sprint: true, labels: ['lot', lot.epic.toLowerCase()], team: lot.team,
     })
-    if (!(lot.code.file in code.committed))
+    // Squelette pour les premiers lots ; ensuite le Dev crée le fichier lui-même. Une évolution part du code existant.
+    if (lot.evolves) baselines.value[id] = lotSource(lot, code.committed)
+    else if (lot.scaffold !== false && !(lot.code.file in code.committed))
       code.commitFiles({ [lot.code.file]: stubSource(lot) }, `chore(${lot.key}): squelette de ${lot.code.fn}()`, `${nameOf('po', lot.team)} (via Jira)`, now())
     stages.value[id] = 'pret'
     award('po', Math.round(POINTS.story * story.score), `Story prête : ${lot.titre}`, lot.team)
@@ -229,14 +246,18 @@ export const useProjectStore = defineStore('project', () => {
 
   const canTest = (id: string) => ['spec', 'pret', 'valide', 'livre', 'incident'].includes(stages.value[id] ?? '')
 
+  let caseSeq = 0
+  const newCaseId = () => `c${++caseSeq}-${Math.random().toString(36).slice(2, 6)}`
+
+  /** Tableau de cas d'un lot. Celui d'une évolution part de la recette du lot d'origine (non-régression). */
   function suite(id: string) {
-    return (suites.value[id] ??= [])
+    const parent = byId(id).evolves
+    return (suites.value[id] ??= parent && published.value[parent] ? clone(published.value[parent]).map((c) => ({ ...c, id: newCaseId() })) : [])
   }
 
-  let caseSeq = 0
   function addCase(id: string) {
     // Identifiant unique même si deux QA ajoutent des cas en même temps (partie en ligne).
-    suite(id).push({ id: `c${++caseSeq}-${Math.random().toString(36).slice(2, 6)}`, args: byId(id).code.params.map(() => ''), expected: '' })
+    suite(id).push({ id: newCaseId(), args: byId(id).code.params.map(() => ''), expected: '' })
   }
   function removeCase(id: string, caseId: string) {
     suites.value[id] = suite(id).filter((c) => c.id !== caseId)
@@ -282,7 +303,7 @@ export const useProjectStore = defineStore('project', () => {
   }
 
   function canValidate(id: string) {
-    return ['pret', 'incident'].includes(stages.value[id] ?? '') && !testsDirty(id) && phpCases(id).length >= MIN_CASES && lastRunGreen(id) && implemented(byId(id), code.committed)
+    return ['pret', 'incident'].includes(stages.value[id] ?? '') && !testsDirty(id) && phpCases(id).length >= MIN_CASES && lastRunGreen(id) && isImplemented(byId(id), code.committed)
   }
 
   /**
@@ -295,7 +316,7 @@ export const useProjectStore = defineStore('project', () => {
     const cases = phpCases(id)
     qaBusy.value[id] = true
     try {
-      const ref = await runSuite(getPhp(), referenceFiles(LOTS), cases)
+      const ref = await runSuite(getPhp(), referenceFiles(LOTS, lot), cases)
       const conformes = ref.cases.filter((c) => c.ok).length
       let killed = 0
       for (const m of lot.mutants) {
@@ -304,7 +325,7 @@ export const useProjectStore = defineStore('project', () => {
       }
       const s = recetteScore(killed, lot.mutants.length, conformes, cases.length)
       const first = !validations.value[id]
-      validations.value[id] = { source: code.committed[lot.code.file]!, hash: code.log[0]!.hash, score: s, killed, mutants: lot.mutants.length, conformes, total: cases.length }
+      validations.value[id] = { source: lotSource(lot, code.committed), hash: code.log[0]!.hash, score: s, killed, mutants: lot.mutants.length, conformes, total: cases.length }
       stages.value[id] = 'valide'
       jira.setStatus(lot.key, 'review')
       if (first) award('qa', Math.round(POINTS.recette * s), `Recette validée : ${lot.titre}`, lot.team)
@@ -407,7 +428,8 @@ export const useProjectStore = defineStore('project', () => {
     const out: SuiteRun[] = []
     for (const lot of LOTS) {
       const cases = published.value[lot.id]
-      if (!cases?.length || !(testFile(lot) in files)) continue
+      // Un lot remplacé par son évolution : sa recette est reprise (et mise à jour) par celle de l'évolution.
+      if (!cases?.length || !(testFile(lot) in files) || superseded(lot.id)) continue
       const php = phpCases(lot.id, cases)
       out.push({ className: `${fileBase(lot)}Test`, cases: php, result: await runSuite(getPhp(), files, php) })
     }
@@ -443,7 +465,8 @@ export const useProjectStore = defineStore('project', () => {
   async function onProduction(files: Files) {
     for (const lot of LOTS) {
       const st = stages.value[lot.id]!
-      if (!['pret', 'valide', 'livre', 'incident'].includes(st) || !implemented(lot, files)) continue
+      // Un lot remplacé par son évolution n'est plus vérifié sur ses anciennes règles.
+      if (!['pret', 'valide', 'livre', 'incident'].includes(st) || superseded(lot.id) || !isImplemented(lot, files)) continue
       // Sans requête du DBA, la fonctionnalité n'a pas ses données : le lot attend.
       if (lot.sql && !sqlPublished.value[lot.id]) {
         if (st !== 'livre' && st !== 'incident') log(lot.team, `${lot.titre} : en attente de la requête SQL du DBA`, 0, null)
@@ -458,7 +481,7 @@ export const useProjectStore = defineStore('project', () => {
         if (st === 'incident') award(lastIncident.value[lot.id] ?? 'dev', POINTS.correctif, `Anomalie de production corrigée : ${lot.titre}`, lot.team)
         else if (!everDelivered.value[lot.id]) {
           award('devops', POINTS.livraison, `En production : ${lot.titre}`, lot.team)
-          if (validations.value[lot.id]?.source === files[lot.code.file]) award('qa', POINTS.livraisonRecettee, `Livré tel que recetté : ${lot.titre}`, lot.team)
+          if (validations.value[lot.id]?.source === lotSource(lot, files)) award('qa', POINTS.livraisonRecettee, `Livré tel que recetté : ${lot.titre}`, lot.team)
         }
         everDelivered.value[lot.id] = true
         stages.value[lot.id] = 'livre'
@@ -467,6 +490,8 @@ export const useProjectStore = defineStore('project', () => {
           jira.setStatus(bugs.value[lot.id]!, 'done')
           delete bugs.value[lot.id]
         }
+        // Une évolution peut maintenant être demandée sur ce lot.
+        unlockNext(lot.team)
         mail.deliver({
           from: 'client', to: ['po', 'ba', 'dev', 'qa', 'devops'], team: lot.team, subject: `[${lot.key}] Bien reçu en production`,
           body: `Bonjour,\n\nNous avons vérifié « ${lot.titre} » en production : tout est conforme à notre demande. Merci à toute l’équipe !\n\nMarc Lefèvre`,
@@ -537,7 +562,7 @@ export const useProjectStore = defineStore('project', () => {
       if (role === 'ba' && st === 'besoin') out.push({ lot, text: `Écrire la spec « ${lot.titre} »`, app: 'work' })
       if (role === 'po' && st === 'spec') out.push({ lot, text: `Préparer la story « ${lot.titre} »`, app: 'work' })
       if (role === 'dev' && (st === 'pret' || (st === 'incident' && lastIncident.value[lot.id] !== 'dba')))
-        out.push({ lot, text: `${st === 'incident' ? 'Corriger' : 'Coder'} ${lot.code.fn}() — ${lot.key}`, app: 'code' })
+        out.push({ lot, text: `${st === 'incident' ? 'Corriger' : lot.evolves ? 'Faire évoluer' : lot.scaffold === false && !(lot.code.file in code.committed) ? `Créer ${lot.code.file} :` : 'Coder'} ${lot.code.fn}() — ${lot.key}`, app: 'code' })
       if (role === 'qa' && ['spec', 'pret', 'incident'].includes(st))
         out.push({ lot, text: `${published.value[lot.id]?.length ? 'Faire passer' : 'Écrire'} la recette « ${lot.titre} »`, app: 'tests' })
       if (role === 'dba' && lot.sql && ['spec', 'pret', 'valide', 'incident'].includes(st) && (!sqlPublished.value[lot.id] || (st === 'incident' && lastIncident.value[lot.id] === 'dba')))
@@ -565,6 +590,7 @@ export const useProjectStore = defineStore('project', () => {
     lots: LOTS, stages, specDrafts, specs, storyDrafts, stories, suites, published, qaRuns, qaBusy, validations, bugs,
     score, revenue, contrib, feed, income, progress, delivered, teamScore, teamRevenue, allFeed, incomeOf, lotsOf,
     byId, stageInfo, specDraft, publishSpec, storyDraft, publishStory, canTest, suite, addCase, removeCase, phpCases, testsDirty,
+    baselines, isImplemented, superseded, evolutionOf,
     lastIncident, sqlDrafts, sqlRuns, sqlPublished, sqlBusy, canQuery, runSql, publishSql, sqlConforme,
     runQa, publishTests, lastRunGreen, canValidate, validate, reportBug, runRecettes, onProduction, todoFor,
   }

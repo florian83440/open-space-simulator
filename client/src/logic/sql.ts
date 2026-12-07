@@ -16,6 +16,8 @@ export type SqlResult =
 export interface SqlNeed {
   /** Ce que l'équipe attend de la requête (texte montré au DBA). */
   besoin: string
+  /** Qui se sert du résultat dans l'application, et pourquoi le lot ne part pas en production sans lui (montré). */
+  usage?: string
   /** Colonnes attendues, dans l'ordre (montrées : c'est le contrat). */
   colonnes: string[]
   /** L'ordre des lignes fait partie de la demande. */
@@ -111,9 +113,48 @@ export async function scoreQuery(runner: PhpRunner, schema: string, datasets: re
 /** Fichier versionné dans le dépôt quand le DBA publie la requête. */
 export const sqlFile = (key: string) => `sql/${key}.sql`
 
+/**
+ * Job « requetes-sql » du pipeline : chaque `sql/TS-xx.sql` du dépôt est exécuté sur la base de
+ * développement. Il échoue si une requête est en erreur, n'est pas une lecture, ou ne rend pas les
+ * colonnes du contrat (l'application les lit dans cet ordre). Il ne juge pas le résultat : ça, c'est
+ * le client qui le vérifie en production.
+ */
+export async function checkQueries(
+  runner: PhpRunner,
+  schema: string,
+  data: string,
+  files: Readonly<Record<string, string>>,
+  needs: readonly { key: string; sql?: SqlNeed }[],
+): Promise<{ ok: boolean; lines: string[] }> {
+  const lines: string[] = []
+  let ok = true
+  const paths = Object.keys(files)
+    .filter((f) => /^sql\/[^/]+\.sql$/.test(f))
+    .sort()
+  if (!paths.length) lines.push('Aucune requête dans sql/ pour l’instant.')
+  for (const f of paths) {
+    const query = stripSql(files[f]!)
+    const need = needs.find((n) => sqlFile(n.key) === f)?.sql
+    if (!isSelectOnly(query)) {
+      ok = false
+      lines.push(`✘ ${f} : une seule requête de lecture attendue (SELECT ou WITH … SELECT)`)
+      continue
+    }
+    const r = await runSql(runner, schema, data, query)
+    if (!r.ok) {
+      ok = false
+      lines.push(`✘ ${f} : ${r.error}`)
+    } else if (need && r.cols.length !== need.colonnes.length) {
+      ok = false
+      lines.push(`✘ ${f} : ${r.cols.length} colonne(s) au lieu de ${need.colonnes.length} (contrat : ${need.colonnes.join(', ')})`)
+    } else lines.push(`✔ ${f} : ${r.rows.length} ligne(s) — ${r.cols.join(', ')}`)
+  }
+  return { ok, lines }
+}
+
 export function sqlFileSource(key: string, titre: string, need: SqlNeed, query: string, author: string): string {
   return `-- ${key} — ${titre}. Requête publiée par ${author} (DBA).
--- Besoin : ${need.besoin}
+-- Besoin : ${need.besoin}${need.usage ? `\n-- Utilisée par : ${need.usage}` : ''}
 -- Colonnes : ${need.colonnes.join(', ')}
 
 ${stripSql(query).replace(/;?\s*$/, ';')}

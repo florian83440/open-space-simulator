@@ -47,7 +47,7 @@ function next() {
     <div v-if="done" class="result">
       <h2>{{ done.key }} est dans le sprint : {{ done.titre }}</h2>
       <div class="score">Qualité de la story : <b>{{ Math.round(done.story.score * 100) }} %</b> · +{{ Math.round(POINTS.story * done.story.score) }} pts</div>
-      <p>Le ticket est dans Jira, assigné au Dev ; son squelette de code est dans le dépôt. La QA peut préparer sa recette.</p>
+      <p>Le ticket est dans Jira, assigné au Dev ; le fichier et la fonction à écrire sont précisés dans la story. La QA peut préparer sa recette.</p>
       <button class="primary" @click="next">{{ open.length ? 'Story suivante ›' : 'Retour' }}</button>
     </div>
 

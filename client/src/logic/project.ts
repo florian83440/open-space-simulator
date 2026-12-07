@@ -52,6 +52,13 @@ export interface LotDef {
   depends: string[]
   /** Déjà spécifié et prêt au début de la partie (travail des collègues avant ton arrivée). */
   preDone?: boolean
+  /**
+   * Évolution demandée par le client sur un lot déjà livré (id du lot d'origine) : même fonction, même
+   * fichier, nouvelles règles. Elle n'arrive qu'une fois ce lot en production ; le Dev modifie le code existant.
+   */
+  evolves?: string
+  /** false : pas de squelette commité à l'entrée dans le sprint, le Dev crée lui-même le fichier. */
+  scaffold?: boolean
   mail: { subject: string; sentences: Sentence[] }
   rules: RuleDef[]
   /** Pièces de la user story ; la première de chaque liste est la bonne. */
@@ -163,24 +170,54 @@ ${signature(lot)}
 export const fileBase = (lot: LotDef) => lot.code.file.replace(/^src\//, '').replace(/\.php$/, '')
 export const testFile = (lot: LotDef) => `tests/${fileBase(lot)}Test.php`
 
-/** Code complet de référence (tous les lots) : un fichier par lot. */
-export function referenceFiles(lots: readonly LotDef[]): Files {
-  return Object.fromEntries(lots.map((l) => [l.code.file, `<?php\n${l.reference}\n`]))
+/**
+ * Code complet de référence : un fichier par lot, dans la version d'origine des lots. Pour noter le lot
+ * `current`, son fichier prend sa propre référence (celle de l'évolution, s'il en est une).
+ */
+export function referenceFiles(lots: readonly LotDef[], current?: LotDef): Files {
+  const files: Files = Object.fromEntries(lots.filter((l) => !l.evolves).map((l) => [l.code.file, `<?php\n${l.reference}\n`]))
+  if (current) files[current.code.file] = `<?php\n${current.reference}\n`
+  return files
 }
 
 /** Référence où le lot `lot` est remplacé par un mutant. */
 export function mutantFiles(lots: readonly LotDef[], lot: LotDef, mutant: string): Files {
-  return { ...referenceFiles(lots), [lot.code.file]: `<?php\n${mutant}\n` }
+  return { ...referenceFiles(lots, lot), [lot.code.file]: `<?php\n${mutant}\n` }
+}
+
+/** Le code source définit-il la fonction `fn` ? */
+export function definesFn(src: string, fn: string): boolean {
+  return new RegExp(`\\bfunction\\s+${fn}\\s*\\(`, 'i').test(src)
+}
+
+/**
+ * Fichier où se trouve la fonction du lot : celui du contrat s'il la définit, sinon le premier fichier de
+ * src/ qui la définit (le Dev a pu ranger son code ailleurs). null si elle n'existe nulle part.
+ */
+export function lotFile(lot: LotDef, files: Files): string | null {
+  const own = files[lot.code.file]
+  if (own !== undefined && definesFn(own, lot.code.fn)) return lot.code.file
+  return Object.keys(files).sort().find((f) => f.startsWith('src/') && f.endsWith('.php') && definesFn(files[f]!, lot.code.fn)) ?? null
+}
+
+/** Source du fichier qui définit la fonction du lot, ou chaîne vide. */
+export function lotSource(lot: LotDef, files: Files): string {
+  const f = lotFile(lot, files)
+  return f ? files[f]! : ''
 }
 
 export function acceptanceCases(lot: LotDef): PhpCase[] {
   return lot.acceptance.map((a, i) => ({ id: `${lot.key}-A${i + 1}`, expr: phpCall(lot.code.fn, a.args), expected: a.expected }))
 }
 
-/** Le Dev a-t-il touché au squelette ? */
-export function implemented(lot: LotDef, files: Files): boolean {
-  const src = files[lot.code.file]
-  return !!src && src !== stubSource(lot)
+/**
+ * Le Dev a-t-il écrit le code du lot ? La fonction existe et ce n'est plus le squelette ; pour une évolution,
+ * le fichier a en plus changé depuis l'entrée de l'évolution dans le sprint (`baseline`).
+ */
+export function implemented(lot: LotDef, files: Files, baseline?: string): boolean {
+  const src = lotSource(lot, files)
+  if (!src || src === stubSource(lot)) return false
+  return !lot.evolves || baseline === undefined || src !== baseline
 }
 
 // ── Saisie des valeurs (QA, exemples du BA) ─────────────────────────────────────────────────
@@ -421,7 +458,7 @@ ${story.criteres.map((c) => `- ${c}`).join('\n')}
 Spec : Confluence › Spécifications › SPEC — ${lot.titre}
 
 Contrat technique :
-- fichier ${lot.code.file}
+- ${lot.evolves ? 'modifier la fonction existante, dans' : lot.scaffold === false ? 'créer le fichier' : 'fichier'} ${lot.code.file}
 - ${signature(lot)}
 - recette QA : ${testFile(lot)}`
 }

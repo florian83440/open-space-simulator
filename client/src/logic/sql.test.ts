@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ACCEPT_DATA, DEV_DATA, SCHEMA } from '@/data/project/database'
 import { LOTS } from '@/data/project/lots'
 import { nodePhp } from '@/php/nodeRunner'
-import { isSelectOnly, runSql, sameResult, scoreQuery } from './sql'
+import { checkQueries, isSelectOnly, runSql, sameResult, scoreQuery, sqlFile, sqlFileSource } from './sql'
 
 const ALL = [DEV_DATA, ...ACCEPT_DATA]
 
@@ -53,4 +53,23 @@ describe('requêtes des lots (vérifiées en SQL réel)', () => {
       }
     }, 60_000)
   }
+})
+
+describe('job « requetes-sql » du pipeline', () => {
+  const lot = LOTS.find((l) => l.sql)!
+  const file = (q: string) => ({ [sqlFile(lot.key)]: sqlFileSource(lot.key, lot.titre, lot.sql!, q, 'Test') })
+
+  it('passe sans requête et avec la requête de référence (en-tête commenté compris)', async () => {
+    expect((await checkQueries(nodePhp, SCHEMA, DEV_DATA, {}, LOTS)).ok).toBe(true)
+    const r = await checkQueries(nodePhp, SCHEMA, DEV_DATA, file(lot.sql!.reference), LOTS)
+    expect(r.ok, r.lines.join('\n')).toBe(true)
+  }, 60_000)
+
+  it('échoue sur une requête en erreur, hors contrat de colonnes ou qui écrit', async () => {
+    expect((await checkQueries(nodePhp, SCHEMA, DEV_DATA, file('SELECT nom FROM clients'), LOTS)).ok).toBe(false)
+    const cols = await checkQueries(nodePhp, SCHEMA, DEV_DATA, file('SELECT 1 AS a, 2 AS b, 3 AS c, 4 AS d, 5 AS e'), LOTS)
+    expect(cols.ok).toBe(false)
+    expect(cols.lines.join()).toMatch(/contrat/)
+    expect((await checkQueries(nodePhp, SCHEMA, DEV_DATA, { 'sql/x.sql': 'DELETE FROM client' }, LOTS)).ok).toBe(false)
+  }, 60_000)
 })

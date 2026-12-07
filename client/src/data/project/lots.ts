@@ -11,6 +11,9 @@ import type { LotDef } from '@/logic/project'
 // - acceptance: tests du client, joués sur le code mis en production.
 // Chaque lot est confié à une équipe (`team`) : Courrier Sud (a) fait TS-44, TS-62, TS-64 ; Vol de
 // Nuit (b) fait TS-61, TS-63, TS-65. TS-63 réutilise le code de TS-44 : les équipes se coordonnent.
+// Les premiers lots arrivent avec un squelette commité ; à partir de TS-64 / TS-65 (`scaffold: false`), le Dev
+// crée lui-même le fichier d'après le contrat de la story. Les évolutions (`evolves`, TS-66 à TS-69) modifient
+// le code d'un lot livré.
 // Ajouter un lot = ajouter une entrée ici (le test `project.test.ts` vérifie sa cohérence en PHP).
 
 export const LOTS: readonly LotDef[] = [
@@ -140,6 +143,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
     ],
     sql: {
       "besoin": "Liste des codes promo actifs, triés par code (le panier ne doit accepter que ceux-là).",
+      "usage": "l’écran du panier. Il charge cette liste pour savoir quels codes accepter ; la fonction du Dev (totalAvecCode) calcule ensuite le total avec le code choisi. Sans la liste, le panier ne sait pas quels codes sont valables.",
       "colonnes": [
         "code",
         "taux"
@@ -229,6 +233,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
     ],
     sql: {
       "besoin": "Commandes validées (pas encore livrées) dont le montant HT est strictement inférieur à 50 € : elles paieront les frais de port. Du plus petit montant au plus grand.",
+      "usage": "le service logistique. Chaque matin, il prépare les expéditions de ces commandes et facture le port ; la fonction du Dev (fraisDePort) en donne le montant. Sans la liste, personne ne sait quelles commandes paient le port.",
       "colonnes": [
         "id",
         "montant_ht"
@@ -331,6 +336,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
     ],
     sql: {
       "besoin": "Clients dont le code postal est absent ou invalide (un code postal valide fait exactement 5 chiffres), triés par id : le service client va les recontacter.",
+      "usage": "le service client. Il rappelle ces clients avant que leurs colis reviennent. La fonction du Dev (codePostalValide) bloque les nouvelles saisies ; ta requête retrouve les anciennes, déjà en base.",
       "colonnes": [
         "id",
         "nom"
@@ -433,6 +439,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
     ],
     sql: {
       "besoin": "Montant HT de chaque commande non annulée (somme quantité × prix des lignes), triées par id.",
+      "usage": "la page « Mes commandes » et la comptabilité, qui affichent ce montant. La fonction du Dev (totalCommande) calcule ce que le client paie au moment de commander ; ta requête relit ce qui est en base.",
       "colonnes": [
         "id",
         "montant_ht"
@@ -456,7 +463,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
 
   {
     id: 'fidelite', key: 'TS-64', titre: 'Points de fidélité', epic: 'Compte client', valeur: 4, complexite: 2,
-    team: 'a',
+    team: 'a', scaffold: false,
     depends: [],
     mail: {
       subject: 'Lancement du programme de fidélité',
@@ -527,6 +534,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
     ],
     sql: {
       "besoin": "Pour chaque client (tous, même sans commande), le total HT de ses commandes livrées, arrondi à l’euro inférieur (0 s’il n’a rien reçu). Triés par id.",
+      "usage": "le calcul des soldes de points. Pour chaque client, l’application passe ce total à la fonction du Dev (pointsFidelite). Un client absent de la liste n’a pas de compte fidélité.",
       "colonnes": [
         "id",
         "total"
@@ -551,7 +559,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
 
   {
     id: 'stock', key: 'TS-65', titre: 'Quantité commandable', epic: 'Panier', valeur: 2, complexite: 2,
-    team: 'b',
+    team: 'b', scaffold: false,
     depends: [],
     mail: {
       subject: 'Soldes : limiter les quantités',
@@ -631,6 +639,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
     ],
     sql: {
       "besoin": "Produits à réapprovisionner : stock strictement sous le seuil d’alerte. Du stock le plus bas au plus haut (puis par id).",
+      "usage": "le magasinier. Il passe commande au fournisseur à partir de cette liste ; la fonction du Dev (quantiteCommandable) limite ce que les clients peuvent commander en attendant. Un produit oublié tombe en rupture.",
       "colonnes": [
         "id",
         "libelle",
@@ -651,6 +660,371 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
       { args: [0, 10], expected: 0 },
       { args: [-3, 10], expected: 0 },
       { args: [3, -2], expected: 0 },
+    ],
+  },
+
+  // ── Évolutions demandées par le client sur des lots livrés ─────────────────────────────────
+  // Même fonction et même fichier que le lot d'origine : le Dev modifie le code existant sans casser
+  // ce qui marchait (les tests du client rejouent aussi les anciennes règles). Elles n'arrivent qu'une
+  // fois le lot d'origine en production. Aucun lot ne dépend de ces fonctions-là.
+
+  {
+    id: 'codepostal-dom', key: 'TS-66', titre: 'Livraison en outre-mer', epic: 'Commande', valeur: 3, complexite: 2,
+    team: 'a', evolves: 'codepostal',
+    depends: [],
+    mail: {
+      subject: 'Évolution : nous livrons maintenant l’outre-mer',
+      sentences: [
+        { text: 'Depuis le contrôle du code postal, les retours de colis ont beaucoup baissé : merci !', kind: 'contexte' },
+        { text: 'Nous avons signé avec un transporteur : les codes postaux qui commencent par 971, 972 ou 974 sont désormais acceptés.', kind: 'regle', rule: 'r1' },
+        { text: 'Les autres codes qui commencent par 97 ou par 98 restent refusés.', kind: 'regle', rule: 'r2' },
+        { text: 'Beaucoup de clients tapent un espace au milieu du code, comme « 75 011 » : il faut l’accepter.', kind: 'regle', rule: 'r3' },
+        { text: 'Les frais de port pour l’outre-mer seront revus dans un autre lot.', kind: 'hors' },
+      ],
+    },
+    rules: [
+      {
+        id: 'r1',
+        choices: [
+          { text: 'Un code postal valide qui commence par 971, 972 ou 974 est accepté.', q: 'ok' },
+          { text: 'L’outre-mer est maintenant livré.', q: 'vague' },
+          { text: 'Tous les codes postaux qui commencent par 97 sont acceptés.', q: 'faux' },
+        ],
+        exemple: { args: ['97400'], label: 'Saisie « 97400 » (La Réunion)', attendu: true },
+      },
+      {
+        id: 'r2',
+        choices: [
+          { text: 'Un code qui commence par 97 sans être 971, 972 ou 974, ou qui commence par 98, est refusé.', q: 'ok' },
+          { text: 'Certains territoires restent non livrés.', q: 'vague' },
+          { text: 'Seuls les codes qui commencent par 98 sont refusés.', q: 'faux' },
+        ],
+        exemple: { args: ['97300'], label: 'Saisie « 97300 » (Guyane)', attendu: false },
+      },
+      {
+        id: 'r3',
+        choices: [
+          { text: 'Tous les espaces de la saisie (début, milieu, fin) sont retirés avant le contrôle.', q: 'ok' },
+          { text: 'Les espaces sont tolérés.', q: 'vague' },
+          { text: 'Un seul espace est accepté, uniquement après les deux premiers chiffres.', q: 'faux' },
+        ],
+        exemple: { args: ['75 011'], label: 'Saisie « 75 011 »', attendu: true },
+      },
+    ],
+    story: {
+      roles: ['client qui habite en outre-mer', 'transporteur', 'développeur'],
+      actions: ['saisir mon code postal et être livré chez moi', 'choisir mon transporteur', 'refaire tout le formulaire d’adresse'],
+      benefices: ['pouvoir commander sur TechShop', 'payer moins cher', 'avoir un code plus propre'],
+    },
+    code: {
+      file: 'src/Adresse.php', fn: 'codePostalValide', returns: 'bool',
+      params: [{ name: 'cp', type: 'string', label: 'Code postal saisi' }],
+      doc: 'Indique si le code postal saisi est accepté pour la livraison.',
+    },
+    reference: `function codePostalValide(string $cp): bool
+{
+    $cp = str_replace(' ', '', $cp);
+    if (!preg_match('/^[0-9]{5}$/', $cp)) {
+        return false;
+    }
+    $debut = substr($cp, 0, 2);
+    if ($debut === '00' || $debut === '98') {
+        return false;
+    }
+    if ($debut === '97') {
+        return in_array(substr($cp, 0, 3), ['971', '972', '974'], true);
+    }
+    return true;
+}`,
+    mutants: [
+      // Le code d'avant, inchangé.
+      `function codePostalValide(string $cp): bool { $cp = trim($cp); if (!preg_match('/^[0-9]{5}$/', $cp)) { return false; } $d = substr($cp, 0, 2); return $d !== '00' && $d !== '97' && $d !== '98'; }`,
+      // Tout l'outre-mer en 97 accepté.
+      `function codePostalValide(string $cp): bool { $cp = str_replace(' ', '', $cp); if (!preg_match('/^[0-9]{5}$/', $cp)) { return false; } $d = substr($cp, 0, 2); return $d !== '00' && $d !== '98'; }`,
+      // Espaces du milieu toujours refusés.
+      `function codePostalValide(string $cp): bool { $cp = trim($cp); if (!preg_match('/^[0-9]{5}$/', $cp)) { return false; } $d = substr($cp, 0, 2); if ($d === '00' || $d === '98') { return false; } if ($d === '97') { return in_array(substr($cp, 0, 3), ['971', '972', '974'], true); } return true; }`,
+      // Oubli du refus des codes en 00 en réécrivant la fonction.
+      `function codePostalValide(string $cp): bool { $cp = str_replace(' ', '', $cp); if (!preg_match('/^[0-9]{5}$/', $cp)) { return false; } $d = substr($cp, 0, 2); if ($d === '98') { return false; } if ($d === '97') { return in_array(substr($cp, 0, 3), ['971', '972', '974'], true); } return true; }`,
+      // La Guyane (973) ajoutée par erreur.
+      `function codePostalValide(string $cp): bool { $cp = str_replace(' ', '', $cp); if (!preg_match('/^[0-9]{5}$/', $cp)) { return false; } $d = substr($cp, 0, 2); if ($d === '00' || $d === '98') { return false; } if ($d === '97') { return in_array(substr($cp, 0, 3), ['971', '972', '973', '974'], true); } return true; }`,
+    ],
+    acceptance: [
+      { args: ['97400'], expected: true },
+      { args: ['97100'], expected: true },
+      { args: ['97200'], expected: true },
+      { args: ['97300'], expected: false },
+      { args: ['97600'], expected: false },
+      { args: ['98800'], expected: false },
+      { args: ['75 011'], expected: true },
+      { args: [' 33000 '], expected: true },
+      { args: ['75011'], expected: true },
+      { args: ['7501'], expected: false },
+      { args: ['00150'], expected: false },
+    ],
+  },
+
+  {
+    id: 'fidelite-premium', key: 'TS-67', titre: 'Fidélité : Premium ×3 et plafond', epic: 'Compte client', valeur: 3, complexite: 2,
+    team: 'a', evolves: 'fidelite',
+    depends: [],
+    mail: {
+      subject: 'Évolution du programme de fidélité',
+      sentences: [
+        { text: 'Le programme de fidélité marche très bien, surtout chez les membres Premium.', kind: 'contexte' },
+        { text: 'Pour les récompenser, les membres Premium gagneront désormais trois fois plus de points au lieu de deux.', kind: 'regle', rule: 'r1' },
+        { text: 'Un même achat ne peut pas rapporter plus de 500 points.', kind: 'regle', rule: 'r2' },
+        { text: 'Ce plafond s’applique au total des points de l’achat, bonus Premium compris.', kind: 'regle', rule: 'r3' },
+        { text: 'Nous aimerions aussi afficher le solde de points sur la page d’accueil du compte.', kind: 'hors' },
+      ],
+    },
+    rules: [
+      {
+        id: 'r1',
+        choices: [
+          { text: 'Pour un membre Premium, le nombre de points calculé est multiplié par 3.', q: 'ok' },
+          { text: 'Les membres Premium gagnent encore plus.', q: 'vague' },
+          { text: 'Un membre Premium gagne 3 points de plus par achat.', q: 'faux' },
+        ],
+        exemple: { args: [95, true], label: 'Achat de 95,00 € TTC, membre Premium', attendu: 27 },
+      },
+      {
+        id: 'r2',
+        choices: [
+          { text: 'Le nombre de points d’un achat ne dépasse jamais 500.', q: 'ok' },
+          { text: 'Les gros achats sont limités.', q: 'vague' },
+          { text: 'Les achats de plus de 500 € ne rapportent aucun point.', q: 'faux' },
+        ],
+        exemple: { args: [6000, false], label: 'Achat de 6 000,00 € TTC, client standard', attendu: 500 },
+      },
+      {
+        id: 'r3',
+        choices: [
+          { text: 'Le plafond de 500 est appliqué après la multiplication Premium.', q: 'ok' },
+          { text: 'Le plafond est appliqué au bon moment.', q: 'vague' },
+          { text: 'Le plafond de 500 est appliqué avant la multiplication Premium.', q: 'faux' },
+        ],
+        exemple: { args: [1700, true], label: 'Achat de 1 700,00 € TTC, membre Premium', attendu: 500 },
+      },
+    ],
+    story: {
+      roles: ['membre Premium', 'comptable de TechShop', 'administrateur de la base'],
+      actions: ['gagner plus de points à chaque achat', 'voir mon solde sur l’accueil', 'supprimer les points expirés'],
+      benefices: ['être mieux récompensé de mon abonnement', 'avoir une page plus jolie', 'libérer de la place'],
+    },
+    code: {
+      file: 'src/Fidelite.php', fn: 'pointsFidelite', returns: 'int',
+      params: [
+        { name: 'montantTtc', type: 'float', label: 'Montant TTC (€)' },
+        { name: 'premium', type: 'bool', label: 'Membre Premium' },
+      ],
+      doc: 'Nombre de points de fidélité gagnés pour un achat.',
+    },
+    reference: `function pointsFidelite(float $montantTtc, bool $premium): int
+{
+    if ($montantTtc <= 0) {
+        return 0;
+    }
+    $points = (int) floor($montantTtc / 10);
+    if ($premium) {
+        $points *= 3;
+    }
+    return min($points, 500);
+}`,
+    mutants: [
+      // Le code d'avant, inchangé.
+      `function pointsFidelite(float $montantTtc, bool $premium): int { if ($montantTtc <= 0) { return 0; } $p = (int) floor($montantTtc / 10); return $premium ? $p * 2 : $p; }`,
+      // Pas de plafond.
+      `function pointsFidelite(float $montantTtc, bool $premium): int { if ($montantTtc <= 0) { return 0; } $p = (int) floor($montantTtc / 10); return $premium ? $p * 3 : $p; }`,
+      // Plafond appliqué avant le bonus.
+      `function pointsFidelite(float $montantTtc, bool $premium): int { if ($montantTtc <= 0) { return 0; } $p = min((int) floor($montantTtc / 10), 500); return $premium ? $p * 3 : $p; }`,
+      // Plafond seulement pour les clients standard.
+      `function pointsFidelite(float $montantTtc, bool $premium): int { if ($montantTtc <= 0) { return 0; } $p = (int) floor($montantTtc / 10); return $premium ? $p * 3 : min($p, 500); }`,
+      // Remboursement : le contrôle du négatif a disparu.
+      `function pointsFidelite(float $montantTtc, bool $premium): int { $p = (int) floor($montantTtc / 10); if ($premium) { $p *= 3; } return min($p, 500); }`,
+    ],
+    acceptance: [
+      { args: [95, false], expected: 9 },
+      { args: [95, true], expected: 27 },
+      { args: [2000, false], expected: 200 },
+      { args: [2000, true], expected: 500 },
+      { args: [1700, true], expected: 500 },
+      { args: [6000, false], expected: 500 },
+      { args: [9.99, true], expected: 0 },
+      { args: [-30, true], expected: 0 },
+    ],
+  },
+
+  {
+    id: 'stock-retrait', key: 'TS-68', titre: 'Stock : retrait en magasin', epic: 'Panier', valeur: 3, complexite: 2,
+    team: 'b', evolves: 'stock',
+    depends: [],
+    mail: {
+      subject: 'Évolution : quantités et retrait en magasin',
+      sentences: [
+        { text: 'Les soldes sont terminées et la limite de quantité a bien fonctionné.', kind: 'contexte' },
+        { text: 'Hors soldes, un client peut maintenant commander jusqu’à 10 exemplaires d’un même article.', kind: 'regle', rule: 'r1' },
+        { text: 'Les 2 dernières unités en stock sont gardées pour le retrait en magasin : elles ne sont jamais commandables en ligne.', kind: 'regle', rule: 'r2' },
+        { text: 'S’il reste 2 unités ou moins, l’article n’est donc plus commandable en ligne.', kind: 'regle', rule: 'r3' },
+        { text: 'Nous voudrions aussi réserver un article en ligne et le payer en magasin.', kind: 'hors' },
+      ],
+    },
+    rules: [
+      {
+        id: 'r1',
+        choices: [
+          { text: 'La quantité commandable ne dépasse jamais 10 par article.', q: 'ok' },
+          { text: 'La limite de quantité est assouplie.', q: 'vague' },
+          { text: 'La limite de 5 par article est supprimée.', q: 'faux' },
+        ],
+        exemple: { args: [12, 30], label: 'Demande de 12, stock de 30', attendu: 10 },
+      },
+      {
+        id: 'r2',
+        choices: [
+          { text: 'La quantité commandable ne dépasse jamais le stock moins 2.', q: 'ok' },
+          { text: 'Une partie du stock est réservée.', q: 'vague' },
+          { text: 'La quantité commandable ne dépasse jamais le stock moins 1.', q: 'faux' },
+        ],
+        exemple: { args: [4, 5], label: 'Demande de 4, stock de 5', attendu: 3 },
+      },
+      {
+        id: 'r3',
+        choices: [
+          { text: 'Si le stock est inférieur ou égal à 2, la quantité commandable est 0.', q: 'ok' },
+          { text: 'Les petits stocks sont protégés.', q: 'vague' },
+          { text: 'Si le stock est inférieur à 2, la quantité commandable est 0.', q: 'faux' },
+        ],
+        exemple: { args: [3, 2], label: 'Demande de 3, stock de 2', attendu: 0 },
+      },
+    ],
+    story: {
+      roles: ['client qui retire en magasin', 'développeur back-end', 'comptable de TechShop'],
+      actions: ['trouver encore l’article en magasin', 'payer en magasin', 'commander 50 articles d’un coup'],
+      benefices: ['ne pas me déplacer pour rien', 'écrire moins de code', 'faire les inventaires plus vite'],
+    },
+    code: {
+      file: 'src/Stock.php', fn: 'quantiteCommandable', returns: 'int',
+      params: [
+        { name: 'demande', type: 'int', label: 'Quantité demandée' },
+        { name: 'stock', type: 'int', label: 'Stock disponible' },
+      ],
+      doc: 'Quantité réellement commandable pour un article.',
+    },
+    reference: `function quantiteCommandable(int $demande, int $stock): int
+{
+    $enLigne = $stock - 2;
+    if ($demande <= 0 || $enLigne <= 0) {
+        return 0;
+    }
+    return min($demande, $enLigne, 10);
+}`,
+    mutants: [
+      // Le code d'avant, inchangé.
+      `function quantiteCommandable(int $demande, int $stock): int { if ($demande <= 0 || $stock <= 0) { return 0; } return min($demande, $stock, 5); }`,
+      // Limite à 10 mais sans réserve magasin.
+      `function quantiteCommandable(int $demande, int $stock): int { if ($demande <= 0 || $stock <= 0) { return 0; } return min($demande, $stock, 10); }`,
+      // Réserve, mais limite restée à 5.
+      `function quantiteCommandable(int $demande, int $stock): int { $l = $stock - 2; if ($demande <= 0 || $l <= 0) { return 0; } return min($demande, $l, 5); }`,
+      // Une seule unité réservée.
+      `function quantiteCommandable(int $demande, int $stock): int { $l = $stock - 1; if ($demande <= 0 || $l <= 0) { return 0; } return min($demande, $l, 10); }`,
+      // Réserve magasin appliquée seulement aux petits stocks.
+      `function quantiteCommandable(int $demande, int $stock): int { $l = $stock < 10 ? $stock - 2 : $stock; if ($demande <= 0 || $l <= 0) { return 0; } return min($demande, $l, 10); }`,
+    ],
+    acceptance: [
+      { args: [8, 20], expected: 8 },
+      { args: [12, 30], expected: 10 },
+      { args: [10, 12], expected: 10 },
+      { args: [11, 12], expected: 10 },
+      { args: [10, 11], expected: 9 },
+      { args: [4, 5], expected: 3 },
+      { args: [5, 3], expected: 1 },
+      { args: [3, 2], expected: 0 },
+      { args: [0, 10], expected: 0 },
+      { args: [-3, 10], expected: 0 },
+      { args: [3, -2], expected: 0 },
+    ],
+  },
+
+  {
+    id: 'commande-port', key: 'TS-69', titre: 'Code « livraison offerte »', epic: 'Commande', valeur: 4, complexite: 2,
+    team: 'b', evolves: 'commande',
+    depends: ['remise', 'livraison'],
+    mail: {
+      subject: 'Évolution : un code pour offrir la livraison',
+      sentences: [
+        { text: 'Le récapitulatif avec un seul montant a fait baisser les abandons de panier.', kind: 'contexte' },
+        { text: 'Pour la fête des pères, nous lançons le code PORTOFFERT : la livraison est gratuite, quel que soit le montant.', kind: 'regle', rule: 'r1' },
+        { text: 'Ce code ne donne aucune remise sur les articles.', kind: 'regle', rule: 'r2' },
+        { text: 'Avec les autres codes (PROMO10 par exemple), rien ne change : la livraison est facturée comme avant.', kind: 'regle', rule: 'r3' },
+        { text: 'Plus tard, on voudrait pouvoir cumuler deux codes promo.', kind: 'hors' },
+      ],
+    },
+    rules: [
+      {
+        id: 'r1',
+        choices: [
+          { text: 'Avec le code PORTOFFERT, les frais de livraison valent 0, quel que soit le montant.', q: 'ok' },
+          { text: 'Le code PORTOFFERT est avantageux.', q: 'vague' },
+          { text: 'Avec le code PORTOFFERT, la livraison est offerte à partir de 30 € TTC.', q: 'faux' },
+        ],
+        exemple: { args: [[{ prix: 20, qte: 2 }], 'PORTOFFERT'], label: '2 articles à 20,00 € HT avec PORTOFFERT', attendu: 48 },
+      },
+      {
+        id: 'r2',
+        choices: [
+          { text: 'Le code PORTOFFERT ne réduit pas le prix des articles.', q: 'ok' },
+          { text: 'Le code PORTOFFERT ne fait pas tout.', q: 'vague' },
+          { text: 'Le code PORTOFFERT donne aussi 10 % de remise sur les articles.', q: 'faux' },
+        ],
+        exemple: { args: [[{ prix: 45, qte: 1 }], 'PORTOFFERT'], label: '1 article à 45,00 € HT avec PORTOFFERT', attendu: 54 },
+      },
+      {
+        id: 'r3',
+        choices: [
+          { text: 'Avec un autre code que PORTOFFERT, les frais de livraison sont calculés comme avant.', q: 'ok' },
+          { text: 'Les autres codes restent valables.', q: 'vague' },
+          { text: 'Avec n’importe quel code promo, la livraison est offerte.', q: 'faux' },
+        ],
+        exemple: { args: [[{ prix: 20, qte: 2 }], 'PROMO10'], label: '2 articles à 20,00 € HT avec PROMO10', attendu: 48.1 },
+      },
+    ],
+    story: {
+      roles: ['client qui a reçu le code PORTOFFERT', 'livreur', 'testeur'],
+      actions: ['ne pas payer la livraison avec mon code', 'cumuler deux codes promo', 'choisir mon créneau de livraison'],
+      benefices: ['payer moins cher ma commande', 'gagner du temps', 'que les tests passent'],
+    },
+    code: {
+      file: 'src/Commande.php', fn: 'totalCommande', returns: 'float',
+      params: [
+        { name: 'lignes', type: 'lignes', label: 'Lignes du panier' },
+        { name: 'code', type: 'string', label: 'Code promo' },
+      ],
+      doc: 'Montant final à payer (articles TTC avec remise + livraison).',
+    },
+    reference: `function totalCommande(array $lignes, string $code): float
+{
+    $articles = totalAvecCode($lignes, $code);
+    $port = $code === 'PORTOFFERT' ? 0.0 : fraisDePort($articles);
+    return round($articles + $port, 2);
+}`,
+    mutants: [
+      // Le code d'avant, inchangé.
+      `function totalCommande(array $lignes, string $code): float { $a = totalAvecCode($lignes, $code); return round($a + fraisDePort($a), 2); }`,
+      // PORTOFFERT donne aussi 10 % sur les articles.
+      `function totalCommande(array $lignes, string $code): float { $a = totalAvecCode($lignes, $code === 'PORTOFFERT' ? 'PROMO10' : $code); $p = $code === 'PORTOFFERT' ? 0.0 : fraisDePort($a); return round($a + $p, 2); }`,
+      // Livraison offerte avec n'importe quel code.
+      `function totalCommande(array $lignes, string $code): float { $a = totalAvecCode($lignes, $code); $p = $code !== '' ? 0.0 : fraisDePort($a); return round($a + $p, 2); }`,
+      // Les 4,90 € retirés même quand la livraison était déjà gratuite.
+      `function totalCommande(array $lignes, string $code): float { $a = totalAvecCode($lignes, $code); $t = $a + fraisDePort($a); return round($code === 'PORTOFFERT' ? $t - 4.90 : $t, 2); }`,
+    ],
+    acceptance: [
+      { args: [[{ prix: 20, qte: 2 }], 'PORTOFFERT'], expected: 48 },
+      { args: [[{ prix: 45, qte: 1 }], 'PORTOFFERT'], expected: 54 },
+      { args: [[{ prix: 9.99, qte: 1 }], 'PORTOFFERT'], expected: 11.99 },
+      { args: [[{ prix: 20, qte: 2 }], ''], expected: 52.9 },
+      { args: [[{ prix: 20, qte: 2 }], 'PROMO10'], expected: 48.1 },
+      { args: [[{ prix: 10, qte: 1 }], 'NOEL'], expected: 16.9 },
+      { args: [[{ prix: 25, qte: 2 }], ''], expected: 60 },
     ],
   },
 ]

@@ -75,6 +75,10 @@ export function jobDefs(ref: string): JobDef[] {
       log: ['$ composer test', '> phpunit tests', 'PHPUnit 11.5.2 by Sebastian Bergmann and contributors.', ''],
     },
     {
+      name: 'requetes-sql', stage: 'test', duration: 5,
+      log: ['$ for f in sql/*.sql; do sqlite3 techshop_dev.db < "$f"; done'],
+    },
+    {
       name: 'phpstan', stage: 'qualite', duration: 4,
       log: ['$ vendor/bin/phpstan analyse src --level=5', ' [OK] No errors'],
     },

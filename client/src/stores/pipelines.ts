@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { PANIER_SEED_CASES, REPO_FILES } from '@/data/apps/repo'
+import { DEV_DATA, SCHEMA } from '@/data/project/database'
 import { LOTS } from '@/data/project/lots'
+import { checkQueries, sqlFile } from '@/logic/sql'
 import { phpunitReport, type Report } from '@/logic/phpunit'
 import { jobDefs, pipelineStatus, viewPipeline, type JobRun, type Pipeline } from '@/logic/pipelines'
 import { qaCaseToPhp } from '@/logic/project'
@@ -33,12 +35,15 @@ export const PROD_DEPLOYERS = ['devops'] as const
 interface Checks {
   lint: { ok: boolean; lines: string[] }
   tests: Report
+  /** Requêtes du DBA (sql/*.sql) exécutées sur la base de développement. */
+  sql: { ok: boolean; lines: string[] }
 }
 
 function makeJobs(ref: string, c: Checks): JobRun[] {
   const testLines = c.tests.lines.map((l) => l.text)
   return jobDefs(ref).map((def) => {
     if (def.name === 'lint-php') return { def: { ...def, log: [...def.log, ...c.lint.lines] }, ok: c.lint.ok, failLog: [] }
+    if (def.name === 'requetes-sql') return { def: { ...def, log: [...def.log, ...c.sql.lines] }, ok: c.sql.ok, failLog: [] }
     if (def.name === 'tests-recette')
       return { def: { ...def, log: c.tests.ok ? [...def.log.slice(0, 2), ...testLines] : def.log.slice(0, 2) }, ok: c.tests.ok, failLog: testLines }
     return { def, ok: true, triggeredAt: def.manual ? null : undefined }
@@ -53,6 +58,7 @@ function seedChecks(failing: boolean): Checks {
   return {
     lint: { ok: true, lines: ['No syntax errors detected in src/Panier.php'] },
     tests: phpunitReport([{ className: 'PanierTest', cases, result: { load: null, cases: results, output: '' } }]),
+    sql: { ok: true, lines: ['Aucune requête dans sql/ pour l’instant.'] },
   }
 }
 
@@ -107,8 +113,14 @@ export const usePipelinesStore = defineStore('pipelines', () => {
         lines.push(`PHP ${err} in ${f}`, `Errors parsing ${f}`)
       } else lines.push(`No syntax errors detected in ${f}`)
     }
-    const tests = phpunitReport(await useProjectStore().runRecettes(files))
-    return { lint: { ok, lines }, tests }
+    const project = useProjectStore()
+    const tests = phpunitReport(await project.runRecettes(files))
+    const sql = await checkQueries(getPhp(), SCHEMA, DEV_DATA, files, LOTS)
+    // Lots en cours dont la requête manque : averti, sans faire échouer le pipeline (les autres lots peuvent partir).
+    for (const l of LOTS)
+      if (l.sql && ['pret', 'valide'].includes(project.stages[l.id] ?? '') && !(sqlFile(l.key) in files))
+        sql.lines.push(`⚠ ${sqlFile(l.key)} absent : requête du DBA attendue, ${l.key} ne partira pas en production sans elle.`)
+    return { lint: { ok, lines }, tests, sql }
   }
 
   async function launch(ref: string, commit: Pipeline['commit'], files: Files, by: string) {
