@@ -3,10 +3,12 @@
 
 import { reactive } from 'vue'
 import { useClockStore } from '@/stores/clock'
+import { useChatStore } from '@/stores/chat'
 import { useCodeStore } from '@/stores/code'
 import { useGameStore } from '@/stores/game'
 import type { RoleId } from '@/data/roles'
 import type { TeamId } from '@/data/teams'
+import type { ChatScope } from '@/logic/chat'
 import { localEffects } from './effects'
 import { setReplica } from './mode'
 import type { AvatarView, ClientMsg, LobbyView, MyLobby, PlayerView, Pose, ServerMsg } from './protocol'
@@ -49,6 +51,11 @@ export const peers: { list: AvatarView[] } = { list: [] }
 /** Position du joueur : perdue si la connexion est coupée (la suivante la remplace). */
 export function sendPose(pose: Pose) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'pose', pose } satisfies ClientMsg))
+}
+
+/** Message de chat (le serveur le renvoie à tous ceux du canal, auteur compris). */
+export function sendChat(scope: ChatScope, text: string) {
+  send({ t: 'chat', scope, text })
 }
 
 function send(m: ClientMsg) {
@@ -196,6 +203,9 @@ function onMessage(m: ServerMsg) {
     }
     case 'roster':
       net.roster = m.list
+      break
+    case 'chat':
+      useChatStore().receive(m.list)
       break
     case 'avatars':
       peers.list = m.list

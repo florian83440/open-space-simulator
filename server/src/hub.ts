@@ -4,9 +4,10 @@
 
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import type { WebSocket } from 'ws'
+import { canSeeChat, CHAT_HISTORY, CHAT_MIN_GAP, CHAT_SCOPES, cleanChat, type ChatLine, type ChatScope } from '@/logic/chat'
 import { normalizeSlot, shuffleSlots } from '@/logic/lobby'
 import { ROLES, type RoleId } from '@/data/roles'
-import { TEAM_IDS, type TeamId } from '@/data/teams'
+import { TEAM_IDS, zoneOf, type TeamId } from '@/data/teams'
 import { CODE_ALPHABET, normalizeCode, type AvatarView, type ClientMsg, type LobbyView, type MyLobby, type PlayerView, type Pose, type ServerMsg } from '@/net/protocol'
 import type { Seat } from '@/net/shared'
 import { World } from '@/net/world'
@@ -22,6 +23,8 @@ interface Player {
   started: boolean
   /** Dernière position connue dans l'open space. */
   pose: Pose | null
+  /** Heure du dernier message de chat (anti-flood). */
+  lastChat?: number
 }
 
 interface Conn {
@@ -35,6 +38,9 @@ interface Game {
   status: 'attente' | 'en-cours'
   players: Map<string, Player>
   world: World | null
+  /** Derniers messages du chat (rejoués à qui se (re)connecte). */
+  chat: ChatLine[]
+  chatSeq: number
 }
 
 const MAX_PLAYERS = 40
@@ -122,6 +128,8 @@ export class Hub {
         this.posesDirty = true
         return
       }
+      case 'chat':
+        return this.chat(c, m.scope, m.text)
       case 'draft': {
         const p = this.player(c)
         const seat = p && seatOf(p)
@@ -138,7 +146,7 @@ export class Hub {
     switch (m.t) {
       case 'prof:create':
         this.endGame()
-        this.game = { code: newCode(), status: 'attente', players: new Map(), world: null }
+        this.game = { code: newCode(), status: 'attente', players: new Map(), world: null, chat: [], chatSeq: 0 }
         return this.pushLobby()
       case 'prof:assign':
         return this.assign(m.playerId, m.team, m.role)
@@ -263,6 +271,28 @@ export class Hub {
     world.flush() // les autres joueurs recevront ces changements au prochain envoi
     const snapshot = world.snapshotFor(seat)
     for (const c of conns) this.send(c, { t: 'start', serverNow: Date.now(), snapshot })
+    const history = this.game!.chat.filter((l) => canSeeChat(l, seat))
+    if (history.length) for (const c of conns) this.send(c, { t: 'chat', list: history })
+  }
+
+  /** Message de chat d'un joueur : relayé à ceux du canal (son espace, ou toute l'entreprise). */
+  private chat(c: Conn, scope: ChatScope, raw: string) {
+    const g = this.game
+    const p = this.player(c)
+    const seat = p && seatOf(p)
+    if (!g || !p?.started || !seat || !CHAT_SCOPES.includes(scope)) return
+    const text = cleanChat(raw)
+    const now = Date.now()
+    if (!text || now - (p.lastChat ?? 0) < CHAT_MIN_GAP) return
+    p.lastChat = now
+    const line: ChatLine = { id: ++g.chatSeq, from: p.name, role: seat.role, zone: zoneOf(seat.role, seat.team), scope, text, at: now }
+    g.chat.push(line)
+    if (g.chat.length > CHAT_HISTORY) g.chat.splice(0, g.chat.length - CHAT_HISTORY)
+    for (const o of this.conns) {
+      const op = this.player(o)
+      const os = op && seatOf(op)
+      if (op?.started && os && canSeeChat(line, os)) this.send(o, { t: 'chat', list: [line] })
+    }
   }
 
   private async rpc(c: Conn, id: number, store: string, action: string, args: unknown[]) {

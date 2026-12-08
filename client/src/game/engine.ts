@@ -207,8 +207,8 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
       if (store.phoneOpen || store.inventoryOpen) {
         store.closePhone()
         store.toggleInventory(false)
-      } else if (store.pcOpen) store.closePC()
-      else if (store.chatOpen) store.closeChat()
+      } else if (store.chatOpen) store.closeChat()
+      else if (store.pcOpen) store.closePC()
     },
     onBag: toggleBag,
     onPhone: togglePhone,
@@ -224,7 +224,11 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
       else if (welcome.active && !welcome.waiting) welcome.next()
       else interactions.trigger()
     },
-    onChat: () => store.openChat(),
+    onChat: () => {
+      // Pas par-dessus un dialogue qui capte déjà le clavier (question d'un collègue, daily, équipement…).
+      if (colleagues.visit || store.dailyOpen || store.phoneOpen || store.inventoryOpen || store.equipment || store.fieldPanel || store.deskDiag !== null) return
+      store.openChat()
+    },
     onItem: useItem,
     onMove: standUp,
     bindings: () => settings.keys,

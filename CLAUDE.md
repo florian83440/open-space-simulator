@@ -458,6 +458,13 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   quand il bouge ; le serveur relaie la liste des autres (`avatars`, 10 Hz si ça bouge, sinon toutes les 2 s).
   `game/remotePlayers.ts` les affiche (couleur du rôle, prénom au-dessus de la tête, marche lissée, assis) et
   marque leur place occupée.
+- **Chat** (décision du 08/12/2026) : relayé par le serveur (`chat` dans `net/protocol.ts`, `Hub.chat`), deux canaux
+  (`logic/chat.ts`, pur) : **Équipe** = l'espace du joueur (`zoneOf` : Courrier Sud, Vol de Nuit ou pôle) et **Toute
+  l'entreprise**. Historique (200 derniers) rejoué à la (re)connexion, anti-flood, texte nettoyé. `stores/chat.ts`
+  (non lus, notification), `ui/Chat.vue` ; s'ouvre aussi devant le poste (touche ou bouton de la barre des tâches). Local en solo.
+- **Écrans par équipe** : les ateliers BA / PO, la recette QA et le tableau du projet listent `project.myLots` (lots de
+  l'équipe du joueur, tous pour le pôle), jamais `project.lots` (sinon deux BA voient le même lot et le serveur refuse
+  en silence les brouillons de l'autre équipe).
 - **Pas encore partagé** : GLPI et parc, daily (la salle virtuelle reste scriptée chez chacun), interventions physiques. Répartition pure `logic/lobby.ts`.
 
 ## Incidents réseau en production (décision du 04/12/2026)

@@ -58,6 +58,8 @@ const layer = computed(() => {
       <Toasts />
     </div>
     <Desktop v-if="game.pcOpen" />
+    <!-- Le chat reste utilisable devant un écran, par-dessus le poste. -->
+    <div v-if="game.pcOpen && game.chatOpen" class="ath layer over" :style="layer"><Chat /></div>
   </div>
 </template>
 
@@ -67,6 +69,13 @@ const layer = computed(() => {
   inset: 0;
   pointer-events: none;
   z-index: 10;
+}
+/* Au-dessus du poste (.backdrop, z-index 30). */
+.layer.over {
+  z-index: 40;
+}
+.layer.over :deep(.chat) {
+  bottom: 64px;
 }
 .layer {
   position: absolute;

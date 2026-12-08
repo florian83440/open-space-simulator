@@ -88,6 +88,8 @@ export class KeyboardInput {
       if (action === 'phone') return this.h.onPhone()
       if (action === 'mute') return this.h.onMute()
     }
+    // Le chat s'ouvre aussi devant un écran (poste, portable), tant qu'on n'écrit pas dans un champ.
+    if (!typing && action === 'chat') return this.h.onChat()
     if (typing || this.h.isUiOpen()) return
     const m = ARROWS[ev.code] ?? (action ? MOVE_ACTIONS[action] : undefined)
     if (m) {
@@ -99,7 +101,6 @@ export class KeyboardInput {
     const c = action ? CAM_ACTIONS[action] : undefined
     if (c) this.cam[c] = true
     else if (action === 'interact') this.h.onInteract()
-    else if (action === 'chat') this.h.onChat()
   }
 
   private onKeyUp = (ev: KeyboardEvent) => {
