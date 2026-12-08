@@ -17,6 +17,7 @@ const HOW: Partial<Record<RoleId, string[]>> = {
     'Lis la story dans Jira (contrat : fichier et signature) et les règles dans la spec Confluence. Un doute ? Va voir le BA.',
     'Écris la fonction en PHP dans VS Code, enregistre (Ctrl+S), essaie-la dans le terminal : php -r "var_dump(maFonction(…));"',
     'Pas de squelette ? Crée le fichier de la story (Explorateur › « + Fichier »). Une évolution ? Modifie la fonction existante sans casser ce qui marchait.',
+    'La fonction existe déjà (bug, anomalie, évolution) ? Elle ne fait pas encore ce que dit la spec : lance composer test, lis le cas rouge, puis relis la règle concernée.',
     'composer test joue les recettes publiées par la QA. Valide (commit) sur main : le pipeline se lance tout seul.',
   ],
   qa: [

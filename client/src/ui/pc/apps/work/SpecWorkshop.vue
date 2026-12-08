@@ -8,7 +8,7 @@ import { useProjectStore } from '@/stores/project'
 const project = useProjectStore()
 const game = useGameStore()
 
-const open = computed(() => project.lots.filter((l) => project.stages[l.id] === 'besoin'))
+const open = computed(() => project.myLots.filter((l) => project.stages[l.id] === 'besoin'))
 const lotId = ref<string | null>(open.value[0]?.id ?? null)
 watch(open, (o) => {
   if (!o.some((l) => l.id === lotId.value) && !done.value) lotId.value = o[0]?.id ?? null

@@ -11,8 +11,8 @@ const COLS = STAGES.filter((s) => s.id !== 'attente')
 const COLOR: Record<Stage, string> = {
   attente: '#adb5bd', besoin: '#e8590c', spec: '#9333ea', pret: '#3b5bdb', valide: '#1a9e6b', livre: '#2b8a3e', incident: '#e03131',
 }
-const visible = computed(() => project.lots.filter((l) => project.stages[l.id] !== 'attente'))
-const waiting = computed(() => project.lots.length - visible.value.length)
+const visible = computed(() => project.myLots.filter((l) => project.stages[l.id] !== 'attente'))
+const waiting = computed(() => project.myLots.length - visible.value.length)
 const pct = computed(() => Math.round(project.progress * 100))
 </script>
 
@@ -23,7 +23,7 @@ const pct = computed(() => Math.round(project.progress * 100))
         <small>Score de l’équipe</small><b>{{ project.score }}</b>
       </div>
       <div class="kpi">
-        <small>Lots en production</small><b>{{ project.delivered }} / {{ project.lots.length }}</b>
+        <small>Lots en production</small><b>{{ project.delivered }} / {{ project.myLots.length }}</b>
       </div>
       <div class="kpi">
         <small>Chiffre d’affaires</small><b>+{{ project.income }} pts/min</b>

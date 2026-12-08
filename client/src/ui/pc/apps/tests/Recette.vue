@@ -12,7 +12,7 @@ const code = useCodeStore()
 const game = useGameStore()
 onMounted(warmUpPhp)
 
-const lots = computed(() => project.lots.filter((l) => project.canTest(l.id)))
+const lots = computed(() => project.myLots.filter((l) => project.canTest(l.id)))
 const lotId = ref<string | null>(lots.value[0]?.id ?? null)
 watch(lots, (l) => {
   if (!l.some((x) => x.id === lotId.value)) lotId.value = l[0]?.id ?? null

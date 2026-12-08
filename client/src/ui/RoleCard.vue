@@ -48,7 +48,7 @@ const roleTasks = computed<RoleTask[]>(() => {
     if (r) list.push({ label: `Répondre : ${r.subject}`, meta: r.channel === 'glpi' ? 'GLPI' : 'Outlook', done: false })
   }
   for (const t of project.todoFor(game.roleId).slice(0, 4)) list.push({ label: t.text, meta: t.lot.key, done: false })
-  list.push({ label: 'Lots du projet en production', meta: `${project.delivered} / ${project.lots.length}`, done: project.delivered === project.lots.length })
+  list.push({ label: 'Lots du projet en production', meta: `${project.delivered} / ${project.myLots.length}`, done: project.delivered === project.myLots.length })
   return list
 })
 const doneCount = computed(() => roleTasks.value.filter((t) => t.done).length)

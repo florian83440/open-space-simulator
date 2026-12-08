@@ -562,7 +562,7 @@ export const useProjectStore = defineStore('project', () => {
       if (role === 'ba' && st === 'besoin') out.push({ lot, text: `Écrire la spec « ${lot.titre} »`, app: 'work' })
       if (role === 'po' && st === 'spec') out.push({ lot, text: `Préparer la story « ${lot.titre} »`, app: 'work' })
       if (role === 'dev' && (st === 'pret' || (st === 'incident' && lastIncident.value[lot.id] !== 'dba')))
-        out.push({ lot, text: `${st === 'incident' ? 'Corriger' : lot.evolves ? 'Faire évoluer' : lot.scaffold === false && !(lot.code.file in code.committed) ? `Créer ${lot.code.file} :` : 'Coder'} ${lot.code.fn}() — ${lot.key}`, app: 'code' })
+        out.push({ lot, text: `${st === 'incident' ? 'Corriger' : lot.preDone ? 'Corriger le bug de' : lot.evolves ? 'Faire évoluer' : lot.scaffold === false && !(lot.code.file in code.committed) ? `Créer ${lot.code.file} :` : 'Coder'} ${lot.code.fn}() — ${lot.key}`, app: 'code' })
       if (role === 'qa' && ['spec', 'pret', 'incident'].includes(st))
         out.push({ lot, text: `${published.value[lot.id]?.length ? 'Faire passer' : 'Écrire'} la recette « ${lot.titre} »`, app: 'tests' })
       if (role === 'dba' && lot.sql && ['spec', 'pret', 'valide', 'incident'].includes(st) && (!sqlPublished.value[lot.id] || (st === 'incident' && lastIncident.value[lot.id] === 'dba')))
@@ -587,7 +587,7 @@ export const useProjectStore = defineStore('project', () => {
   for (const team of TEAM_IDS) unlockNext(team)
 
   return {
-    lots: LOTS, stages, specDrafts, specs, storyDrafts, stories, suites, published, qaRuns, qaBusy, validations, bugs,
+    lots: LOTS, myLots, stages, specDrafts, specs, storyDrafts, stories, suites, published, qaRuns, qaBusy, validations, bugs,
     score, revenue, contrib, feed, income, progress, delivered, teamScore, teamRevenue, allFeed, incomeOf, lotsOf,
     byId, stageInfo, specDraft, publishSpec, storyDraft, publishStory, canTest, suite, addCase, removeCase, phpCases, testsDirty,
     baselines, isImplemented, superseded, evolutionOf,

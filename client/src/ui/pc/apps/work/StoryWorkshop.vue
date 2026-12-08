@@ -8,7 +8,7 @@ import { useProjectStore } from '@/stores/project'
 const project = useProjectStore()
 const game = useGameStore()
 
-const open = computed(() => project.lots.filter((l) => project.stages[l.id] === 'spec'))
+const open = computed(() => project.myLots.filter((l) => project.stages[l.id] === 'spec'))
 const lotId = ref<string | null>(open.value[0]?.id ?? null)
 const done = ref<{ titre: string; key: string; story: PublishedStory } | null>(null)
 watch(open, (o) => {
