@@ -61,7 +61,6 @@ export const useGameStore = defineStore('game', () => {
 
   const pcOpen = ref(false)
   const pcApp = ref<PcAppId | null>(null)
-  const chatOpen = ref(false)
   /** La souris est capturée par la vue 3D (pointer lock). */
   const pointerLocked = ref(false)
   /** Le joueur est connecté au daily (salle virtuelle plein écran). */
@@ -73,7 +72,7 @@ export const useGameStore = defineStore('game', () => {
   /** Le support dépanne le réseau d'un poste (îlot visé) lors d'un incident réseau. */
   const deskDiag = ref<number | null>(null)
   /** Une UI capte les entrées : pas de déplacement, pas de raccourcis, pas de pointer lock. */
-  const uiOpen = computed(() => pcOpen.value || chatOpen.value || phoneOpen.value || inventoryOpen.value || dailyOpen.value || !!equipment.value || !!fieldPanel.value || deskDiag.value !== null)
+  const uiOpen = computed(() => pcOpen.value || phoneOpen.value || inventoryOpen.value || dailyOpen.value || !!equipment.value || !!fieldPanel.value || deskDiag.value !== null)
 
   function selectRole(id: RoleId) {
     roleId.value = id
@@ -121,16 +120,10 @@ export const useGameStore = defineStore('game', () => {
     if (id && !canUseApp(roleId.value, id)) return
     pcApp.value = id
   }
-  function openChat() {
-    chatOpen.value = true
-  }
-  function closeChat() {
-    chatOpen.value = false
-  }
 
   return {
-    loaded, roleId, role, teamId, zoneId, team, concernsMe, selectTeam, me, points, zone, fps, prompt, pcOpen, pcApp, chatOpen, pointerLocked, uiOpen, dailyOpen, equipment, fieldPanel, deskDiag,
+    loaded, roleId, role, teamId, zoneId, team, concernsMe, selectTeam, me, points, zone, fps, prompt, pcOpen, pcApp, pointerLocked, uiOpen, dailyOpen, equipment, fieldPanel, deskDiag,
     seat, device, pcOs, phoneOpen, inventoryOpen, toasts, hasServerAccess,
-    selectRole, addPoints, setPrompt, openPC, openLaptop, closePC, openApp, openChat, closeChat, openPhone, closePhone, toggleInventory, toast,
+    selectRole, addPoints, setPrompt, openPC, openLaptop, closePC, openApp, openPhone, closePhone, toggleInventory, toast,
   }
 })

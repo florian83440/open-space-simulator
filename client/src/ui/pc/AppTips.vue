@@ -71,7 +71,7 @@ function who(avec: string) {
             <span class="when">{{ a.quand }}</span>
           </li>
         </ul>
-        <p class="how">{{ settings.text('Va le voir, écris-lui (chat [[chat]]) ou appelle-le (téléphone [[phone]]).') }}</p>
+        <p class="how">{{ settings.text('Va le voir, écris-lui un mail ou appelle-le (téléphone [[phone]]).') }}</p>
       </section>
       <p class="foot">Les astuces te disent où chercher et à qui parler, jamais la réponse.</p>
     </div>

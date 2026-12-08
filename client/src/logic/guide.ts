@@ -25,16 +25,126 @@ export interface GuideInput {
   onboarding?: 'ecoute' | 'poste' | 'depart' | null
   /** Prochain travail du rôle sur le projet (null : rien en attente). */
   todo?: { text: string; app: string; appName: string } | null
+  /** Autres travaux du rôle en attente (incident, ticket, mission…), urgents d'abord. */
+  missions?: Mission[]
 }
 
-/** Comment faire avancer le projet dans l'outil du rôle (forme uniquement). */
-export const PROJECT_HELP: Partial<Record<RoleId, string>> = {
-  ba: 'Dans « Mon poste › Mon travail » : classe chaque phrase du mail, choisis la formulation de chaque règle, chiffre les exemples, puis publie la spec.',
-  po: 'Dans « Mon poste › Mon travail » : relis la spec, compose la story, coche les critères, estime, puis envoie-la dans le sprint.',
-  dev: 'Lis la story (Jira) et la spec (Confluence), écris la fonction dans le fichier du lot, Ctrl+S, essaie-la avec php -r dans le terminal, puis valide (commit) dans le panneau Git. La fonction existe déjà ? Lance composer test : un cas rouge montre où elle s’écarte de la spec.',
-  qa: 'Dans Tests › Recette des lots : ajoute des cas (entrées → résultat attendu) d’après la spec, publie-les, exécute-les sur main, puis valide la recette ou déclare une anomalie.',
-  dba: 'Dans Base de données : choisis le lot, lis son besoin de données, écris ta requête, exécute-la (Ctrl+Entrée) sur la base de développement, puis publie-la dans le dépôt. Sans elle, le lot ne part pas en production.',
-  devops: 'Dans Pipelines : ouvre le dernier pipeline vert de main et déclenche le job manuel « deploy-production ».',
+/** Travail hors lots du projet : chacun a sa marche à suivre (`MISSION_HOW`). */
+export type MissionKind = 'incident-support' | 'incident-admin' | 'attack' | 'network' | 'ad' | 'fieldwork' | 'envconfig' | 'request' | 'daily-sm'
+
+export interface Mission {
+  kind: MissionKind
+  text: string
+  /** Appli du poste où ça se passe… */
+  app?: string
+  appName?: string
+  /** …ou lieu de l'étage où aller (salle serveurs, poste d'un collègue). */
+  place?: string
+  /** Passe avant le travail du projet (panne, attaque). */
+  urgent?: boolean
+}
+
+/** Comment faire avancer le projet dans l'outil du rôle, étape par étape (forme uniquement). */
+export const PROJECT_STEPS: Partial<Record<RoleId, string[]>> = {
+  ba: [
+    'Ouvre « Mon poste › Mon travail » : le mail du client y est recopié.',
+    'Classe chaque phrase du mail (règle, contexte ou hors périmètre).',
+    'Pour chaque règle, choisis la formulation testable qui lui correspond.',
+    'Chiffre les exemples (le résultat attendu, calculé à la main).',
+    'Publie la spec : elle part dans Confluence et le PO peut commencer.',
+  ],
+  po: [
+    'Ouvre « Mon poste › Mon travail » et relis la spec du BA (aussi dans Confluence).',
+    'Compose la story : rôle, action, bénéfice.',
+    'Coche les critères d’acceptation que tu retiens.',
+    'Estime la story, puis envoie-la dans le sprint (Jira).',
+  ],
+  dev: [
+    'Lis la story dans Jira (fichier et signature de la fonction) et les règles dans la spec Confluence.',
+    'Dans VS Code, ouvre le fichier du lot (pas de fichier ? « + Fichier » dans l’Explorateur).',
+    'Écris la fonction, enregistre (Ctrl+S), essaie-la dans le terminal : php -r "var_dump(maFonction(…));"',
+    'Lance composer test : un cas rouge montre où le code s’écarte de la spec.',
+    'Valide (commit) sur main dans le panneau Git : le pipeline se lance tout seul.',
+  ],
+  qa: [
+    'Ouvre Tests › Recette des lots et choisis le lot.',
+    'Ajoute des cas d’après la spec : entrées → résultat attendu.',
+    'Publie la recette, puis exécute-la sur main.',
+    'Tout est vert : valide la recette. Un cas échoue : déclare l’anomalie au Dev.',
+  ],
+  dba: [
+    'Ouvre Base de données, choisis le lot et lis son besoin de données.',
+    'Explore les tables, puis écris ta requête.',
+    'Exécute-la sur la base de développement (Ctrl+Entrée) et compare au besoin.',
+    'Publie-la dans le dépôt : sans elle, le lot ne part pas en production.',
+  ],
+  devops: [
+    'Ouvre Pipelines et repère le dernier pipeline de main.',
+    'Vérifie qu’il est vert et que la QA a validé la recette du lot.',
+    'Déclenche le job manuel « deploy-production ».',
+    'Suis la mise en production dans Environnements (retour arrière possible).',
+  ],
+}
+
+/** La même aide en une phrase (astuces des fenêtres). */
+export const PROJECT_HELP: Partial<Record<RoleId, string>> = Object.fromEntries(
+  Object.entries(PROJECT_STEPS).map(([r, steps]) => [r, steps.join(' ')]),
+)
+
+/** Marche à suivre de chaque travail hors projet (forme uniquement, jamais la réponse). */
+export const MISSION_HOW: Record<MissionKind, string[]> = {
+  'incident-support': [
+    'Lis le ticket de l’incident dans GLPI : quels postes se plaignent, de quoi.',
+    'Quitte ton poste (Échap), va à un poste touché, vise-le et appuie sur [[interact]] « Dépanner le réseau de ce poste ».',
+    'Regarde le constat physique et teste dans l’invite de commandes (ipconfig, ping, nslookup).',
+    'Teste d’autres postes pour mesurer la portée, puis escalade une seule fois avec ton diagnostic.',
+  ],
+  'incident-admin': [
+    'Lis le ticket et le diagnostic du support dans GLPI.',
+    'Va en salle serveurs (badge), vise le switch de la baie et appuie sur [[interact]], onglet « Production ».',
+    'Compare la configuration à ce que chaque îlot devrait avoir, corrige, puis enregistre (write memory).',
+    'Clôture l’incident : une seule clôture, le score s’affiche.',
+  ],
+  attack: [
+    'Ouvre le SIEM : le bandeau d’incident est en haut.',
+    'Filtre le flux pour retrouver les événements suspects, avant et après l’alerte.',
+    'Remplis la fiche de réponse : type d’attaque, IP, compte, hôte, mesures.',
+    'Rédige ton rapport et clôture : une seule fois.',
+  ],
+  network: [
+    'Lis ton bon d’intervention dans GLPI (le ticket qui t’est assigné).',
+    'Va en salle serveurs (badge), vise l’équipement de la baie (switch ou pare-feu) et appuie sur [[interact]].',
+    'Fais la configuration demandée (console, brassage ou interface web), puis enregistre ou applique.',
+    'Clôture le bon d’intervention : une seule clôture, le score s’affiche.',
+  ],
+  ad: [
+    'Ouvre Active Directory : la mission est dans le bandeau du haut (et dans ton ticket GLPI).',
+    'Retrouve dans l’arborescence les comptes, groupes ou partages concernés.',
+    'Fais ce qui est demandé, rien de plus.',
+    'Clique sur « Clôturer la mission » : une seule fois.',
+  ],
+  fieldwork: [
+    'Lis le ticket GLPI : qui, où, quel symptôme.',
+    'Quitte ton poste (Échap), va voir la personne, vise-la et appuie sur [[interact]] : diagnostic et actions.',
+    'Il faut du matériel ? Va au stock informatique (dans le hall), une pièce à la fois, et rapporte l’ancienne.',
+    'Mets à jour les fiches du parc dans GLPI, écris le suivi, puis résous ou escalade.',
+  ],
+  envconfig: [
+    'Ouvre Pipelines › Environnements : la demande est dans le bandeau.',
+    'Lis la configuration de l’environnement concerné et teste son démarrage : le message d’erreur dit ce qui coince.',
+    'Change seulement ce qui est nécessaire, puis reteste.',
+    'Clôture la demande : une seule fois.',
+  ],
+  request: [
+    'Ouvre la demande : un mail non lu dans Outlook, ou un ticket qui t’est assigné dans GLPI.',
+    'Lis-la jusqu’au bout (qui demande, quoi, pour quand).',
+    'Choisis ta réponse : une seule possible, le score s’affiche ensuite.',
+  ],
+  'daily-sm': [
+    'Ouvre Outlook › Calendrier.',
+    'Crée une réunion de type « Daily stand-up » : heure, salle et invités (toute l’équipe).',
+    'Enregistre : elle se répète chaque jour ouvré et l’équipe y est connectée d’office à l’heure.',
+  ],
 }
 
 export interface GuideStep {
@@ -47,6 +157,8 @@ export interface Guide {
   objectif: string
   action: string
   etapes: GuideStep[]
+  /** Comment faire le travail du moment (vide : afficher les étapes de prise de poste). */
+  comment: string[]
   astuce: string
 }
 
@@ -102,6 +214,16 @@ export function guideFor(s: GuideInput): Guide {
 
   let objectif: string
   let action: string
+  let comment: string[] = []
+  // Travail du moment : une urgence (panne, attaque), sinon le projet, sinon une autre mission.
+  const missions = s.missions ?? []
+  const urgent = missions.find((m) => m.urgent)
+  const projectJob = s.todo ? { text: s.todo.text, app: s.todo.app, appName: s.todo.appName, steps: PROJECT_STEPS[s.role] ?? [] } : null
+  const otherJob = (m: Mission | undefined) => (m ? { ...m, steps: MISSION_HOW[m.kind] } : null)
+  const job: (Omit<Mission, 'kind'> & { steps: string[] }) | null = otherJob(urgent) ?? projectJob ?? otherJob(missions[0])
+  // Un exercice d'entraînement en cours passe avant une mission ordinaire (pas avant le projet ni une urgence).
+  const training = inWork && !!s.task && !s.validated
+  const showJob = !!job && (!!urgent || !!projectJob || !training)
   if (s.onboarding && !s.pcOpen) {
     const ob = ONBOARDING_HELP[s.onboarding]
     objectif = ob[0]
@@ -115,17 +237,21 @@ export function guideFor(s: GuideInput): Guide {
         : s.prompt.can
           ? 'Tu vises un poste libre : appuie sur [[interact]] pour t’asseoir.'
           : 'Approche-toi d’un bureau, vise son écran avec le réticule ([[fwd]][[left]][[back]][[right]] pour marcher, souris pour regarder) puis appuie sur [[interact]]. Tu peux aussi t’asseoir ailleurs et sortir ton portable (touche 1).'
-  } else if (s.introSeen && s.todo) {
-    // Travail du projet : on dit où aller et comment s'y prendre, jamais quoi répondre.
-    objectif = s.todo.text
-    action =
-      s.pcApp === s.todo.app
-        ? (PROJECT_HELP[s.role] ?? 'Fais avancer ce lot avec ton outil.')
-        : `Ouvre ${s.todo.appName} : bouton Bureau (en bas à gauche), puis son icône. ${PROJECT_HELP[s.role] ?? ''}`
+  } else if (s.introSeen && job && showJob) {
+    // Travail du moment : on dit où aller et comment s'y prendre, jamais quoi répondre.
+    objectif = (job.urgent ? 'Urgent : ' : '') + job.text
+    comment = job.steps
+    action = job.place
+      ? `Ça se passe ${job.place}. Suis les étapes ci-dessous.`
+      : job.app && s.pcApp === job.app
+        ? 'Tu es dans le bon outil : suis les étapes ci-dessous.'
+        : job.app
+          ? `Ouvre ${job.appName ?? job.app} : bouton Bureau (en bas à gauche), puis son icône. Puis suis les étapes ci-dessous.`
+          : 'Suis les étapes ci-dessous.'
   } else if (s.introSeen && project && !(inWork && s.task && !s.validated)) {
     objectif = 'Rien en attente pour ton rôle'
     action =
-      'Regarde « Mon poste › Projet de l’équipe » : qui est bloqué ? Va en parler (chat H, téléphone T, ou de vive voix). En attendant, l’onglet « Entraînement » propose des exercices.'
+      'Regarde « Mon poste › Projet de l’équipe » : qui est bloqué ? Va en parler (téléphone, mail ou de vive voix). En attendant, l’onglet « Entraînement » propose des exercices.'
   } else if (!inWork && (!s.introSeen || !s.task || !s.validated)) {
     objectif = 'Ouvre « Mon poste »'
     action = s.pcApp
@@ -151,5 +277,5 @@ export function guideFor(s: GuideInput): Guide {
     action = s.task.kind === 'choisir' && s.task.multi ? 'Coche toutes les réponses que tu retiens (plusieurs sont possibles).' : KIND_HELP[s.task.kind]
     if (s.task.kind === 'ordonner') action += ' Puis clique sur « Valider ».'
   }
-  return { objectif, action, etapes, astuce: ROLE_TIP[s.role] }
+  return { objectif, action, etapes, comment, astuce: ROLE_TIP[s.role] }
 }

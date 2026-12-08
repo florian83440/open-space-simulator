@@ -16,11 +16,10 @@ export interface CamKeys {
 }
 
 export interface InputHandlers {
-  /** Une UI (poste, chat) capte les entrées. */
+  /** Une UI (poste, téléphone…) capte les entrées. */
   isUiOpen(): boolean
   onEscape(): void
   onInteract(): void
-  onChat(): void
   /** Touche de la barre rapide (1 à 6), active aussi quand le téléphone ou le sac est ouvert. */
   onItem(slot: number): void
   /** I : ouvrir / fermer le sac. */
@@ -88,8 +87,6 @@ export class KeyboardInput {
       if (action === 'phone') return this.h.onPhone()
       if (action === 'mute') return this.h.onMute()
     }
-    // Le chat s'ouvre aussi devant un écran (poste, portable), tant qu'on n'écrit pas dans un champ.
-    if (!typing && action === 'chat') return this.h.onChat()
     if (typing || this.h.isUiOpen()) return
     const m = ARROWS[ev.code] ?? (action ? MOVE_ACTIONS[action] : undefined)
     if (m) {

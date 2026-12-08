@@ -55,7 +55,7 @@ client/
       game.ts              # Pinia : rôle courant, points, zone, état du poste (pcOpen/pcApp)
       quests.ts            # tirage sans remise des quêtes
     ui/
-      Hud.vue RoleCard.vue RoleSelector.vue Shortcuts.vue Prompt.vue Chat.vue
+      Hud.vue RoleCard.vue RoleSelector.vue Shortcuts.vue Prompt.vue
       pc/ Desktop.vue Window.vue Taskbar.vue
       pc/apps/ WorkApp.vue + un dossier par outil réaliste (voir ci-dessous)
       pc/minigames/po/ UserStories.vue BacklogPriority.vue
@@ -116,7 +116,10 @@ Le travail réel de chaque rôle passe par ces outils (voir « Projet d'équipe 
   (`stores/tasks.ts`) pour la rotation des rôles.
 - **Guide « Que faire ? »** (`ui/GuideTip.vue`, logique `logic/guide.ts`) : infobulle en haut de
   l'écran (touche **F1** ou clic) avec l'objectif du moment, les étapes, où trouver l'info et les
-  touches. Il dit quoi faire et où cliquer, **jamais la réponse**. Le sélecteur de rôle (test) est
+  touches. Il dit quoi faire et où cliquer, **jamais la réponse**. Il reste affiché devant le poste (en bas, au-dessus
+  de la barre des tâches) et suit **tout** le travail du rôle : urgences (panne, attaque) puis lot du projet puis missions
+  (bons d'intervention, AD, interventions support, environnements, demandes du jour, daily à planifier pour le SM), chacun
+  avec sa marche à suivre « Comment faire » (`PROJECT_STEPS`, `MISSION_HOW`). Le sélecteur de rôle (test) est
   sous le panneau équipe.
 
 ## ATH (décision du 03/12/2026, cf. `docs/Pack_maquettes_OpenSpace/` : `ATH_specs.md` + `ATH_maquette.html`)
@@ -458,10 +461,8 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   quand il bouge ; le serveur relaie la liste des autres (`avatars`, 10 Hz si ça bouge, sinon toutes les 2 s).
   `game/remotePlayers.ts` les affiche (couleur du rôle, prénom au-dessus de la tête, marche lissée, assis) et
   marque leur place occupée.
-- **Chat** (décision du 08/12/2026) : relayé par le serveur (`chat` dans `net/protocol.ts`, `Hub.chat`), deux canaux
-  (`logic/chat.ts`, pur) : **Équipe** = l'espace du joueur (`zoneOf` : Courrier Sud, Vol de Nuit ou pôle) et **Toute
-  l'entreprise**. Historique (200 derniers) rejoué à la (re)connexion, anti-flood, texte nettoyé. `stores/chat.ts`
-  (non lus, notification), `ui/Chat.vue` ; s'ouvre aussi devant le poste (touche ou bouton de la barre des tâches). Local en solo.
+- **Pas de chat** (décision du 08/12/2026) : le chat texte a été retiré (ATH, poste, téléphone, serveur). Les
+  joueurs se parlent de vive voix en classe, par mail (Outlook) ou au daily.
 - **Écrans par équipe** : les ateliers BA / PO, la recette QA et le tableau du projet listent `project.myLots` (lots de
   l'équipe du joueur, tous pour le pôle), jamais `project.lots` (sinon deux BA voient le même lot et le serveur refuse
   en silence les brouillons de l'autre équipe).

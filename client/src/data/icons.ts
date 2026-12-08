@@ -38,7 +38,6 @@ export const ICONS = {
   laptop: svg('<rect x="4" y="5" width="16" height="10" rx="1"/><path d="M2 19h20l-2-4H4z"/>'),
   phone: svg('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'),
   badge: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 17c.6-2 1.9-3 3.5-3s2.9 1 3.5 3M10 3v2h4V3"/>'),
-  chat: svg('<path d="M4 5h16v11H9l-5 4z"/>'),
   info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
   lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
   back: svg('<polyline points="15 6 9 12 15 18"/>'),

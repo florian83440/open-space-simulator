@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { getPcApp } from '@/data/workstation'
-import { guideFor } from '@/logic/guide'
+import { getPcApp, type PcAppId } from '@/data/workstation'
+import { findRequest } from '@/data/requests'
+import { guideFor, type Mission } from '@/logic/guide'
 import { isComplete } from '@/logic/tasks'
+import { useAdStore } from '@/stores/ad'
+import { useAttackStore } from '@/stores/attack'
+import { useCalendarStore } from '@/stores/calendar'
+import { useClockStore } from '@/stores/clock'
+import { useEnvConfigStore } from '@/stores/envconfig'
+import { useFieldworkStore } from '@/stores/fieldwork'
 import { useGameStore } from '@/stores/game'
+import { useIncidentStore } from '@/stores/incident'
+import { useNetworkStore } from '@/stores/network'
+import { useRequestsStore } from '@/stores/requests'
 import { useProjectStore } from '@/stores/project'
 import { useTasksStore } from '@/stores/tasks'
 import { useWelcomeStore } from '@/stores/welcome'
@@ -14,7 +24,51 @@ const tasks = useTasksStore()
 const project = useProjectStore()
 const welcome = useWelcomeStore()
 const settings = useSettingsStore()
+const incident = useIncidentStore()
+const attack = useAttackStore()
+const network = useNetworkStore()
+const adStore = useAdStore()
+const fieldwork = useFieldworkStore()
+const envconfig = useEnvConfigStore()
+const requests = useRequestsStore()
+const calendar = useCalendarStore()
+const clock = useClockStore()
+
+/** Sur le poste : posé en bas, au-dessus de la barre des tâches (la bulle s'ouvre vers le haut). */
+const props = defineProps<{ docked?: boolean }>()
 const open = ref(false)
+
+const appName = (id: PcAppId) => getPcApp(id)?.nom ?? id
+
+/** Travail du rôle hors lots du projet : urgences d'abord. Où aller, jamais quoi répondre. */
+const missions = computed<Mission[]>(() => {
+  const r = game.roleId
+  const out: Mission[] = []
+  const panne = incident.current
+  if (panne && !panne.closed) {
+    if (r === 'support' && !panne.diagnosis) out.push({ kind: 'incident-support', text: 'Diagnostiquer la panne réseau', app: 'glpi', appName: appName('glpi'), urgent: true })
+    if (r === 'admin') out.push({ kind: 'incident-admin', text: 'Rétablir le réseau de l’open space', place: 'en salle serveurs', urgent: true })
+  }
+  const atk = attack.current
+  if (r === 'cyber' && atk && atk.alerted && !atk.closed) out.push({ kind: 'attack', text: 'Répondre à l’alerte de sécurité', app: 'siem', appName: appName('siem'), urgent: true })
+  if (r === 'sm' && !calendar.events.some((e) => e.type === 'daily' && game.concernsMe(e.team) && (e.repeat === 'daily' || e.day >= clock.day)))
+    out.push({ kind: 'daily-sm', text: 'Planifier le daily de l’équipe', app: 'outlook', appName: appName('outlook') })
+  if (r === 'support' && fieldwork.active && fieldwork.current)
+    out.push({ kind: 'fieldwork', text: `Intervention : ${fieldwork.current.titre}`, place: 'chez l’utilisateur (voir le ticket GLPI)' })
+  if (r === 'admin' && network.current && !network.mine.result)
+    out.push({ kind: 'network', text: `Bon d’intervention : ${network.current.titre}`, place: 'en salle serveurs' })
+  if ((r === 'admin' || r === 'support') && adStore.current && !adStore.mine.result)
+    out.push({ kind: 'ad', text: `Annuaire : ${adStore.current.titre}`, app: 'ad', appName: appName('ad') })
+  if (r === 'devops' && envconfig.current && !envconfig.mine.result)
+    out.push({ kind: 'envconfig', text: `Environnements : ${envconfig.current.titre}`, app: 'pipelines', appName: appName('pipelines') })
+  for (const it of requests.openFor(r)) {
+    const req = findRequest(it.requestId)
+    if (!req) continue
+    const app = req.channel === 'glpi' ? 'glpi' : 'outlook'
+    out.push({ kind: 'request', text: `Répondre à : ${req.subject}`, app, appName: appName(app) })
+  }
+  return out
+})
 
 /** Raccourcis, avec les touches choisies dans les paramètres. */
 const SHORTCUTS = computed(() => {
@@ -27,7 +81,6 @@ const SHORTCUTS = computed(() => {
     ['1–6', 'barre rapide'],
     [k('bag'), 'sac'],
     [k('phone'), 'téléphone'],
-    [k('chat'), 'chat'],
     [k('mute'), 'couper le son'],
     ['F1', 'que faire ?'],
   ]
@@ -54,6 +107,7 @@ const guide = computed(() => {
       const next = project.todoFor(game.roleId)[0]
       return next ? { text: next.text, app: next.app, appName: getPcApp(next.app)?.nom ?? next.app } : null
     })(),
+    missions: missions.value,
   })
 })
 
@@ -69,7 +123,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <div class="guide">
+  <div class="guide" :class="{ docked: props.docked }">
     <button class="apanel row pill" :title="open ? 'Masquer l’aide (F1)' : 'Que faire ? (F1)'" @click="open = !open">
       <span class="q">?</span>
       <span class="obj">{{ settings.text(guide.objectif) }}</span>
@@ -77,13 +131,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     </button>
     <div v-if="open" class="col bubble">
       <p class="action">{{ settings.text(guide.action) }}</p>
-      <ol>
+      <template v-if="guide.comment.length">
+        <span class="how">Comment faire</span>
+        <ol class="steps">
+          <li v-for="(s, i) in guide.comment" :key="i"><span class="mark">{{ i + 1 }}</span>{{ settings.text(s) }}</li>
+        </ol>
+      </template>
+      <ol v-else>
         <li v-for="(s, i) in guide.etapes" :key="i" :class="{ done: s.done, cur: s.current }">
           <span class="mark">{{ s.done ? '✓' : i + 1 }}</span>{{ settings.text(s.t) }}
         </li>
       </ol>
       <p class="tip"><b>Où trouver l’info ?</b> {{ settings.text(guide.astuce) }}</p>
-      <div class="keys">
+      <div v-if="!props.docked" class="keys">
         <span v-for="[k, l] in SHORTCUTS" :key="k"><span class="akbd">{{ k }}</span> {{ l }}</span>
       </div>
       <p class="foot">Le guide t’indique quoi faire et où cliquer, jamais la réponse.</p>
@@ -124,6 +184,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 .obj {
   font-weight: 600;
+}
+/* Sur le poste : en bas, au-dessus de la barre des tâches ; la bulle s'ouvre vers le haut. */
+.guide.docked {
+  top: auto;
+  bottom: calc(1vh + 50px);
+  flex-direction: column-reverse;
+}
+.guide.docked .bubble {
+  margin: 0 0 10px;
+}
+.how {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ath-accent);
+}
+ol.steps li {
+  align-items: flex-start;
+  color: var(--ath-text);
 }
 .bubble {
   margin-top: 10px;

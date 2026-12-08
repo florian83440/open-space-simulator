@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { PcApp } from '@/data/workstation'
-import { useChatStore } from '@/stores/chat'
 import { useClockStore } from '@/stores/clock'
-import { useGameStore } from '@/stores/game'
 import { useMailStore } from '@/stores/mail'
 import Icon from '../Icon.vue'
 
@@ -10,8 +8,6 @@ defineProps<{ app: PcApp | undefined; offline?: boolean }>()
 defineEmits<{ home: [] }>()
 const clock = useClockStore()
 const mail = useMailStore()
-const chat = useChatStore()
-const game = useGameStore()
 </script>
 
 <template>
@@ -22,7 +18,6 @@ const game = useGameStore()
     <span v-if="app" class="tapp on"><Icon :name="app.icon" />{{ app.nom }}</span>
     <span class="hint">Échap pour quitter le poste</span>
     <span class="net" :class="{ off: offline }" :title="offline ? 'Aucun accès réseau' : 'Connecté (réseau TechCorp)'"><Icon :name="offline ? 'alert' : 'pulse'" :size="15" />{{ offline ? 'Pas de réseau' : '' }}</span>
-    <span class="chat" :class="{ on: chat.unread }" :title="chat.unread ? `${chat.unread} message(s) non lu(s)` : 'Chat'" @click="game.chatOpen ? game.closeChat() : game.openChat()"><Icon name="chat" :size="15" />{{ chat.unread || '' }}</span>
     <span v-if="mail.unread" class="mail" :title="`${mail.unread} courriel(s) non lu(s)`"><Icon name="mail" :size="15" />{{ mail.unread }}</span>
     <span class="clock"><b>{{ clock.label }}</b><small>{{ clock.dayLabel }}</small></span>
   </div>
@@ -79,23 +74,6 @@ const game = useGameStore()
   margin-left: auto;
   opacity: 0.6;
   margin-right: 10px;
-}
-.chat {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  margin-right: 6px;
-  cursor: pointer;
-  border-radius: 2px;
-}
-.chat:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-.chat.on {
-  background: #e8590c;
-  color: #fff;
-  font-weight: 600;
 }
 .mail {
   display: flex;

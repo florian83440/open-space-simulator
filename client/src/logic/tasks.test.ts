@@ -136,7 +136,25 @@ describe('guide « Que faire ? » : travail du projet', () => {
   it('pointe vers l’outil du rôle, puis explique la forme', () => {
     expect(guideFor(base).objectif).toBe('Coder fraisDePort() — TS-61')
     expect(guideFor(base).action).toContain('Ouvre VS Code')
-    expect(guideFor({ ...base, pcApp: 'code' }).action).toContain('php -r')
+    expect(guideFor({ ...base, pcApp: 'code' }).action).toContain('bon outil')
+    expect(guideFor({ ...base, pcApp: 'code' }).comment.join(' ')).toContain('php -r')
+  })
+  it('une urgence passe avant le projet, une mission ordinaire après', () => {
+    const urgent = { kind: 'incident-admin' as const, text: 'Rétablir le réseau', place: 'en salle serveurs', urgent: true }
+    const ad = { kind: 'ad' as const, text: 'Annuaire : arrivée', app: 'ad', appName: 'Active Directory' }
+    const g = guideFor({ ...base, role: 'admin', missions: [urgent, ad] })
+    expect(g.objectif).toBe('Urgent : Rétablir le réseau')
+    expect(g.action).toContain('salle serveurs')
+    expect(g.comment.length).toBeGreaterThan(2)
+    expect(guideFor({ ...base, missions: [ad] }).objectif).toBe('Coder fraisDePort() — TS-61')
+    const solo = guideFor({ ...base, role: 'admin', todo: null, missions: [ad] })
+    expect(solo.objectif).toBe('Annuaire : arrivée')
+    expect(solo.action).toContain('Ouvre Active Directory')
+  })
+  it('un exercice d’entraînement en cours passe avant une mission ordinaire', () => {
+    const ad = { kind: 'ad' as const, text: 'Annuaire : arrivée', app: 'ad', appName: 'Active Directory' }
+    const g = guideFor({ ...base, role: 'admin', todo: null, missions: [ad], task: { kind: 'trier', tuto: false } })
+    expect(g.objectif).toBe('Réalise ta tâche')
   })
   it('sans travail en attente : regarder le projet, aller voir l’équipe', () => {
     const g = guideFor({ ...base, todo: null })

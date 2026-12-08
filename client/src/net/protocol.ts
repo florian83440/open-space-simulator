@@ -3,7 +3,6 @@
 import type { IconName } from '@/data/icons'
 import type { RoleId } from '@/data/roles'
 import type { TeamId } from '@/data/teams'
-import type { ChatLine, ChatScope } from '@/logic/chat'
 
 export type GameStatus = 'attente' | 'en-cours'
 
@@ -83,7 +82,6 @@ export type ClientMsg =
   | { t: 'rpc'; id: number; store: string; action: string; args: unknown[] }
   | { t: 'draft'; store: string; key: string; entry: string; value: unknown }
   | { t: 'pose'; pose: Pose }
-  | { t: 'chat'; scope: ChatScope; text: string }
 
 export type ServerMsg =
   | { t: 'error'; message: string; fatal?: boolean }
@@ -100,8 +98,6 @@ export type ServerMsg =
   | { t: 'avatars'; list: AvatarView[] }
   /** Joueurs de la partie (panneau équipe), renvoyé quand la liste ou les connexions changent. */
   | { t: 'roster'; list: PlayerView[] }
-  /** Messages du chat visibles par ce joueur (historique au départ, puis un par un). */
-  | { t: 'chat'; list: ChatLine[] }
   | { t: 'ended' }
 
 /** Code de partie : 6 caractères sans ambiguïté (pas de O/0, I/1). */

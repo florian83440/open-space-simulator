@@ -2,7 +2,7 @@
 // Une touche est enregistrée par son code PHYSIQUE (`KeyboardEvent.code`) : la position est la même en
 // AZERTY et en QWERTY ; seul le nom affiché change (`keyLabel`).
 
-export type KeyAction = 'fwd' | 'back' | 'left' | 'right' | 'run' | 'turnLeft' | 'turnRight' | 'interact' | 'chat' | 'bag' | 'phone' | 'mute'
+export type KeyAction = 'fwd' | 'back' | 'left' | 'right' | 'run' | 'turnLeft' | 'turnRight' | 'interact' | 'bag' | 'phone' | 'mute'
 
 export type KeyBindings = Record<KeyAction, string>
 
@@ -22,7 +22,6 @@ export const KEY_ACTIONS: readonly KeyActionInfo[] = [
   { id: 'turnLeft', label: 'Tourner à gauche', group: 'Caméra' },
   { id: 'turnRight', label: 'Tourner à droite', group: 'Caméra' },
   { id: 'interact', label: 'Interagir · parler · se lever', group: 'Actions' },
-  { id: 'chat', label: 'Chat', group: 'Actions' },
   { id: 'bag', label: 'Sac', group: 'ATH' },
   { id: 'phone', label: 'Téléphone', group: 'ATH' },
   { id: 'mute', label: 'Couper le son', group: 'Système' },
@@ -38,7 +37,6 @@ export const DEFAULT_KEYS: KeyBindings = {
   turnLeft: 'KeyQ',
   turnRight: 'KeyE',
   interact: 'KeyG',
-  chat: 'KeyH',
   bag: 'KeyI',
   phone: 'KeyT',
   mute: 'Semicolon',

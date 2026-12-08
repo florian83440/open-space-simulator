@@ -1,31 +1,27 @@
 <script setup lang="ts">
 import { occursOn } from '@/logic/recurrence'
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, ref } from 'vue'
 import type { IconName } from '@/data/icons'
 import { initials } from '@/data/people'
 import { hhmm } from '@/logic/rooms'
 import { isInvited, meetingType, useCalendarStore } from '@/stores/calendar'
-import { useChatStore } from '@/stores/chat'
 import { SPRINT, useClockStore } from '@/stores/clock'
 import { useGameStore } from '@/stores/game'
 import { useMailStore } from '@/stores/mail'
 import Icon from './Icon.vue'
 
-/** Téléphone façon Android : écran d'accueil, applis Messages / Mail / Agenda, barre de gestes. */
-type Screen = 'home' | 'messages' | 'mail' | 'read' | 'agenda'
+/** Téléphone façon Android : écran d'accueil, applis Mail / Agenda, barre de gestes. */
+type Screen = 'home' | 'mail' | 'read' | 'agenda'
 
 const game = useGameStore()
 const mail = useMailStore()
 const clock = useClockStore()
 const calendar = useCalendarStore()
-const chat = useChatStore()
 
 const screen = ref<Screen>('home')
 const readId = ref<string | null>(null)
-const input = useTemplateRef<HTMLInputElement>('input')
 
 const APPS: { id: Screen; nom: string; icon: IconName; bg: string }[] = [
-  { id: 'messages', nom: 'Messages', icon: 'chat', bg: '#2f9e44' },
   { id: 'mail', nom: 'Mail', icon: 'mail', bg: '#1971c2' },
   { id: 'agenda', nom: 'Agenda', icon: 'cal', bg: '#e8590c' },
 ]
@@ -38,13 +34,11 @@ const today = computed(() =>
     .sort((a, b) => a.start - b.start),
 )
 const nextMeeting = computed(() => today.value.find((e) => e.start + e.duration > clock.minutes))
-const lastMessage = computed(() => chat.log[chat.log.length - 1])
 
-const TITLES: Record<Screen, string> = { home: '', messages: 'Équipe', mail: 'Boîte de réception', read: '', agenda: 'Agenda' }
+const TITLES: Record<Screen, string> = { home: '', mail: 'Boîte de réception', read: '', agenda: 'Agenda' }
 
 function open(s: Screen) {
   screen.value = s
-  if (s === 'messages') nextTick(() => input.value?.focus())
 }
 function read(id: string) {
   readId.value = id
@@ -89,10 +83,6 @@ function status(e: { start: number; duration: number }) {
         <button v-if="mail.unread" class="notif" @click="open('mail')">
           <span class="n-ico" style="background: #1971c2"><Icon name="mail" :size="14" /></span>
           <span class="n-txt"><b>Mail</b><span>{{ mail.unread }} message{{ mail.unread > 1 ? 's' : '' }} non lu{{ mail.unread > 1 ? 's' : '' }}</span></span>
-        </button>
-        <button v-if="lastMessage" class="notif" @click="open('messages')">
-          <span class="n-ico" style="background: #2f9e44"><Icon name="chat" :size="14" /></span>
-          <span class="n-txt"><b>{{ lastMessage.who }}</b><span>{{ lastMessage.text }}</span></span>
         </button>
 
         <div class="spacer" />
@@ -156,17 +146,7 @@ function status(e: { start: number; duration: number }) {
             </div>
             <div v-if="!today.length" class="empty">Aucune réunion aujourd’hui</div>
           </template>
-
-          <div v-else-if="screen === 'messages'" class="thread">
-            <div v-if="!chat.log.length" class="empty">Messages de l’équipe (locaux pour l’instant)</div>
-            <div v-for="(m, i) in chat.log" :key="i" class="bubble" :class="{ me: m.who === 'Moi' }">{{ m.text }}</div>
-          </div>
         </div>
-
-        <form v-if="screen === 'messages'" class="compose" @submit.prevent="chat.send()">
-          <input ref="input" v-model="chat.input" placeholder="Message texte" autocomplete="off" />
-          <button type="submit" class="send" title="Envoyer"><Icon name="send" :size="16" /></button>
-        </form>
       </template>
 
       <!-- Barre de gestes : retour à l'accueil. -->
@@ -583,60 +563,6 @@ button {
 }
 .ev.past {
   opacity: 0.5;
-}
-
-/* Messages */
-.thread {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px 12px;
-}
-.bubble {
-  align-self: flex-start;
-  max-width: 80%;
-  background: #2a2f37;
-  border-radius: 18px 18px 18px 4px;
-  padding: 8px 12px;
-  font-size: 13px;
-  line-height: 1.35;
-}
-.bubble.me {
-  align-self: flex-end;
-  background: #0b57d0;
-  color: #fff;
-  border-radius: 18px 18px 4px 18px;
-}
-.compose {
-  display: flex;
-  gap: 6px;
-  padding: 6px 10px 4px;
-}
-.compose input {
-  flex: 1;
-  min-width: 0;
-  background: #22262d;
-  border: none;
-  border-radius: 20px;
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  padding: 9px 14px;
-  outline: none;
-}
-.compose input:focus {
-  box-shadow: inset 0 0 0 1px #8ab4f8;
-}
-.send {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  border-radius: 50%;
-  border: none;
-  background: #0b57d0;
-  color: #fff;
-  display: grid;
-  place-items: center;
 }
 
 /* Barre de gestes */

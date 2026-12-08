@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useGameStore } from '@/stores/game'
-import Chat from './Chat.vue'
 import Crosshair from './Crosshair.vue'
 import GuideTip from './GuideTip.vue'
 import Hotbar from './Hotbar.vue'
@@ -46,8 +45,7 @@ const layer = computed(() => {
         <div class="col top-right">
           <TeamPanel />
         </div>
-        <Chat v-if="game.chatOpen" />
-        <TaskTracker v-else />
+        <TaskTracker />
         <Crosshair />
         <Prompt />
         <Inventory v-if="game.inventoryOpen" />
@@ -58,8 +56,8 @@ const layer = computed(() => {
       <Toasts />
     </div>
     <Desktop v-if="game.pcOpen" />
-    <!-- Le chat reste utilisable devant un écran, par-dessus le poste. -->
-    <div v-if="game.pcOpen && game.chatOpen" class="ath layer over" :style="layer"><Chat /></div>
+    <!-- Devant le poste, le guide « Que faire ? » reste là, posé au-dessus de la barre des tâches. -->
+    <div v-if="game.pcOpen" class="ath dock"><GuideTip docked /></div>
   </div>
 </template>
 
@@ -70,12 +68,12 @@ const layer = computed(() => {
   pointer-events: none;
   z-index: 10;
 }
-/* Au-dessus du poste (.backdrop, z-index 30). */
-.layer.over {
+/* Au-dessus du poste (.backdrop, z-index 30), à l'échelle réelle. */
+.dock {
+  position: fixed;
+  inset: 0;
   z-index: 40;
-}
-.layer.over :deep(.chat) {
-  bottom: 64px;
+  pointer-events: none;
 }
 .layer {
   position: absolute;

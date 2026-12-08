@@ -153,14 +153,14 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     { deep: true, immediate: true },
   )
 
-  /** Téléphone (T ou sa touche de la barre rapide) : partout, sauf devant un écran ou dans le chat. */
+  /** Téléphone (T ou sa touche de la barre rapide) : partout, sauf devant un écran. */
   const togglePhone = () => {
     if (store.phoneOpen) store.closePhone()
-    else if (!store.pcOpen && !store.chatOpen) store.openPhone()
+    else if (!store.pcOpen) store.openPhone()
   }
-  /** Sac (I) : pas devant un écran ni dans le chat. */
+  /** Sac (I) : pas devant un écran. */
   const toggleBag = () => {
-    if (!store.pcOpen && !store.chatOpen) store.toggleInventory()
+    if (!store.pcOpen) store.toggleInventory()
   }
   /** Portable : assis seulement (au poste fixe, ouvre le poste). */
   const toggleLaptop = () => {
@@ -185,7 +185,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     const id = store.pcOpen ? inventory.itemAt(slot - 1) : inventory.select(slot - 1)
     if (id === 'laptop') toggleLaptop()
     else if (id === 'phone') togglePhone()
-    else if (store.pcOpen || store.chatOpen) return
+    else if (store.pcOpen) return
     else if (id === 'badge') {
       const zones = ['open space', 'salles de réunion']
       if (store.hasServerAccess) zones.push('salle serveurs')
@@ -207,8 +207,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
       if (store.phoneOpen || store.inventoryOpen) {
         store.closePhone()
         store.toggleInventory(false)
-      } else if (store.chatOpen) store.closeChat()
-      else if (store.pcOpen) store.closePC()
+      } else if (store.pcOpen) store.closePC()
     },
     onBag: toggleBag,
     onPhone: togglePhone,
@@ -223,11 +222,6 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
       // Pendant l'intégration, G fait avancer le dialogue (quand Claire attend, il sert à s'asseoir).
       else if (welcome.active && !welcome.waiting) welcome.next()
       else interactions.trigger()
-    },
-    onChat: () => {
-      // Pas par-dessus un dialogue qui capte déjà le clavier (question d'un collègue, daily, équipement…).
-      if (colleagues.visit || store.dailyOpen || store.phoneOpen || store.inventoryOpen || store.equipment || store.fieldPanel || store.deskDiag !== null) return
-      store.openChat()
     },
     onItem: useItem,
     onMove: standUp,
