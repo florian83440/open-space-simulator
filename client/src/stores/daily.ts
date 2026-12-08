@@ -5,7 +5,10 @@ import { personForRole } from '@/data/people'
 import type { RoleId } from '@/data/roles'
 import { DAILY_REAL_SECONDS } from '@/logic/clock'
 import { autoFloor, DAILY_ORDER, SM_INTRO, speech, updateFor } from '@/logic/daily'
+import { net } from '@/net/client'
+import { isTeamRole } from '@/data/teams'
 import { isInvited, useCalendarStore } from './calendar'
+import { roomKey, useDailyRoomStore } from './dailyRoom'
 import { useClockStore } from './clock'
 import { useGameStore } from './game'
 
@@ -13,15 +16,20 @@ export interface DailyLine {
   role: RoleId
   who: string
   text: string
-  /** parole = intervention orale ; note = écrit du Scrum Master. */
-  kind: 'parole' | 'note'
+  /** parole = intervention orale (collègue non joué) ; point = écrit d'un joueur ; note = écrit du Scrum Master. */
+  kind: 'parole' | 'point' | 'note'
   at: number
+  /** Secondes depuis le début du daily (ordre d'affichage). */
+  ts: number
+  /** Écrit par un vrai joueur (salle partagée). */
+  player?: boolean
 }
 
 /**
  * Daily stand-up : à l'heure du daily du calendrier, tous les invités sont connectés d'office à la
- * salle virtuelle pendant 1 min 30. Seul le Scrum Master écrit ; il donne la parole aux membres.
- * S'il n'est pas joué, un SM automatique donne la parole dans l'ordre.
+ * salle virtuelle pendant 1 min 30. Chaque joueur écrit son point, le Scrum Master prend des notes et
+ * donne la parole (salle partagée en ligne : `stores/dailyRoom.ts`). S'il n'est pas joué, un SM
+ * automatique donne la parole dans l'ordre ; les collègues non joués font leur point scripté.
  */
 export const useDailyStore = defineStore('daily', () => {
   const clock = useClockStore()
@@ -44,11 +52,28 @@ export const useDailyStore = defineStore('daily', () => {
     return [...(att.includes('sm') ? (['sm'] as RoleId[]) : []), ...DAILY_ORDER.filter((r) => att.includes(r))]
   })
   const isSM = computed(() => game.roleId === 'sm')
-  const manualFloor = ref<RoleId | null>(null)
+  const roomStore = useDailyRoomStore()
+  /** Salle partagée du daily en cours (points écrits par les joueurs, parole donnée par le SM). */
+  const room = computed(() => (event.value ? roomStore.rooms[roomKey(event.value.id, clock.day)] : undefined))
+  /** Joueur connecté qui tient ce rôle dans l'équipe (en ligne). */
+  const playerOf = (r: RoleId) =>
+    net.online ? net.roster.find((p) => p.connected && p.role === r && (!isTeamRole(r) || p.team === game.teamId)) : undefined
+  /** Rôle tenu par un vrai joueur (soi compris) : il fait son point lui-même. */
+  const played = (r: RoleId) => r === game.roleId || !!playerOf(r)
+  /** Le Scrum Master est un joueur : c'est lui qui donne la parole. */
+  const smPlayed = computed(() => played('sm'))
   /** Qui a la parole. */
-  const floor = computed<RoleId | null>(() => (isSM.value ? manualFloor.value : autoFloor(members.value, t.value)))
+  const floor = computed<RoleId | null>(() => (smPlayed.value ? (room.value?.floor ?? null) : autoFloor(members.value, t.value)))
 
-  const lines = ref<DailyLine[]>([])
+  /** Répliques scriptées (collègues non joués, SM automatique), calculées chez chaque joueur. */
+  const local = ref<DailyLine[]>([])
+  /** Tout le fil du daily : scripté + écrit par les joueurs, dans l'ordre. */
+  const lines = computed<DailyLine[]>(() =>
+    [
+      ...local.value,
+      ...(room.value?.lines ?? []).map((l) => ({ role: l.role, who: nameOfLine(l.role), text: l.text, kind: l.kind, at: l.at, ts: l.ts, player: true })),
+    ].sort((a, b) => a.ts - b.ts),
+  )
   const draft = ref('')
   /** Résumé affiché à la fin, jusqu'à ce que le joueur reprenne le travail. */
   const summary = ref(false)
@@ -57,21 +82,23 @@ export const useDailyStore = defineStore('daily', () => {
   const open = computed(() => (live.value && !left.value) || summary.value)
 
   const name = (r: RoleId) => personForRole(r, game.teamId).name.split(' ')[0]!
+  /** Nom affiché d'une ligne écrite : le prénom du joueur s'il est en ligne, sinon celui du collègue. */
+  const nameOfLine = (r: RoleId) => (r === game.roleId ? (net.me?.name ?? name(r)) : (playerOf(r)?.name ?? name(r)))
   function push(role: RoleId, text: string, kind: DailyLine['kind']) {
-    lines.value.push({ role, who: name(role), text, kind, at: clock.minutes })
+    local.value.push({ role, who: name(role), text, kind, at: clock.minutes, ts: t.value })
   }
 
   /** SM joueur : donner (ou reprendre, avec null) la parole. */
-  function giveFloor(r: RoleId | null) {
+  async function giveFloor(r: RoleId | null) {
     if (!isSM.value || !live.value) return
-    manualFloor.value = r
+    await roomStore.giveFloor(r)
   }
-  /** SM joueur : écrire dans le daily (compte rendu, consignes). */
-  function write() {
+  /** Écrire dans le daily : son point (membre) ou une note (Scrum Master). */
+  async function write() {
     const text = draft.value.trim()
-    if (!isSM.value || !live.value || !text) return
-    push('sm', text, 'note')
+    if (!live.value || !text) return
     draft.value = ''
+    await roomStore.write(text)
   }
   function close() {
     summary.value = false
@@ -89,20 +116,18 @@ export const useDailyStore = defineStore('daily', () => {
   // Début / fin de séance
   watch(live, (on) => {
     if (on) {
-      lines.value = []
-      manualFloor.value = null
+      local.value = []
       summary.value = false
       left.value = false
       draft.value = ''
-      // Connexion automatique : on range le téléphone, le sac et le chat.
+      // Connexion automatique : on range le téléphone et le sac.
       game.closePhone()
       game.toggleInventory(false)
-      game.closeChat()
       spoke.clear()
       noted.clear()
     } else if (lines.value.length || startReal.value != null) {
       // Fin atteinte d'un bond : le SM automatique complète son compte rendu.
-      if (!isSM.value && lines.value.length) members.value.filter((m) => m !== 'sm').forEach(note)
+      if (!smPlayed.value && local.value.length) members.value.filter((m) => m !== 'sm').forEach(note)
       summary.value = !left.value
       left.value = false
     }
@@ -112,19 +137,20 @@ export const useDailyStore = defineStore('daily', () => {
   function speak(r: RoleId) {
     if (spoke.has(r)) return
     spoke.add(r)
-    if (r !== game.roleId) push(r, speech(updateFor(r, clock.day)), 'parole')
+    if (!played(r)) push(r, speech(updateFor(r, clock.day)), 'parole')
   }
   /** Le SM automatique note le point de chaque membre une fois son tour passé. */
   function note(r: RoleId) {
     if (noted.has(r)) return
     speak(r)
     noted.add(r)
-    push('sm', `${name(r)} : ${r === game.roleId ? 'point fait' : updateFor(r, clock.day).note}`, 'note')
+    push('sm', `${name(r)} : ${played(r) ? 'a fait son point (voir plus haut)' : updateFor(r, clock.day).note}`, 'note')
   }
   watch(floor, (r) => {
     if (!live.value || !r) return
-    if (isSM.value) {
-      if (r !== 'sm' && r !== game.roleId) push(r, speech(updateFor(r, clock.day)), 'parole')
+    if (smPlayed.value) {
+      // Le SM joueur donne la parole : un collègue non joué fait son point scripté (chez chaque joueur).
+      if (r !== 'sm') speak(r)
       return
     }
     // SM automatique : on rattrape les tours sautés (onglet en arrière-plan, avance rapide).
@@ -140,5 +166,5 @@ export const useDailyStore = defineStore('daily', () => {
 
   watch(open, (o) => (game.dailyOpen = o), { immediate: true })
 
-  return { event, live, remaining, t, members, floor, isSM, lines, draft, summary, open, giveFloor, write, close, leave }
+  return { event, live, remaining, t, members, floor, isSM, smPlayed, played, displayName: nameOfLine, lines, draft, summary, open, giveFloor, write, close, leave }
 })

@@ -7,8 +7,8 @@ import { useDailyStore } from '@/stores/daily'
 import { useGameStore } from '@/stores/game'
 import Icon from '@/ui/Icon.vue'
 
-// Salle virtuelle du daily, vue de dessus : toute l'équipe autour de la table. Seul le Scrum Master
-// écrit et donne la parole ; les autres parlent (à voix haute, en classe) quand c'est leur tour.
+// Salle virtuelle du daily, vue de dessus : toute l'équipe autour de la table. Chacun écrit son point
+// (et le dit à voix haute en classe) ; le Scrum Master prend des notes et donne la parole.
 
 const daily = useDailyStore()
 const game = useGameStore()
@@ -29,7 +29,7 @@ const seats = computed(() => {
       x: CX + Math.cos(a) * 250,
       y: CY + Math.sin(a) * 145,
       color: p.color,
-      first: p.name.split(' ')[0]!,
+      first: daily.displayName(role).split(' ')[0]!,
       initials: p.name.split(' ').map((s) => s[0]).join('').slice(0, 2),
       title: p.title,
     }
@@ -37,11 +37,14 @@ const seats = computed(() => {
 })
 
 const speaker = computed<RoleId>(() => daily.floor ?? 'sm')
-const lastSpeech = computed(() => [...daily.lines].reverse().find((l) => l.kind === 'parole' && l.role === speaker.value) ?? null)
+const lastSpeech = computed(() => [...daily.lines].reverse().find((l) => l.kind !== 'note' && l.role === speaker.value) ?? null)
 const myTurn = computed(() => daily.live && !daily.isSM && daily.floor === game.roleId)
 const timer = computed(() => `${Math.floor(daily.remaining / 60)}:${String(daily.remaining % 60).padStart(2, '0')}`)
 const dev = import.meta.env.DEV
 const notes = computed(() => daily.lines.filter((l) => l.kind === 'note'))
+/** Points écrits par les joueurs (compte rendu de fin). */
+const points = computed(() => daily.lines.filter((l) => l.kind === 'point'))
+const first = (r: RoleId) => daily.displayName(r).split(' ')[0]
 
 function clickSeat(r: RoleId) {
   if (!daily.isSM || !daily.live) return
@@ -98,16 +101,16 @@ watch(
 
         <div class="speech">
           <template v-if="myTurn">
-            <strong class="mine">À toi ! Parle à l’équipe, à voix haute :</strong>
+            <strong class="mine">À toi ! Écris ton point (et dis-le à voix haute en classe) :</strong>
             <span>ce que tu as fait hier · ce que tu fais aujourd’hui · tes blocages.</span>
           </template>
           <template v-else-if="daily.isSM">
-            <strong>{{ daily.floor ? `${personForRole(daily.floor, game.teamId).name.split(' ')[0]} a la parole` : 'Tu as la parole' }}</strong>
+            <strong>{{ daily.floor ? `${first(daily.floor)} a la parole` : 'Tu as la parole' }}</strong>
             <span v-if="lastSpeech && daily.floor">« {{ lastSpeech.text }} »</span>
             <span v-else class="muted">Clique sur un membre pour lui donner la parole ; clique à nouveau pour la reprendre.</span>
           </template>
           <template v-else>
-            <strong>{{ personForRole(speaker, game.teamId).name.split(' ')[0] }} a la parole</strong>
+            <strong>{{ first(speaker) }} a la parole</strong>
             <span v-if="lastSpeech">« {{ lastSpeech.text }} »</span>
           </template>
         </div>
@@ -120,19 +123,31 @@ watch(
           <p v-for="(l, i) in daily.lines" :key="i" class="line" :class="l.kind">
             <b :style="{ color: personForRole(l.role, game.teamId).color }">{{ l.who }}</b>
             <span v-if="l.kind === 'note'" class="tag">note</span>
+            <span v-else-if="l.kind === 'point'" class="tag point">point</span>
             {{ l.text }}
           </p>
         </div>
-        <form v-if="daily.isSM" class="write" @submit.prevent="daily.write()">
-          <input v-model="daily.draft" maxlength="200" placeholder="Note, consigne, blocage à suivre…" aria-label="Écrire dans le daily" />
+        <form class="write" @submit.prevent="daily.write()">
+          <input
+            v-model="daily.draft"
+            maxlength="200"
+            :placeholder="daily.isSM ? 'Note, consigne, blocage à suivre…' : 'Ton point : hier, aujourd’hui, blocages…'"
+            aria-label="Écrire dans le daily"
+          />
           <button type="submit" :disabled="!daily.draft.trim()"><Icon name="send" :size="15" /></button>
         </form>
-        <p v-else class="locked"><Icon name="lock" :size="14" /> Seul le Scrum Master peut écrire.</p>
+        <p class="locked">{{ daily.isSM ? 'Tes notes forment le compte rendu.' : 'Écris ton point quand tu as la parole.' }}</p>
       </aside>
     </div>
 
     <div v-else class="end">
       <h2>Daily terminé</h2>
+      <template v-if="points.length">
+        <p class="muted">Points de l’équipe :</p>
+        <ul>
+          <li v-for="(n, i) in points" :key="`p${i}`"><b>{{ n.who }}</b> : {{ n.text }}</li>
+        </ul>
+      </template>
       <p class="muted">Compte rendu du Scrum Master :</p>
       <ul>
         <li v-for="(n, i) in notes" :key="i">{{ n.text }}</li>
@@ -320,6 +335,9 @@ watch(
   background: var(--panel-2);
   border-left: 3px solid #f0a500;
   padding: 4px 8px;
+}
+.tag.point {
+  color: #12b5a6;
 }
 .tag {
   font-size: 10px;

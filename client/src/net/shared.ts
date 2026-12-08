@@ -11,6 +11,7 @@ import { useAttackStore } from '@/stores/attack'
 import { useCalendarStore } from '@/stores/calendar'
 import { useClockStore } from '@/stores/clock'
 import { useCodeStore } from '@/stores/code'
+import { useDailyRoomStore } from '@/stores/dailyRoom'
 import { useDocsStore } from '@/stores/docs'
 import { useIncidentStore } from '@/stores/incident'
 import { useJiraStore } from '@/stores/jira'
@@ -60,6 +61,7 @@ export const SHARED: readonly SharedSpec[] = [
     actions: ['cli', 'patch', 'takeOver', 'close', 'tested', 'escalate'],
   },
   { id: 'attack', use: useAttackStore, keys: ['current', 'history', 'auto', 'autoFired'], actions: ['respond'] },
+  { id: 'dailyRoom', use: useDailyRoomStore, keys: ['rooms'], actions: ['write', 'giveFloor'] },
   { id: 'pipelines', use: usePipelinesStore, keys: ['pipelineList', 'deployments'], actions: ['run', 'retry', 'deployProd', 'rollback'] },
 ]
 
