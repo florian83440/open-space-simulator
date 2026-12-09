@@ -27,8 +27,11 @@ export const useClockStore = defineStore('clock', () => {
   /** Avance rapide (tests, démonstration). */
   const offset = ref(0)
 
+  /** Horloge arrêtée (mode Campagne : le script la fait avancer d'un moment à l'autre) : seconde figée. */
+  const paused = ref<number | null>(null)
+  const running = computed(() => (now.value - startedAt.value) / 1000 + offset.value)
   /** Secondes réelles écoulées depuis le début de la partie (précises). */
-  const realSeconds = computed(() => (now.value - startedAt.value) / 1000 + offset.value)
+  const realSeconds = computed(() => paused.value ?? running.value)
   /** Secondes réelles entières (supervision, SIEM, pipelines). */
   const elapsed = computed(() => Math.floor(realSeconds.value))
 
@@ -52,7 +55,21 @@ export const useClockStore = defineStore('clock', () => {
     return d * DAY_REAL_SECONDS + secondsAt(minute, windowsFor(d))
   }
   function advance(seconds: number) {
-    offset.value += seconds
+    if (paused.value !== null) paused.value += seconds
+    else offset.value += seconds
+  }
+  function pause() {
+    if (paused.value === null) paused.value = running.value
+  }
+  function resume() {
+    if (paused.value === null) return
+    offset.value += paused.value - running.value
+    paused.value = null
+  }
+  /** Avance jusqu'au jour `d`, à `minute` (jamais en arrière). */
+  function goTo(d: number, minute: number) {
+    const target = realAt(d, minute)
+    if (target > realSeconds.value) advance(target - realSeconds.value)
   }
   /** Cale l'horloge locale sur celle du serveur (heure du serveur au moment de la réception). */
   function syncServer(serverNow: number) {
@@ -60,7 +77,7 @@ export const useClockStore = defineStore('clock', () => {
     now.value = Date.now() + skew
   }
 
-  return { startedAt, offset, syncServer, day, elapsed, realSeconds, exact, minutes, label, dayLabel, windowsFor, realAt, advance }
+  return { startedAt, offset, syncServer, day, elapsed, realSeconds, exact, minutes, label, dayLabel, windowsFor, realAt, advance, paused, pause, resume, goTo }
 })
 
 export function formatTime(min: number): string {

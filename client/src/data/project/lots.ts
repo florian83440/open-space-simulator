@@ -1027,4 +1027,145 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
       { args: [[{ prix: 25, qte: 2 }], ''], expected: 60 },
     ],
   },
+
+  // ── Mode Campagne (docs/campagne.md) : jamais dans le jeu libre ─────────────────────────
+  {
+    id: 'etudiant', key: 'TS-70', titre: 'Remise étudiante', epic: 'Panier', valeur: 4, complexite: 5,
+    team: 'a', campaign: true, scaffold: false,
+    depends: [],
+    mail: {
+      subject: 'Une offre pour la rentrée',
+      sentences: [
+        { text: 'Bonjour, la rentrée approche et nous voulons attirer les étudiants sur TechShop.', kind: 'contexte' },
+        { text: 'Nous voulons offrir une remise de 15 % aux étudiants sur le montant hors taxes.', kind: 'regle', rule: 'r1' },
+        { text: 'Il faudra bien sûr vérifier qu’ils sont vraiment étudiants.', kind: 'regle', rule: 'r2' },
+        { text: 'Pas question de donner des remises énormes sur les gros paniers.', kind: 'regle', rule: 'r3' },
+        { text: 'Et pas de mélange avec nos autres codes promo.', kind: 'regle', rule: 'r4' },
+        { text: 'Comme d’habitude, les prix affichés au client sont TTC.', kind: 'regle', rule: 'r5' },
+        { text: 'Notre agence prépare une campagne sur les réseaux sociaux.', kind: 'contexte' },
+        { text: 'Ce serait bien aussi d’avoir une remise pour les enseignants.', kind: 'hors' },
+        { text: 'Il faut que ce soit en ligne avant le 1er septembre.', kind: 'contexte' },
+      ],
+    },
+    rules: [
+      {
+        id: 'r1',
+        choices: [
+          { text: 'Un client étudiant a 15 % de remise sur le montant HT des articles.', q: 'ok' },
+          { text: 'Les étudiants ont une belle remise.', q: 'vague' },
+          { text: 'Un client étudiant a 15 € de remise sur le montant HT des articles.', q: 'faux' },
+        ],
+        exemple: { args: [[{ prix: 50, qte: 2 }], true, ''], label: '2 articles à 50,00 € HT, étudiant avec une carte valide, sans code', attendu: 102 },
+      },
+      {
+        id: 'r2',
+        choices: [
+          { text: 'La remise ne s’applique que si la carte étudiante est valide à la date de la commande.', q: 'ok' },
+          { text: 'Il faut vérifier que le client est bien étudiant.', q: 'vague' },
+          { text: 'La remise s’applique dès que le client se déclare étudiant, même avec une carte expirée.', q: 'faux' },
+        ],
+        exemple: { args: [[{ prix: 50, qte: 2 }], false, ''], label: '2 articles à 50,00 € HT, carte étudiante expirée, sans code', attendu: 120 },
+      },
+      {
+        id: 'r3',
+        choices: [
+          { text: 'La remise étudiante est plafonnée à 30,00 € HT par commande.', q: 'ok' },
+          { text: 'La remise ne doit pas être trop élevée sur les gros paniers.', q: 'vague' },
+          { text: 'La remise étudiante est plafonnée à 30 % du montant HT.', q: 'faux' },
+        ],
+        exemple: { args: [[{ prix: 300, qte: 1 }], true, ''], label: '1 article à 300,00 € HT, carte valide, sans code', attendu: 324 },
+      },
+      {
+        id: 'r4',
+        choices: [
+          { text: 'La remise étudiante ne se cumule pas avec PROMO10 : on applique la plus avantageuse pour le client.', q: 'ok' },
+          { text: 'Les remises ne doivent pas poser de problème entre elles.', q: 'vague' },
+          { text: 'La remise étudiante et PROMO10 s’additionnent (25 %).', q: 'faux' },
+        ],
+        exemple: { args: [[{ prix: 50, qte: 2 }], true, 'PROMO10'], label: '2 articles à 50,00 € HT, carte valide, avec PROMO10', attendu: 102 },
+      },
+      {
+        id: 'r5',
+        choices: [
+          { text: 'Total TTC = montant HT après remise × 1,20, arrondi au centime.', q: 'ok' },
+          { text: 'Le total tient compte de la TVA.', q: 'vague' },
+          { text: 'Total TTC = montant TTC − 15 %, sans arrondi.', q: 'faux' },
+        ],
+        exemple: { args: [[{ prix: 9.99, qte: 1 }], true, ''], label: '1 article à 9,99 € HT, carte valide, sans code', attendu: 10.19 },
+      },
+    ],
+    story: {
+      roles: ['étudiant qui achète sur TechShop', 'agence de communication', 'enseignant'],
+      actions: ['payer moins cher avec ma carte étudiante', 'voir une bannière de rentrée', 'cumuler toutes les remises'],
+      benefices: ['m’équiper pour la rentrée sans dépasser mon budget', 'que le site soit plus joli', 'gagner des points de fidélité'],
+    },
+    code: {
+      file: 'src/Etudiant.php', fn: 'totalEtudiant', returns: 'float',
+      params: [
+        { name: 'lignes', type: 'lignes', label: 'Lignes du panier' },
+        { name: 'carteValide', type: 'bool', label: 'Carte étudiante valide à la date de la commande' },
+        { name: 'code', type: 'string', label: 'Code promo' },
+      ],
+      doc: 'Total TTC du panier d’un client, avec la remise étudiante éventuelle.',
+    },
+    reference: `function totalEtudiant(array $lignes, bool $carteValide, string $code): float
+{
+    $ht = 0;
+    foreach ($lignes as $ligne) {
+        $ht += $ligne['prix'] * $ligne['qte'];
+    }
+    $remise = $carteValide ? min($ht * 0.15, 30) : 0;
+    if ($code === 'PROMO10') {
+        $remise = max($remise, $ht * 0.10);
+    }
+    return round(($ht - $remise) * 1.2, 2);
+}`,
+    mutants: [
+      // Pas de plafond.
+      `function totalEtudiant(array $lignes, bool $carteValide, string $code): float {
+    $ht = 0; foreach ($lignes as $l) { $ht += $l['prix'] * $l['qte']; }
+    $r = $carteValide ? $ht * 0.15 : 0; if ($code === 'PROMO10') { $r = max($r, $ht * 0.10); }
+    return round(($ht - $r) * 1.2, 2);
+}`,
+      // Les deux remises s'additionnent.
+      `function totalEtudiant(array $lignes, bool $carteValide, string $code): float {
+    $ht = 0; foreach ($lignes as $l) { $ht += $l['prix'] * $l['qte']; }
+    $r = $carteValide ? min($ht * 0.15, 30) : 0; if ($code === 'PROMO10') { $r += $ht * 0.10; }
+    return round(($ht - $r) * 1.2, 2);
+}`,
+      // La carte n'est pas vérifiée.
+      `function totalEtudiant(array $lignes, bool $carteValide, string $code): float {
+    $ht = 0; foreach ($lignes as $l) { $ht += $l['prix'] * $l['qte']; }
+    $r = min($ht * 0.15, 30); if ($code === 'PROMO10') { $r = max($r, $ht * 0.10); }
+    return round(($ht - $r) * 1.2, 2);
+}`,
+      // L'étudiante l'emporte toujours, même plafonnée sous PROMO10.
+      `function totalEtudiant(array $lignes, bool $carteValide, string $code): float {
+    $ht = 0; foreach ($lignes as $l) { $ht += $l['prix'] * $l['qte']; }
+    $r = $carteValide ? min($ht * 0.15, 30) : ($code === 'PROMO10' ? $ht * 0.10 : 0);
+    return round(($ht - $r) * 1.2, 2);
+}`,
+      // Plafond de 30 % au lieu de 30 €.
+      `function totalEtudiant(array $lignes, bool $carteValide, string $code): float {
+    $ht = 0; foreach ($lignes as $l) { $ht += $l['prix'] * $l['qte']; }
+    $r = $carteValide ? min($ht * 0.15, $ht * 0.30) : 0; if ($code === 'PROMO10') { $r = max($r, $ht * 0.10); }
+    return round(($ht - $r) * 1.2, 2);
+}`,
+      // Pas d'arrondi.
+      `function totalEtudiant(array $lignes, bool $carteValide, string $code): float {
+    $ht = 0; foreach ($lignes as $l) { $ht += $l['prix'] * $l['qte']; }
+    $r = $carteValide ? min($ht * 0.15, 30) : 0; if ($code === 'PROMO10') { $r = max($r, $ht * 0.10); }
+    return ($ht - $r) * 1.2;
+}`,
+    ],
+    acceptance: [
+      { args: [[{ prix: 50, qte: 2 }], true, ''], expected: 102 },
+      { args: [[{ prix: 50, qte: 2 }], false, ''], expected: 120 },
+      { args: [[{ prix: 300, qte: 1 }], true, ''], expected: 324 },
+      { args: [[{ prix: 50, qte: 2 }], true, 'PROMO10'], expected: 102 },
+      { args: [[{ prix: 50, qte: 2 }], false, 'PROMO10'], expected: 108 },
+      { args: [[{ prix: 400, qte: 1 }], true, 'PROMO10'], expected: 432 },
+      { args: [[{ prix: 9.99, qte: 1 }], true, ''], expected: 10.19 },
+    ],
+  },
 ]

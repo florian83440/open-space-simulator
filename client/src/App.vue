@@ -15,6 +15,8 @@ import FieldView from '@/ui/fieldwork/FieldView.vue'
 import ColleagueBubble from '@/ui/colleagues/ColleagueBubble.vue'
 import VisitDialog from '@/ui/colleagues/VisitDialog.vue'
 import WelcomeDialog from '@/ui/colleagues/WelcomeDialog.vue'
+import CampaignWindow from '@/ui/campaign/CampaignWindow.vue'
+import { useCampaignStore } from '@/stores/campaign'
 
 const game = useGameStore()
 // Le projet (demandes du client, revenus) et la CI (un pipeline par commit) tournent dès le début,
@@ -23,6 +25,8 @@ useProjectStore()
 usePipelinesStore()
 // Demandes des collègues et du client : une par rôle et par jour.
 useRequestsStore()
+// Mode Campagne : le script de la mission (inactif en jeu libre).
+useCampaignStore()
 // Son : débloqué au premier clic, réglages gardés sur le poste, effets branchés sur le projet.
 useAudioStore()
 installAudioUnlock()
@@ -40,6 +44,7 @@ startSoundReactions()
   <ColleagueBubble />
   <WelcomeDialog />
   <VisitDialog />
+  <CampaignWindow />
 </template>
 
 <style scoped>

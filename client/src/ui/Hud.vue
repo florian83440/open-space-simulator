@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useGameStore } from '@/stores/game'
 import Crosshair from './Crosshair.vue'
 import GuideTip from './GuideTip.vue'
+import CampaignGuide from './campaign/CampaignGuide.vue'
+import { inCampaign } from '@/logic/campaign'
 import Hotbar from './Hotbar.vue'
 import Inventory from './Inventory.vue'
 import Phone from './Phone.vue'
@@ -15,6 +17,8 @@ import Toasts from './Toasts.vue'
 import Desktop from './pc/Desktop.vue'
 
 const game = useGameStore()
+/** Pendant une mission de la campagne, le guide de mission remplace le guide F1 et le sélecteur de rôle de test. */
+const campaign = inCampaign()
 
 /**
  * L'ATH est maquetté en 1600×900 (docs/ATH_specs.md) : on travaille en px de référence dans un
@@ -39,7 +43,7 @@ const layer = computed(() => {
     <div class="ath layer" :style="layer">
       <template v-if="!game.pcOpen">
         <div class="col top-left">
-          <RoleSelector />
+          <RoleSelector v-if="!campaign" />
           <RoleCard />
         </div>
         <div class="col top-right">
@@ -51,13 +55,14 @@ const layer = computed(() => {
         <Inventory v-if="game.inventoryOpen" />
         <Hotbar />
         <Phone v-if="game.phoneOpen" />
-        <GuideTip />
+        <CampaignGuide v-if="campaign" />
+        <GuideTip v-else />
       </template>
       <Toasts />
     </div>
     <Desktop v-if="game.pcOpen" />
     <!-- Devant le poste, le guide « Que faire ? » reste là, posé au-dessus de la barre des tâches. -->
-    <div v-if="game.pcOpen" class="ath dock"><GuideTip docked /></div>
+    <div v-if="game.pcOpen" class="ath dock"><CampaignGuide v-if="campaign" docked /><GuideTip v-else docked /></div>
   </div>
 </template>
 

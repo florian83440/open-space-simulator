@@ -69,10 +69,12 @@ export const useGameStore = defineStore('game', () => {
   const equipment = ref<'switch' | 'firewall' | null>(null)
   /** Intervention du support ouverte : au poste d'un utilisateur ou au stock informatique. */
   const fieldPanel = ref<'desk' | 'stock' | null>(null)
+  /** Fenêtre de la mission de campagne ouverte (dialogue, atelier, daily…). */
+  const missionOpen = ref(false)
   /** Le support dépanne le réseau d'un poste (îlot visé) lors d'un incident réseau. */
   const deskDiag = ref<number | null>(null)
   /** Une UI capte les entrées : pas de déplacement, pas de raccourcis, pas de pointer lock. */
-  const uiOpen = computed(() => pcOpen.value || phoneOpen.value || inventoryOpen.value || dailyOpen.value || !!equipment.value || !!fieldPanel.value || deskDiag.value !== null)
+  const uiOpen = computed(() => pcOpen.value || phoneOpen.value || inventoryOpen.value || dailyOpen.value || !!equipment.value || !!fieldPanel.value || deskDiag.value !== null || missionOpen.value)
 
   function selectRole(id: RoleId) {
     roleId.value = id
@@ -122,7 +124,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    loaded, roleId, role, teamId, zoneId, team, concernsMe, selectTeam, me, points, zone, fps, prompt, pcOpen, pcApp, pointerLocked, uiOpen, dailyOpen, equipment, fieldPanel, deskDiag,
+    loaded, roleId, role, teamId, zoneId, team, concernsMe, selectTeam, me, points, zone, fps, prompt, pcOpen, pcApp, pointerLocked, uiOpen, dailyOpen, equipment, fieldPanel, deskDiag, missionOpen,
     seat, device, pcOs, phoneOpen, inventoryOpen, toasts, hasServerAccess,
     selectRole, addPoints, setPrompt, openPC, openLaptop, closePC, openApp, openPhone, closePhone, toggleInventory, toast,
   }

@@ -4,6 +4,8 @@ import { PANIER_SEED_CASES } from '@/data/apps/repo'
 import { personForRole } from '@/data/people'
 import { ACCEPT_DATA, DEV_DATA, SCHEMA } from '@/data/project/database'
 import { LOTS } from '@/data/project/lots'
+import { missionById } from '@/data/campaign/missions'
+import { CAMPAIGN, inCampaign } from '@/logic/campaign'
 import { ROLES, type RoleId } from '@/data/roles'
 import { concerns, isTeamRole, TEAM_IDS, ZONES, type TeamId } from '@/data/teams'
 import type { PcAppId } from '@/data/workstation'
@@ -79,7 +81,9 @@ export interface TodoItem {
 export const MIN_CASES = 3
 
 const byId = (id: string) => LOTS.find((l) => l.id === id)!
-const lotsOf = (team: TeamId) => LOTS.filter((l) => l.team === team)
+/** Lots en jeu : ceux du jeu libre, ou seulement celui de la campagne pendant une mission. */
+const inPlay = (l: LotDef) => (inCampaign() ? !!l.campaign : !l.campaign)
+const lotsOf = (team: TeamId) => LOTS.filter((l) => l.team === team && inPlay(l))
 const perTeam = <T>(v: () => T) => Object.fromEntries(TEAM_IDS.map((t) => [t, v()])) as Record<TeamId, T>
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T
 
@@ -98,7 +102,7 @@ export const useProjectStore = defineStore('project', () => {
   const jira = useJiraStore()
   const mail = useMailStore()
 
-  const stages = ref<Record<string, Stage>>(Object.fromEntries(LOTS.map((l) => [l.id, l.preDone ? 'pret' : 'attente'])))
+  const stages = ref<Record<string, Stage>>(Object.fromEntries(LOTS.map((l) => [l.id, l.preDone && inPlay(l) ? 'pret' : 'attente'])))
   const specDrafts = ref<Record<string, SpecDraft>>({})
   const specs = ref<Record<string, PublishedSpec>>({})
   const storyDrafts = ref<Record<string, StoryDraft>>({})
@@ -553,7 +557,7 @@ export const useProjectStore = defineStore('project', () => {
 
   const incomeOf = (team: TeamId) => incomePerMinute(lotsOf(team), stages.value)
   /** Revenus, avancement et livraisons vus par le joueur (son équipe, ou tout le projet au pôle transverse). */
-  const myLots = computed(() => LOTS.filter((l) => game.concernsMe(l.team)))
+  const myLots = computed(() => LOTS.filter((l) => inPlay(l) && game.concernsMe(l.team)))
   const income = computed(() => incomePerMinute(myLots.value, stages.value))
   const progress = computed(() => progressOf(myLots.value, stages.value))
   const delivered = computed(() => myLots.value.filter((l) => stages.value[l.id] === 'livre').length)
@@ -680,7 +684,8 @@ export const useProjectStore = defineStore('project', () => {
   watch(
     () => Math.floor(clock.realSeconds / 2),
     () => {
-      if (isReplica()) return
+      // En campagne, le script décide de qui fait quoi : pas de relais.
+      if (isReplica() || inCampaign()) return
       const t = clock.realSeconds
       for (const lot of LOTS) {
         const b = blocker(lot)
@@ -716,7 +721,7 @@ export const useProjectStore = defineStore('project', () => {
   function todoFor(role: RoleId, team: TeamId = game.teamId): TodoItem[] {
     const out: TodoItem[] = []
     for (const lot of LOTS) {
-      if (!concerns(role, team, lot.team)) continue
+      if (!inPlay(lot) || !concerns(role, team, lot.team)) continue
       const st = stages.value[lot.id]!
       if (role === 'ba' && st === 'besoin') out.push({ lot, text: `Écrire la spec « ${lot.titre} »`, app: 'work' })
       if (role === 'po' && st === 'spec') out.push({ lot, text: `Préparer la story « ${lot.titre} »`, app: 'work' })
@@ -733,7 +738,7 @@ export const useProjectStore = defineStore('project', () => {
 
   // ── Lot déjà engagé avant l'arrivée des joueurs (TS-44) + premières demandes ───────────
 
-  for (const lot of LOTS.filter((l) => l.preDone)) {
+  for (const lot of LOTS.filter((l) => l.preDone && inPlay(l))) {
     const spec = buildSpec(lot, perfectSpecDraft(lot))
     specs.value[lot.id] = spec
     writeSpecPage(lot, spec, nameOf('ba', lot.team))
@@ -744,17 +749,18 @@ export const useProjectStore = defineStore('project', () => {
     if (lot.sql) sqlPublished.value[lot.id] = { query: lot.sql.reference, score: 1, ok: SQL_DATASETS.length, total: SQL_DATASETS.length, at: '' }
   }
   // Lots déjà avancés par les collègues avant l'arrivée des joueurs : chaque rôle a du travail tout de suite.
-  for (const lot of LOTS.filter((l) => l.startAt && SCRIPTED.start)) {
+  for (const lot of LOTS.filter((l) => l.startAt && SCRIPTED.start && inPlay(l))) {
     const spec = buildSpec(lot, perfectSpecDraft(lot))
     specs.value[lot.id] = spec
     writeSpecPage(lot, spec, nameOf('ba', lot.team))
     stages.value[lot.id] = 'spec'
     if (lot.startAt === 'pret') enterSprint(lot, buildStory(lot, spec, perfectStoryDraft(lot, spec)), true)
   }
-  for (const team of TEAM_IDS) unlockNext(team)
+  // En campagne, le lot n'arrive que si la mission commence par la demande du client.
+  if (!CAMPAIGN.mission || missionById(CAMPAIGN.mission)?.lotStart === 'besoin') for (const team of TEAM_IDS) unlockNext(team)
 
   return {
-    lots: LOTS, myLots, stages, specDrafts, specs, storyDrafts, stories, suites, published, qaRuns, qaBusy, validations, bugs,
+    lots: LOTS.filter(inPlay), myLots, stages, specDrafts, specs, storyDrafts, stories, suites, published, qaRuns, qaBusy, validations, bugs,
     score, revenue, contrib, feed, income, progress, delivered, teamScore, teamRevenue, allFeed, incomeOf, lotsOf,
     byId, stageInfo, specDraft, publishSpec, storyDraft, publishStory, canTest, suite, addCase, removeCase, phpCases, testsDirty,
     baselines, isImplemented, superseded, evolutionOf,

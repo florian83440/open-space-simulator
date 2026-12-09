@@ -204,6 +204,7 @@ export function startGame(canvas: HTMLCanvasElement): () => void {
     isUiOpen,
     onEscape: () => {
       if (colleagues.visit) return // la question d'un collègue ne se passe pas
+      if (store.missionOpen) return void (store.missionOpen = false)
       if (store.phoneOpen || store.inventoryOpen) {
         store.closePhone()
         store.toggleInventory(false)

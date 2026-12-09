@@ -12,6 +12,7 @@ import { useMailStore } from './mail'
 import { useTasksStore } from './tasks'
 import { isTeamRole } from '@/data/teams'
 import { isReplica } from '@/net/mode'
+import { inCampaign } from '@/logic/campaign'
 
 export interface DayRequest {
   /** « rôle:jour » : une demande par rôle et par jour. */
@@ -70,6 +71,8 @@ export const useRequestsStore = defineStore('requests', () => {
   watch(
     () => [clock.day, clock.minutes] as const,
     ([day, minutes]) => {
+      // Pas de demande du jour pendant une mission de la campagne : le script tient l'attention.
+      if (inCampaign()) return
       // En partie en ligne, chaque poste ne fait arriver que la demande de son propre rôle.
       for (const role of isReplica() ? ROLES.filter((r) => r.id === game.roleId) : ROLES)
         if (!delivered.value[`${role.id}:${day}`] && minutes >= requestTime(role.id, day)) deliver(role.id, day)

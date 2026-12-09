@@ -4,6 +4,7 @@ import { getColleague } from '@/data/colleagues'
 import { questionsFor } from '@/data/questions'
 import { ROLES, type RoleId } from '@/data/roles'
 import { seededRng } from '@/logic/random'
+import { inCampaign } from '@/logic/campaign'
 import { answerFeedback, colleagueLine, pickQuestion, showQuestion, VISIT_POINTS, type ShownQuestion, type Situation } from '@/logic/visits'
 import { useGameStore } from './game'
 import { useTasksStore } from './tasks'
@@ -60,7 +61,7 @@ export const useColleaguesStore = defineStore('colleagues', () => {
 
   /** Un collègue arrive au poste avec une question du métier du joueur. */
   function startVisit(colleagueId: string): boolean {
-    if (visit.value) return false
+    if (visit.value || inCampaign()) return false
     const role = game.roleId
     const q = pickQuestion(questionsFor(role), asked.value[role], rng)
     if (!q) return false

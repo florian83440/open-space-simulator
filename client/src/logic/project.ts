@@ -62,6 +62,8 @@ export interface LotDef {
    * fichier, nouvelles règles. Elle n'arrive qu'une fois ce lot en production ; le Dev modifie le code existant.
    */
   evolves?: string
+  /** Lot du mode Campagne (docs/campagne.md) : absent du jeu libre, seul lot en jeu pendant une mission. */
+  campaign?: boolean
   /** false : pas de squelette commité à l'entrée dans le sprint, le Dev crée lui-même le fichier. */
   scaffold?: boolean
   mail: { subject: string; sentences: Sentence[] }

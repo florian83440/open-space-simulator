@@ -424,6 +424,13 @@ dans le code et peut faire échouer les tests d'acceptation en mission 5.
 
 ## 5. Notes de mise en œuvre
 
+> **Fait (09/12/2026)** : missions 1 et 2 jouables en solo (voir CLAUDE.md, « Mode Campagne »). Écarts avec le script
+> ci-dessus : le mail du client contient aussi deux phrases floues pour R4 (« pas de mélange avec nos autres codes promo »)
+> et R5 (prix TTC), sans quoi le BA ne pourrait pas les écrire dans la spec ; la correction 3.6 du BA après la relecture
+> n'est pas encore faite ; Karim et Julie viennent au poste (fenêtre de mission) au lieu d'un PNJ à viser ; l'horloge est
+> arrêtée pendant la mission et saute au moment de chaque acte ; la question de Julie au daily ne dépend pas encore de
+> la spec de la mission 1 ; le PO n'a pas créé TS-74 en mission 1 (il est toujours dans le backlog de la mission 2).
+
 Tout en réutilisant l'existant, dans l'esprit de `logic/welcome.ts` :
 
 - `data/campaign/missions.ts` : la liste des missions (rôles jouables, lot, script) ; `data/campaign/mission1.ts`

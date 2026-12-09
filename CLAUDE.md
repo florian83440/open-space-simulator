@@ -526,5 +526,15 @@ Chaque élément d'immersion porte une information sur le métier ou le projet (
   **TS-70 « Remise étudiante »**. Même open space, mêmes outils ; les rôles non joués sont tenus par leurs PNJ.
 - Chaque mission = **script de tâches dans un ordre imposé**, en actes ; validée quand toutes les tâches
   obligatoires sont faites ; score /100 et 1 à 3 étoiles, **jamais la correction**. Duo ou solo (bascule de rôle).
-- `docs/campagne.md` contient les réponses : ne jamais l'afficher aux joueurs. Pas encore implémenté (pistes en
-  fin de document : `logic/campaign.ts` pur, `stores/campaign.ts`, validation sur les événements des stores).
+- `docs/campagne.md` contient les réponses : ne jamais l'afficher aux joueurs.
+- **Missions 1 et 2 jouables en solo** (décision du 09/12/2026) : accueil › « Campagne » (`ui/lobby/CampaignPanel.vue`) ou
+  `?campagne=m1`. Moteur pur `logic/campaign.ts` (`CAMPAIGN.mission`, `inCampaign()`, tâches « événement » validées sur
+  l'état des stores via un `Ctx`, tâches interactives `ui` : choice / form / questions / order / classify / number / select /
+  daily / talk / confirm / bilan, notes cachées, score par livrable, étoiles). Scripts `data/campaign/mission1.ts`,
+  `mission2.ts` ; store `stores/campaign.ts` (horloge **arrêtée**, elle saute au moment de chaque acte ; effets scriptés :
+  mails, Jira, GLPI, pages Confluence ; résultats en localStorage `oss-campaign`). UI `ui/campaign/` : `CampaignGuide`
+  (remplace le guide F1 et cache le sélecteur de rôle), `CampaignWindow` (fenêtre de tâche, `game.missionOpen`),
+  `CampaignReply` (réponse sous le mail dans Outlook). Lot **TS-70** (`campaign: true`) : absent du jeu libre, seul lot en
+  jeu pendant une mission (`inPlay` dans `stores/project.ts`). En mission : pas de relais, de demande du jour, de visite au
+  poste ni de daily du calendrier. Tests : `stores/campaign.test.ts` (mission parfaite = 100, bâclée < 40).
+  Pas encore : duo en ligne, missions 3 à 8.

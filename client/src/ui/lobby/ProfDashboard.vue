@@ -185,7 +185,7 @@ const stageLabel = (s: string) => stageInfo(s as Stage).label
               <span class="score">{{ lobby.stats.teamScore[t] }} pts</span>
               <span class="muted">dont {{ lobby.stats.teamRevenue[t] }} de revenus</span>
               <ul>
-                <li v-for="l in LOTS.filter((x) => x.team === t)" :key="l.id">
+                <li v-for="l in LOTS.filter((x) => x.team === t && !x.campaign)" :key="l.id">
                   {{ l.key }} {{ l.titre }} — <i>{{ stageLabel(lobby.stats.stages[l.id] ?? 'attente') }}</i>
                 </li>
               </ul>

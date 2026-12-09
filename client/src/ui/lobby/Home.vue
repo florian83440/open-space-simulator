@@ -6,14 +6,16 @@ import AccountModal from './AccountModal.vue'
 import JoinPanel from './JoinPanel.vue'
 import SettingsPanel from './SettingsPanel.vue'
 import SoloPanel from './SoloPanel.vue'
+import CampaignPanel from './CampaignPanel.vue'
 import openspace from '@/assets/lobby-openspace.jpg'
 
 // Écran de connexion « menu de jeu » (docs/Pack_maquettes_OpenSpace/Connexion_A_menu.html) :
 // titre et menu à gauche, panneau du choix au centre, compte en haut à droite, barre d'état en bas.
 
-type Menu = 'join' | 'solo' | 'settings'
+type Menu = 'join' | 'campaign' | 'solo' | 'settings'
 const MENU: { id: Menu; label: string; hint?: string }[] = [
   { id: 'join', label: 'Rejoindre une partie', hint: 'code classe' },
+  { id: 'campaign', label: 'Campagne', hint: 'missions guidées' },
   { id: 'solo', label: 'Jouer en solo', hint: 'test, sans serveur' },
   { id: 'settings', label: 'Paramètres' },
 ]
@@ -93,6 +95,7 @@ onBeforeUnmount(() => {
       </div>
 
       <JoinPanel v-if="menu === 'join'" @account="auth = $event" />
+      <CampaignPanel v-else-if="menu === 'campaign'" />
       <SoloPanel v-else-if="menu === 'solo'" />
       <SettingsPanel v-else @close="menu = 'join'" />
 
