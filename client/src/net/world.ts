@@ -97,6 +97,12 @@ export class World {
     else att.setAuto(!!autoOn)
   }
 
+  /** Rôles tenus par un joueur connecté : leurs collègues PNJ leur laissent le temps de travailler. */
+  setPresence(seats: readonly Seat[]) {
+    setActivePinia(this.pinia)
+    useProjectStore().setPresence(seats)
+  }
+
   /** Brouillon d'équipe écrit par un joueur (une entrée = un lot). */
   setDraft(seat: Seat, storeId: string, key: string, entry: string, value: unknown) {
     const spec = sharedSpec(storeId)

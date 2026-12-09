@@ -9,11 +9,12 @@ import { concerns, isTeamRole, TEAM_IDS, ZONES, type TeamId } from '@/data/teams
 import type { PcAppId } from '@/data/workstation'
 import type { SuiteRun } from '@/logic/phpunit'
 import {
-  acceptanceCases, buildSpec, buildStory, emptySpec, emptyStory, fileBase, formatValue, implemented, incomePerMinute, lotSource, mutantFiles,
-  perfectSpecDraft, POINTS, progressOf, qaCaseToPhp, recetteScore, referenceFiles, specComplete, specHtml, stageInfo, storyComplete,
+  acceptanceCases, buildSpec, buildStory, emptySpec, emptyStory, exampleCases, fileBase, formatValue, implemented, incomePerMinute, lotSource, mutantFiles,
+  perfectSpecDraft, perfectStoryDraft, POINTS, progressOf, qaCaseToPhp, recetteScore, referenceFiles, specComplete, specHtml, stageInfo, storyComplete,
   storyDescription, stubSource, testFile, testFileSource, type LotDef, type PublishedSpec, type PublishedStory, type QaCase,
   type SpecDraft, type Stage, type StoryDraft,
 } from '@/logic/project'
+import { blockerKey, blockerOf, relayDue, relayLeft, RELAY_TEXT, RELAY_TODO, SCRIPTED, type Blocker } from '@/logic/relay'
 import { isSelectOnly, runSql as execSql, scoreQuery, sqlFile, sqlFileSource, type SqlResult } from '@/logic/sql'
 import { runSuite, type Files, type PhpCase, type SuiteResult } from '@/php/harness'
 import { getPhp } from '@/php/active'
@@ -25,6 +26,7 @@ import { useDocsStore } from './docs'
 import { useGameStore } from './game'
 import { useJiraStore } from './jira'
 import { useMailStore } from './mail'
+import { usePipelinesStore } from './pipelines'
 
 export interface FeedItem {
   at: string
@@ -204,12 +206,16 @@ export const useProjectStore = defineStore('project', () => {
     const lot = byId(id)
     const d = specDrafts.value[id]
     if (stages.value[id] !== 'besoin' || !d || !specComplete(lot, d)) return null
-    const spec = buildSpec(lot, d)
-    specs.value[id] = spec
+    return specDone(lot, buildSpec(lot, d), false)
+  }
+
+  /** Spec publiée, par le BA joueur (points) ou par son collègue en relais (`pnj`, sans points). */
+  function specDone(lot: LotDef, spec: PublishedSpec, pnj: boolean) {
+    specs.value[lot.id] = spec
     writeSpecPage(lot, spec, nameOf('ba', lot.team))
-    stages.value[id] = 'spec'
-    award('ba', Math.round(POINTS.spec * spec.score), `Spec publiée : ${lot.titre}`, lot.team)
-    notify(lot.team, ['po', 'qa', 'dev'], `Spec publiée dans Confluence : ${lot.titre}`, 'info')
+    stages.value[lot.id] = 'spec'
+    if (!pnj) award('ba', Math.round(POINTS.spec * spec.score), `Spec publiée : ${lot.titre}`, lot.team)
+    notify(lot.team, ['po', 'qa', 'dev', 'dba'], `Spec publiée dans Confluence : ${lot.titre}`, 'info')
     unlockNext(lot.team)
     return spec
   }
@@ -225,7 +231,12 @@ export const useProjectStore = defineStore('project', () => {
     const d = storyDrafts.value[id]
     const spec = specs.value[id]
     if (stages.value[id] !== 'spec' || !d || !spec || !storyComplete(d)) return null
-    const story = buildStory(lot, spec, d)
+    return enterSprint(lot, buildStory(lot, spec, d), false)
+  }
+
+  /** La story entre dans le sprint : ticket Jira, squelette du code. Points au PO joueur seulement. */
+  function enterSprint(lot: LotDef, story: PublishedStory, pnj: boolean) {
+    const id = lot.id
     stories.value[id] = story
     jira.add({
       key: lot.key, type: 'story', summary: lot.titre, description: storyDescription(lot, story), status: 'todo',
@@ -237,7 +248,7 @@ export const useProjectStore = defineStore('project', () => {
     else if (lot.scaffold !== false && !(lot.code.file in code.committed))
       code.commitFiles({ [lot.code.file]: stubSource(lot) }, `chore(${lot.key}): squelette de ${lot.code.fn}()`, `${nameOf('po', lot.team)} (via Jira)`, now())
     stages.value[id] = 'pret'
-    award('po', Math.round(POINTS.story * story.score), `Story prête : ${lot.titre}`, lot.team)
+    if (!pnj) award('po', Math.round(POINTS.story * story.score), `Story prête : ${lot.titre}`, lot.team)
     notify(lot.team, ['dev', 'qa', 'sm'], `${lot.key} entre dans le sprint : ${lot.titre}`, 'board')
     return story
   }
@@ -312,6 +323,11 @@ export const useProjectStore = defineStore('project', () => {
    */
   async function validate(id: string) {
     if (!canValidate(id)) return null
+    return validateRecette(id, false)
+  }
+
+  /** Recette validée et notée (sans montrer le détail) ; le relais d'un collègue ne rapporte pas de points. */
+  async function validateRecette(id: string, pnj: boolean) {
     const lot = byId(id)
     const cases = phpCases(id)
     qaBusy.value[id] = true
@@ -328,7 +344,7 @@ export const useProjectStore = defineStore('project', () => {
       validations.value[id] = { source: lotSource(lot, code.committed), hash: code.log[0]!.hash, score: s, killed, mutants: lot.mutants.length, conformes, total: cases.length }
       stages.value[id] = 'valide'
       jira.setStatus(lot.key, 'review')
-      if (first) award('qa', Math.round(POINTS.recette * s), `Recette validée : ${lot.titre}`, lot.team)
+      if (first && !pnj) award('qa', Math.round(POINTS.recette * s), `Recette validée : ${lot.titre}`, lot.team)
       else log(lot.team, `Recette revalidée : ${lot.titre}`, 0, 'qa')
       notify(lot.team, ['devops', 'po'], `Recette validée : ${lot.titre} — prêt pour la production`, 'tasks')
       return validations.value[id]
@@ -396,6 +412,10 @@ export const useProjectStore = defineStore('project', () => {
    * sur les données du client. Points à la première publication ; on peut republier sans points.
    */
   async function publishSql(id: string) {
+    return publishQuery(id, false)
+  }
+
+  async function publishQuery(id: string, pnj: boolean) {
     const lot = byId(id)
     const query = sqlDrafts.value[id] ?? ''
     if (!lot.sql || !canQuery(id) || !isSelectOnly(query)) return null
@@ -406,7 +426,7 @@ export const useProjectStore = defineStore('project', () => {
       sqlPublished.value[id] = { query, ...s, at: now() }
       const author = nameOf('dba', lot.team)
       code.commitFiles({ [sqlFile(lot.key)]: sqlFileSource(lot.key, lot.titre, lot.sql, query, author) }, `feat(${lot.key}): requête SQL « ${lot.titre} »`, author, now())
-      if (first) award('dba', Math.round(POINTS.sql * s.score), `Requête SQL publiée : ${lot.titre}`, lot.team)
+      if (first && !pnj) award('dba', Math.round(POINTS.sql * s.score), `Requête SQL publiée : ${lot.titre}`, lot.team)
       else log(lot.team, `Requête SQL republiée : ${lot.titre}`, 0, 'dba')
       notify(lot.team, ['dev', 'qa'], `Requête SQL publiée pour ${lot.key} : ${lot.titre}`, 'git')
       return sqlPublished.value[id]
@@ -440,6 +460,8 @@ export const useProjectStore = defineStore('project', () => {
 
   /** Qui doit corriger l'anomalie de production d'un lot (le Dev pour le code, le DBA pour la requête). */
   const lastIncident = ref<Record<string, RoleId>>({})
+  /** Code du lot au moment de l'anomalie de production (pour savoir s'il a été corrigé depuis). */
+  const incidentSource = ref<Record<string, string>>({})
 
   /** Le code est bon mais les données ne le sont pas : la requête du DBA ne répond pas à la demande. */
   function sqlIncident(lot: LotDef) {
@@ -499,6 +521,7 @@ export const useProjectStore = defineStore('project', () => {
       } else {
         if (st === 'incident') continue
         stages.value[lot.id] = 'incident'
+        incidentSource.value[lot.id] = lotSource(lot, code.committed)
         award('devops', POINTS.incident, `Anomalie en production : ${lot.titre}`, lot.team)
         if (codeOk) {
           sqlIncident(lot)
@@ -551,6 +574,142 @@ export const useProjectStore = defineStore('project', () => {
     },
   )
 
+  // ── Relais des collègues : personne ne reste bloqué par un rôle qui n'avance pas ────────
+
+  /**
+   * Rôles tenus par un joueur (clé `rôle:équipe`, ou rôle seul au pôle). En solo : le joueur ; en ligne,
+   * le serveur la tient à jour (`setPresence`).
+   */
+  const presence = ref<Record<string, boolean>>({})
+  let presenceManaged = false
+  function setPresence(seats: readonly { role: RoleId; team: TeamId }[]) {
+    presenceManaged = true
+    presence.value = Object.fromEntries(seats.map((x) => [contribKey(x.role, x.team), true]))
+  }
+  watch(
+    () => [game.roleId, game.teamId],
+    () => {
+      if (!presenceManaged) presence.value = { [contribKey(game.roleId, game.teamId)]: true }
+    },
+    { immediate: true },
+  )
+  const isPresent = (role: RoleId, team: TeamId) => !!presence.value[contribKey(role, team)]
+
+  /** Qui fait attendre le lot en ce moment. */
+  function blocker(lot: LotDef): Blocker | null {
+    return blockerOf({
+      stage: stages.value[lot.id]!,
+      implemented: isImplemented(lot, code.committed),
+      bugOpen: !!bugs.value[lot.id] && stages.value[lot.id] === 'pret',
+      needsSql: !!lot.sql,
+      sqlOk: sqlConforme(lot.id) && (!lot.sql || !!sqlPublished.value[lot.id]),
+      incidentRole: lastIncident.value[lot.id],
+      fixedSinceIncident: !!incidentSource.value[lot.id] && lotSource(lot, code.committed) !== incidentSource.value[lot.id],
+    })
+  }
+
+  /** Depuis quand (secondes réelles) le lot attend le même rôle pour la même étape. */
+  const waiting = ref<Record<string, { key: string; since: number; warned?: boolean }>>({})
+  const relaying = new Set<string>()
+
+  /** Pour l'interface : qui bloque le lot, son collègue, et le temps restant avant qu'il s'en charge. */
+  function relayInfo(id: string) {
+    const lot = byId(id)
+    const b = blocker(lot)
+    const w = waiting.value[id]
+    if (!b || !w || w.key !== blockerKey(b)) return null
+    return { ...b, colleague: nameOf(b.role, lot.team), left: relayLeft(clock.realSeconds - w.since, isPresent(b.role, lot.team)), todo: RELAY_TODO[b.step] }
+  }
+
+  /** Le collègue PNJ fait l'étape qui bloque le lot. */
+  async function relay(lot: LotDef, b: Blocker) {
+    const who = nameOf(b.role, lot.team)
+    switch (b.step) {
+      case 'spec':
+        specDone(lot, buildSpec(lot, perfectSpecDraft(lot)), true)
+        break
+      case 'story':
+        enterSprint(lot, buildStory(lot, specs.value[lot.id]!, perfectStoryDraft(lot, specs.value[lot.id]!)), true)
+        break
+      case 'code': {
+        const files = referenceFiles(LOTS, lot)
+        if (lotSource(lot, code.committed) === files[lot.code.file]) {
+          // Le code est déjà le bon : l'anomalie venait de la recette, la QA la reprend.
+          if (bugs.value[lot.id]) {
+            jira.setStatus(bugs.value[lot.id]!, 'done')
+            delete bugs.value[lot.id]
+          }
+          return
+        }
+        code.commitFiles({ [lot.code.file]: files[lot.code.file]! }, `${lot.evolves ? 'feat' : 'fix'}(${lot.key}): ${lot.code.fn}() (relais)`, who, now())
+        break
+      }
+      case 'sql':
+        if (!lot.sql) return
+        sqlDrafts.value[lot.id] = lot.sql.reference
+        await publishQuery(lot.id, true)
+        break
+      case 'recette': {
+        const cases = exampleCases(lot)
+        // La recette du joueur est gardée si elle existe ; sinon celle du collègue (exemples de la spec).
+        if (!published.value[lot.id]?.length) {
+          suites.value[lot.id] = clone(cases)
+          published.value[lot.id] = clone(cases)
+          code.commitFiles({ [testFile(lot)]: testFileSource(lot, cases, who) }, `test(${lot.key}): recette de ${lot.code.fn}() (relais)`, who, now())
+        }
+        await runQa(lot.id)
+        // Rouge alors que le code est celui attendu : c'est la recette qui se trompe, le collègue la refait.
+        if (!lastRunGreen(lot.id) && lotSource(lot, code.committed) === referenceFiles(LOTS, lot)[lot.code.file]) {
+          suites.value[lot.id] = clone(cases)
+          published.value[lot.id] = clone(cases)
+          code.commitFiles({ [testFile(lot)]: testFileSource(lot, cases, who) }, `test(${lot.key}): recette corrigée (relais)`, who, now())
+          await runQa(lot.id)
+        }
+        if (lastRunGreen(lot.id)) await validateRecette(lot.id, true)
+        else if (!bugs.value[lot.id]) reportBug(lot.id)
+        break
+      }
+      case 'prod':
+        if (!usePipelinesStore().autoDeploy(`${who} (relais)`)) return
+        break
+    }
+    log(lot.team, `${who} (collègue) a ${RELAY_TEXT[b.step]} : ${lot.titre}`, 0, null)
+  }
+
+  /** Toutes les 2 s : chaque lot qui attend trop longtemps est relayé (serveur, ou jeu en solo). */
+  watch(
+    () => Math.floor(clock.realSeconds / 2),
+    () => {
+      if (isReplica()) return
+      const t = clock.realSeconds
+      for (const lot of LOTS) {
+        const b = blocker(lot)
+        const key = blockerKey(b)
+        const w = waiting.value[lot.id]
+        if (!b) {
+          if (w) delete waiting.value[lot.id]
+          continue
+        }
+        if (!w || w.key !== key) {
+          waiting.value[lot.id] = { key, since: t }
+          continue
+        }
+        if (relaying.has(lot.id)) continue
+        const present = isPresent(b.role, lot.team)
+        const due = relayDue(t - w.since, present)
+        if (due === 'warn' && !w.warned) {
+          w.warned = true
+          notify(lot.team, [b.role], `${lot.key} t’attend : sans nouvelle d’ici 1 min, ${nameOf(b.role, lot.team).split(' ')[0]} s’occupera de ${RELAY_TODO[b.step]}.`, 'tasks')
+        } else if (due === 'act') {
+          relaying.add(lot.id)
+          // On repart de zéro : si le relais n'a rien pu faire (pipeline pas prêt), on retentera plus tard.
+          waiting.value[lot.id] = { key, since: t }
+          void relay(lot, b).finally(() => relaying.delete(lot.id))
+        }
+      }
+    },
+  )
+
   // ── Ce que chaque rôle a à faire ────────────────────────────────────────────────────────
 
   /** À faire pour un rôle : les lots de l'équipe du joueur (les deux au pôle transverse). */
@@ -584,6 +743,14 @@ export const useProjectStore = defineStore('project', () => {
     // La requête de ce lot a été écrite avant ton arrivée par le DBA de l'équipe.
     if (lot.sql) sqlPublished.value[lot.id] = { query: lot.sql.reference, score: 1, ok: SQL_DATASETS.length, total: SQL_DATASETS.length, at: '' }
   }
+  // Lots déjà avancés par les collègues avant l'arrivée des joueurs : chaque rôle a du travail tout de suite.
+  for (const lot of LOTS.filter((l) => l.startAt && SCRIPTED.start)) {
+    const spec = buildSpec(lot, perfectSpecDraft(lot))
+    specs.value[lot.id] = spec
+    writeSpecPage(lot, spec, nameOf('ba', lot.team))
+    stages.value[lot.id] = 'spec'
+    if (lot.startAt === 'pret') enterSprint(lot, buildStory(lot, spec, perfectStoryDraft(lot, spec)), true)
+  }
   for (const team of TEAM_IDS) unlockNext(team)
 
   return {
@@ -593,5 +760,6 @@ export const useProjectStore = defineStore('project', () => {
     baselines, isImplemented, superseded, evolutionOf,
     lastIncident, sqlDrafts, sqlRuns, sqlPublished, sqlBusy, canQuery, runSql, publishSql, sqlConforme,
     runQa, publishTests, lastRunGreen, canValidate, validate, reportBug, runRecettes, onProduction, todoFor,
+    incidentSource, presence, setPresence, waiting, relayInfo,
   }
 })

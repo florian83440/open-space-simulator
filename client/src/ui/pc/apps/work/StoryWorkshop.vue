@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RelayHint from './RelayHint.vue'
 import { computed, ref, watch } from 'vue'
 import { criteriaOptions, ESTIMATIONS, POINTS, signature, storyComplete, storyPieces, type PublishedStory } from '@/logic/project'
 import { useGameStore } from '@/stores/game'
@@ -61,6 +62,7 @@ function next() {
         <button v-for="l in open" :key="l.id" :class="{ on: l.id === lotId }" @click="lotId = l.id">{{ l.key }} · {{ l.titre }}</button>
       </div>
       <h2>Préparer la story « {{ lot.titre }} »</h2>
+      <RelayHint :lot-id="lot.id" />
 
       <details class="spec" open>
         <summary>Spec publiée par le BA</summary>

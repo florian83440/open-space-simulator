@@ -166,7 +166,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
 
   {
     id: 'livraison', key: 'TS-61', titre: 'Frais de livraison', epic: 'Panier', valeur: 3, complexite: 2,
-    team: 'b',
+    team: 'b', startAt: 'pret',
     depends: [],
     mail: {
       subject: 'Frais de livraison sur la boutique',
@@ -257,7 +257,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
 
   {
     id: 'codepostal', key: 'TS-62', titre: 'Contrôle du code postal', epic: 'Commande', valeur: 2, complexite: 3,
-    team: 'a',
+    team: 'a', startAt: 'spec',
     depends: [],
     mail: {
       subject: 'Colis retournés : codes postaux faux',
@@ -362,7 +362,7 @@ function totalAvecCode(array $lignes, string $code): float { return totalTtc(app
 
   {
     id: 'commande', key: 'TS-63', titre: 'Montant final de la commande', epic: 'Commande', valeur: 5, complexite: 3,
-    team: 'b',
+    team: 'b', startAt: 'spec',
     depends: ['remise', 'livraison'],
     mail: {
       subject: 'Récapitulatif de commande : un seul montant',

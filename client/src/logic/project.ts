@@ -53,6 +53,11 @@ export interface LotDef {
   /** Déjà spécifié et prêt au début de la partie (travail des collègues avant ton arrivée). */
   preDone?: boolean
   /**
+   * Étape atteinte au début de la partie, faite par les collègues avant l'arrivée des joueurs : chaque rôle a
+   * ainsi du travail dès la première minute ('spec' : spec publiée ; 'pret' : story au sprint et squelette).
+   */
+  startAt?: 'spec' | 'pret'
+  /**
    * Évolution demandée par le client sur un lot déjà livré (id du lot d'origine) : même fonction, même
    * fichier, nouvelles règles. Elle n'arrive qu'une fois ce lot en production ; le Dev modifie le code existant.
    */
@@ -446,6 +451,34 @@ export function buildStory(lot: LotDef, spec: PublishedSpec, d: StoryDraft): Pub
     estimation: d.estimation ?? 0,
     score: round2(0.4 * story + 0.4 * crit + 0.2 * est),
   }
+}
+
+/** Story que ferait un PO sans erreur (relais d'un collègue, lots déjà engagés). */
+export function perfectStoryDraft(lot: LotDef, spec: PublishedSpec): StoryDraft {
+  const opts = criteriaOptions(lot, spec)
+  return {
+    role: lot.story.roles[0]!,
+    action: lot.story.actions[0]!,
+    benefice: lot.story.benefices[0]!,
+    criteres: opts.map((o, i) => (o.good ? i : -1)).filter((i) => i >= 0),
+    estimation: lot.complexite,
+  }
+}
+
+/** Saisie brute (telle que la QA la tape) d'une valeur typée. */
+export function rawValue(type: ParamType, v: unknown): string {
+  if (type === 'lignes') return (v as { prix: number; qte: number }[]).map((l) => `${l.prix}x${l.qte}`).join('; ')
+  if (type === 'bool') return v ? 'oui' : 'non'
+  return String(v)
+}
+
+/** Cas de recette tirés des exemples chiffrés du lot (ceux de la spec) : la recette d'un collègue QA. */
+export function exampleCases(lot: LotDef): QaCase[] {
+  return lot.rules.map((r, i) => ({
+    id: `${lot.key}-ex${i + 1}`,
+    args: lot.code.params.map((prm, j) => rawValue(prm.type, r.exemple.args[j])),
+    expected: rawValue(lot.code.returns, r.exemple.attendu),
+  }))
 }
 
 /** Description du ticket Jira de la story. */

@@ -1,7 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { LOTS } from '@/data/project/lots'
 import { criteriaOptions, perfectSpecDraft, POINTS, stubSource } from '@/logic/project'
+import { setScriptedStart } from '@/logic/relay'
 import { setPhpRunner } from '@/php/active'
 import { nodePhp } from '@/php/nodeRunner'
 import { useCodeStore } from './code'
@@ -14,10 +15,13 @@ import { useProjectStore } from './project'
 const lot = LOTS.find((l) => l.id === 'livraison')!
 
 describe('chaîne complète d’un lot (BA → PO → Dev + QA → DevOps), en vrai PHP', () => {
+  // On déroule un lot depuis la demande du client : sans les lots déjà avancés par les collègues.
   beforeEach(() => {
+    setScriptedStart(false)
     setActivePinia(createPinia())
     setPhpRunner(nodePhp)
   })
+  afterEach(() => setScriptedStart(true))
 
   it('chaque rôle fait avancer le lot ; le client juge la production', async () => {
     const game = useGameStore()

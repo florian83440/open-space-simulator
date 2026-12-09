@@ -352,6 +352,8 @@ export class Hub {
 
   /** Liste des joueurs pour le panneau équipe, envoyée seulement quand elle change. */
   private pushRoster(players: PlayerView[]) {
+    // Rôles tenus par un joueur connecté : leurs collègues PNJ leur laissent le temps de faire leur part.
+    this.game?.world?.setPresence(players.filter((p) => p.connected && p.role).map((p) => ({ role: p.role!, team: p.team ?? 'a' })))
     const json = JSON.stringify(players)
     const changed = json !== this.lastRoster
     this.lastRoster = json

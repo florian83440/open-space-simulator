@@ -325,6 +325,18 @@ montent avec l'avancement réel.
 - **Points** (`POINTS`) : spec ×20, story ×10, recette ×20 (× score), anomalie déclarée +3, livraison +40
   (+20 si le code livré est celui recetté), correctif +15, incident −20, + revenus des lots en prod.
 
+## Départ scripté et relais des collègues (décision du 09/12/2026)
+
+- **Personne ne reste sans travail ni bloqué** : des lots démarrent déjà avancés par les collègues (`startAt: 'spec' | 'pret'`
+  dans `data/project/lots.ts` : TS-61 prêt, TS-62 et TS-63 spec publiée), donc BA, PO, Dev, QA ont une tâche dès la 1ʳᵉ minute.
+  Les tests de chaîne complète le coupent (`setScriptedStart(false)`).
+- **Relais** (`logic/relay.ts`, pur ; machinerie dans `stores/project.ts`) : `blockerOf` dit quel rôle fait attendre un lot
+  et pour quelle étape (spec, story, code, sql, recette, prod). Au bout de `RELAY_DELAY` (45 s si aucun joueur ne tient le rôle,
+  5 min s'il est tenu ; prévenu 1 min avant), le **collègue PNJ** fait l'étape (solution de référence, recette des exemples de la
+  spec, déploiement `pipelines.autoDeploy`) **sans points**. Présence : le joueur en solo, la liste des joueurs connectés en ligne
+  (`setPresence`, appelé par `hub.pushRoster`). Le serveur seul relaie (`!isReplica()`).
+- **Interface** : `ui/pc/apps/work/RelayHint.vue` (compte à rebours dans « Mon travail », ateliers BA / PO, et « Où en est l'équipe »).
+
 ## Immersion pédagogique (décision du 03/12/2026)
 
 Chaque élément d'immersion porte une information sur le métier ou le projet (rien de purement décoratif).

@@ -52,7 +52,7 @@ export const SHARED: readonly SharedSpec[] = [
   },
   {
     id: 'project', use: useProjectStore,
-    keys: ['stages', 'specs', 'stories', 'published', 'qaRuns', 'qaBusy', 'validations', 'bugs', 'everDelivered', 'teamScore', 'teamRevenue', 'contribByKey', 'allFeed', 'sqlPublished', 'lastIncident', 'baselines'],
+    keys: ['stages', 'specs', 'stories', 'published', 'qaRuns', 'qaBusy', 'validations', 'bugs', 'everDelivered', 'teamScore', 'teamRevenue', 'contribByKey', 'allFeed', 'sqlPublished', 'lastIncident', 'baselines', 'incidentSource', 'presence', 'waiting'],
     drafts: ['specDrafts', 'storyDrafts', 'suites', 'sqlDrafts'],
     actions: ['publishSpec', 'publishStory', 'runQa', 'publishTests', 'validate', 'reportBug', 'publishSql'],
   },

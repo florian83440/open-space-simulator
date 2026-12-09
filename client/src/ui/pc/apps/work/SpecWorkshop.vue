@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RelayHint from './RelayHint.vue'
 import { computed, ref, watch } from 'vue'
 import { formulationOptions, POINTS, RAW_FORMULATION, SENTENCE_KINDS, specComplete, type PublishedSpec } from '@/logic/project'
 import { useGameStore } from '@/stores/game'
@@ -60,6 +61,7 @@ const isBool = computed(() => lot.value?.code.returns === 'bool')
         <button v-for="l in open" :key="l.id" :class="{ on: l.id === lotId }" @click="lotId = l.id">{{ l.key }} · {{ l.titre }}</button>
       </div>
       <h2>Spécifier « {{ lot.titre }} »</h2>
+      <RelayHint :lot-id="lot.id" />
       <p class="consigne">
         Transforme la demande du client en spec claire et testable. Ce que tu publies est ce que l’équipe construira.
       </p>

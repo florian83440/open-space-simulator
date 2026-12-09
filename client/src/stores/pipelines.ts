@@ -153,6 +153,20 @@ export const usePipelinesStore = defineStore('pipelines', () => {
     return true
   }
 
+  /**
+   * Relais du collègue DevOps (pas une action de joueur) : met en production le dernier pipeline de main
+   * s'il attend son job manuel. Faux si rien n'est prêt (pipeline en cours ou rouge).
+   */
+  function autoDeploy(by: string) {
+    const last = sorted.value.find((p) => p.ref === 'main' && p.startedAt >= 0)
+    if (!last || status(last) !== 'manuel') return false
+    const job = last.jobs.find((j) => j.def.manual)
+    if (!job || job.triggeredAt != null) return false
+    job.triggeredAt = now.value
+    last.by = by
+    return true
+  }
+
   /** Retour arrière immédiat de la production sur la version d'un pipeline déjà déployé. */
   function rollback(pipelineId: number) {
     if (!canDeployProd.value) return false
@@ -210,5 +224,5 @@ export const usePipelinesStore = defineStore('pipelines', () => {
     }
   })
 
-  return { pipelineList: pipelines, pipelines: sorted, deployments, now, find, views, status, current, canDeployProd, run, retry, deployProd, rollback }
+  return { pipelineList: pipelines, pipelines: sorted, deployments, now, find, views, status, current, canDeployProd, run, retry, deployProd, rollback, autoDeploy }
 })

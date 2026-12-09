@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { setScriptedStart } from '@/logic/relay'
 import { LOTS } from '@/data/project/lots'
 import { perfectSpecDraft } from '@/logic/project'
 import { nodePhp } from '@/php/nodeRunner'
@@ -15,6 +16,7 @@ import type { AttackRun } from '@/stores/attack'
 describe('monde d’une partie en ligne (serveur)', () => {
   it('exécute les actions au nom du joueur, contrôle les droits et n’envoie à chacun que sa boîte', async () => {
     const effects: string[] = []
+    setScriptedStart(false) // TS-61 part de la demande du client
     const world = new World(nodePhp, {
       points: (team, pts) => effects.push(`points:${team}:${pts}`),
       notify: (team, roles, text) => effects.push(`notify:${team}:${roles?.join('+')}:${text}`),
@@ -51,6 +53,7 @@ describe('monde d’une partie en ligne (serveur)', () => {
     expect(Object.keys(snapPo.mail!.boxes as object)).toEqual(['po:b'])
     expect((snapPo.project!.specs as Record<string, unknown>).livraison).toBeTruthy()
     expect(world.stats().stages.livraison).toBe('spec')
+    setScriptedStart(true)
   }, 60_000)
 
   it('incident réseau : déclenché par l’enseignant, escaladé par le support, réparé et clos par l’Admin', async () => {

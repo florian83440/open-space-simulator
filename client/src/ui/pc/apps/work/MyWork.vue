@@ -6,10 +6,13 @@ import { useGameStore } from '@/stores/game'
 import { useProjectStore } from '@/stores/project'
 import SpecWorkshop from './SpecWorkshop.vue'
 import StoryWorkshop from './StoryWorkshop.vue'
+import RelayHint from './RelayHint.vue'
 
 const game = useGameStore()
 const project = useProjectStore()
 const todo = computed(() => project.todoFor(game.roleId))
+/** Lots de l'équipe en cours, pour voir qui attend qui. */
+const team = computed(() => project.myLots.filter((l) => !['attente', 'livre'].includes(project.stages[l.id]!) && !project.superseded(l.id)))
 
 /** Comment le rôle fait avancer le projet (la forme, jamais la réponse). */
 const HOW: Partial<Record<RoleId, string[]>> = {
@@ -56,11 +59,19 @@ const SUPPORT: Partial<Record<RoleId, string>> = {
       <h3>À faire maintenant</h3>
       <div v-if="!todo.length" class="muted">Rien pour l’instant : regarde le tableau du projet pour voir où en sont les autres.</div>
       <div v-for="t in todo" :key="t.lot.id" class="todo">
-        <span><b>{{ t.lot.key }}</b> {{ t.text }}</span>
-        <button @click="game.openApp(t.app)">Ouvrir {{ getPcApp(t.app)?.nom }}</button>
+        <div class="row">
+          <span><b>{{ t.lot.key }}</b> {{ t.text }}</span>
+          <button @click="game.openApp(t.app)">Ouvrir {{ getPcApp(t.app)?.nom }}</button>
+        </div>
+        <RelayHint :lot-id="t.lot.id" />
       </div>
     </template>
     <p v-else class="support">{{ SUPPORT[game.roleId] }}</p>
+    <h3>Où en est l’équipe</h3>
+    <div v-for="l in team" :key="l.id" class="lot">
+      <span><b>{{ l.key }}</b> {{ l.titre }} · <i>{{ project.stageInfo(project.stages[l.id]!).label }}</i></span>
+      <RelayHint :lot-id="l.id" />
+    </div>
   </div>
 </template>
 
@@ -90,14 +101,22 @@ h3 {
   font-size: 0.8rem;
 }
 .todo {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
   border: 1px solid #e3e8ef;
   padding: 8px 10px;
   margin-bottom: 6px;
   font-size: 0.84rem;
+}
+.todo .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.lot {
+  font-size: 0.8rem;
+  color: #44506a;
+  padding: 4px 0;
+  border-bottom: 1px dashed #e3e8ef;
 }
 .todo button {
   background: #12b5a6;
